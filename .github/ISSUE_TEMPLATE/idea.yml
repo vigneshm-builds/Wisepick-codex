@@ -1,0 +1,11 @@
+name: An idea
+description: A skill, a card or a feature you would like.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and when would it have helped you?
+      description: "For a skill, add its GitHub link. Skills need 10,000 stars, or must come from the maker of the tool."
+    validations:
+      required: true

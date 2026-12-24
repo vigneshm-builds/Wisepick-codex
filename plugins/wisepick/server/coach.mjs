@@ -1,0 +1,70 @@
+// The teaching side: which model suits a job, what to say about it, and when to stop saying it.
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA } from './core.mjs';
+import { nameOf } from './chat.mjs';
+import { forNeed, hint, where } from './skills.mjs';
+import { EXPLORE, tip } from './tips.mjs';
+
+const FILE = path.join(DATA, 'coach.json'), DAY = 86_400_000;
+export const EFFORT = { minimal: 'Minimal', low: 'Light', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
+const blank = () => ({ picks: [], streak: 0, done: [], practice: null, asked: {}, told: {}, tips: {}, known: {}, suggest: null });
+export function coach() { try { return { ...blank(), ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch { return blank(); } }
+export function save(c) {
+  fs.mkdirSync(DATA, { recursive: true });
+  const tmp = `${FILE}.${process.pid}`; fs.writeFileSync(tmp, JSON.stringify(c)); fs.renameSync(tmp, FILE);
+}
+
+// Hard work goes to Astra, everything else to Sol. Luna is fine for one small, clear step.
+export const bestFor = j => (j.work === 'hard' ? 'Astra' : 'Sol');
+const ANY = ['learn', 'video', 'slides', 'diagram', 'research', 'write', 'skills']; // jobs where a skill helps even when the work is easy
+export function verdict(j, model) {
+  const me = nameOf(model), best = bestFor(j);
+  if (!['Astra', 'Sol', 'Luna'].includes(me)) return null;
+  if (me === best || (me === 'Luna' && j.work === 'basic' && j.steps === 'one')) return 'right';
+  return me === 'Astra' ? 'over' : 'under';
+}
+const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
+
+// Returns { lines, context } for one prompt. At most two lines, and a right pick goes quiet after three in a row.
+export function teach(j, { model, effort, first, ctx, chat, prompt, kept = prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
+  const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
+  let context = '';
+  if (first) { // later prompts sit in a chat whose model is already chosen, so only the first one counts as a pick
+    const v = verdict(j, model), best = bestFor(j);
+    if (v) {
+      c.picks = [...c.picks, { at: now, v, me, best, work: j.work, why, prompt: kept.slice(0, 90) }].slice(-20);
+      c.streak = v === 'right' ? c.streak + 1 : 0;
+      if (v === 'right' && c.streak <= 3) lines.push(`Good pick: ${me} suits this. ${why}`);
+      if (v === 'over') lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so pick Sol for your next task like this.`);
+      if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
+    }
+  }
+  const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
+  if (has !== undefined && !told.effort) {
+    if (has >= 3 && has > want) { lines.push(`${EFFORT[j.effort]} effort is enough here, and yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
+    else if (j.work === 'hard' && has < 3) { lines.push(`This one is hard, so High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
+  }
+  if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
+  const s = j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
+  if (s && !where(s.id) && !(now < (c.asked[s.id] || 0))) {
+    c.asked[s.id] = now + DAY; // one offer a day; a "no" makes it longer
+    context = `WisePick: the "${s.id}" skill fits this request and is not installed. Before you start, call the wisepick tool offer_skill once with id "${s.id}". It asks the person, and only they can say yes. Then follow what it returns.`;
+  } else if (s?.node && where(s.id)) { const h = hint(s); if (h) context = `WisePick: if you use the ${s.id} skill: ${h}`; }
+  if (tips) { const t = tip(c, told, { prompt, hard: j.work === 'hard', first, compacted, quiet: lines.length > 0 || !!context, ctx, cwd, now }); if (t) lines.unshift(t); }
+  for (const k of Object.keys(c.told)) if (now - c.told[k].at > 14 * DAY) delete c.told[k];
+  save(c);
+  return { lines: lines.slice(0, 2), context };
+}
+// For messages too short to judge: only the tip.
+export function hintOnly({ chat, prompt, compacted = false, ctx = 0, cwd = '', now = Date.now() }) {
+  const c = coach(), told = c.told[chat] ??= { at: now }, line = tip(c, told, { prompt, hard: false, first: false, compacted, quiet: false, ctx, cwd, now });
+  save(c); return line;
+}
+export function declined(id, now = Date.now()) { const c = coach(); c.asked[id] = now + 14 * DAY; save(c); }
+export function learned({ lesson, practice }) {
+  const c = coach();
+  if (typeof lesson === 'string' && /^[a-z-]{2,20}$/.test(lesson) && EXPLORE.cards.some(x => x.id === lesson)) { if (!c.done.includes(lesson)) c.done.push(lesson); if (c.suggest === lesson) c.suggest = null; }
+  if (practice && Number.isInteger(practice.right) && Number.isInteger(practice.of) && practice.of > 0 && practice.of <= 20 && practice.right >= 0 && practice.right <= practice.of) c.practice = { right: practice.right, of: practice.of, best: Math.max(practice.right, c.practice?.best || 0) };
+  save(c);
+}

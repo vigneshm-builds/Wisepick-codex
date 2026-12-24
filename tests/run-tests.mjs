@@ -1,0 +1,294 @@
+// They use a temp folder and a stand-in for Luna: no tokens, and your real Codex is not touched. Three of them download small skills from GitHub.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'wisepick-test-'));
+process.env.WISEPICK_DATA = path.join(T, 'data');
+process.env.CODEX_HOME = path.join(T, 'codex'); fs.mkdirSync(process.env.CODEX_HOME); // never the real one
+const c = await import('../plugins/wisepick/server/core.mjs');
+const SERVER = path.resolve(import.meta.dirname, '../plugins/wisepick/server');
+const file = (n, t) => { const p = path.join(T, n); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); return p; };
+const big = Array.from({ length: 600 }, (_, i) => i === 299 ? 'ERROR payment failed: card_declined' : `line ${i + 1} all good here, nothing to see`).join('\n');
+const m2 = await import('../plugins/wisepick/server/chat.mjs');
+const sk0 = await import('../plugins/wisepick/server/skills.mjs');
+const cfg = await import('../plugins/wisepick/server/config.mjs');
+const h = await import('../plugins/wisepick/server/prompt-hook.mjs');
+const chat = (name, { ctx, at, model = 'gpt-6.3-astra', source = 'vscode', compacted }) => {
+  const L = (type, payload, t = at) => JSON.stringify({ timestamp: new Date(t).toISOString(), type, payload });
+  return file(name, [L('session_meta', { id: name, source }), L('turn_context', { model, effort: 'high' }), L('event_msg', { type: 'user_message', message: 'build the map' }), L('response_item', { type: 'function_call_output', output: 'TOOLNOISE' }), L('event_msg', { type: 'agent_message', message: 'done' }),
+    L('event_msg', { type: 'token_count', info: { last_token_usage: { input_tokens: ctx, output_tokens: 0 } } }), ...(compacted ? [L('compacted', { message: '' })] : [])].join('\n') + '\n');
+};
+let asked = [];
+const ask = async (q, body) => { asked.push({ q, body }); return { text: 'L300 card_declined', luna: { in: 9000, cached: 3000, out: 40 } }; };
+const tests = {
+  async 'big file: Luna gets every numbered line, Codex gets notes'() {
+    const r = await c.smartRead({ path: file('a.log', big), question: 'why?' }, { ask });
+    assert.equal(r.mode, 'notes'); assert.match(asked[0].body, /^300\tERROR payment failed/m); assert.match(r.text, /can be wrong/); assert.ok(r.text.length < big.length / 10);
+  },
+  async 'same file and question: notes reused without Luna'() { const k = asked.length; assert.equal((await c.smartRead({ path: path.join(T, 'a.log'), question: 'why?' }, { ask })).mode, 'reused'); assert.equal(asked.length, k); },
+  async 'changed file: read again'() { const k = asked.length; file('a.log', big + '\nnew'); await c.smartRead({ path: path.join(T, 'a.log'), question: 'why?' }, { ask }); assert.equal(asked.length, k + 1); },
+  async 'small and instruction files come back word for word'() { const k = asked.length; for (const p of [file('s.txt', 'hi there'), file('AGENTS.md', big)]) { const r = await c.smartRead({ path: p, question: 'x' }, { ask }); assert.equal(r.mode, 'exact'); } assert.equal(asked.length, k); },
+  async 'password and key files are refused, also through a link'() {
+    for (const n of ['.env', '.env.local', 'auth.json', 'x/.ssh/config', 'server.pem', 'id_rsa']) await assert.rejects(c.smartRead({ path: file(n, big), question: 'x' }, { ask }), /passwords or keys/);
+    const d = path.join(T, 'link'); fs.mkdirSync(path.join(T, 'real/.ssh'), { recursive: true }); file('real/.ssh/notes.txt', big); fs.symlinkSync(path.join(T, 'real/.ssh'), d, 'junction');
+    await assert.rejects(c.smartRead({ path: path.join(d, 'notes.txt'), question: 'x' }, { ask }), /passwords or keys/);
+    assert.equal((await c.smartRead({ path: file('.env.example', 'A=1'), question: 'x' }, { ask })).mode, 'exact');
+  },
+  async 'relative, network, missing and binary files are refused'() {
+    await assert.rejects(c.smartRead({ path: 'a.log' }, { ask }), /absolute/); await assert.rejects(c.smartRead({ path: '\\\\host\\share\\a' }, { ask }), /Network/);
+    await assert.rejects(c.smartRead({ path: path.join(T, 'nope') }, { ask }), /not found/); await assert.rejects(c.smartRead({ path: file('b.bin', Buffer.from([1, 0, 2])) }, { ask }), /not a text/);
+  },
+  async 'PowerShell UTF-16 files are read'() { const k = asked.length; await c.smartRead({ path: file('u.log', Buffer.concat([Buffer.from([255, 254]), Buffer.from(big, 'utf16le')])), question: 'x' }, { ask }); assert.match(asked[k].body, /ERROR payment failed/); },
+  async 'Luna fails: error lines survive, and the log says failed'() {
+    const r = await c.smartRead({ path: file('f.log', big), question: 'x' }, { ask: async () => { throw new Error('limit reached'); } });
+    assert.equal(r.mode, 'fallback'); assert.match(r.text, /card_declined/); assert.equal(c.activity().items[0].status, 'failed');
+  },
+  async 'very big file: split, and the notes say what was not read'() { const k = asked.length; const r = await c.smartRead({ path: file('h.log', Array(40000).fill('x'.repeat(40)).join('\n')), question: 'x' }, { ask }); assert.equal(asked.length - k, 3); assert.match(r.text, /read only lines 1-\d+/); },
+  async 'switch off: nothing is sent'() { c.saveSettings({ reader: false }); const k = asked.length; assert.equal((await c.smartRead({ path: path.join(T, 'f.log'), question: 'new' }, { ask })).mode, 'off'); assert.equal(asked.length, k); c.saveSettings({ reader: true }); },
+  async 'totals add up'() { const a = c.activity(), d = a.items.filter(i => i.status === 'done'); assert.equal(a.totals.before, d.reduce((s, i) => s + i.before, 0)); assert.equal(a.totals.reads, d.length); assert.ok(a.totals.lunaUsd > 0); },
+  async 'model totals: helper copies and repeated counts are not counted twice'() {
+    const now = new Date(), iso = ms => new Date(now.getTime() + ms).toISOString(), root = path.join(T, 'sessions');
+    const dir = path.join(root, String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')); fs.mkdirSync(dir, { recursive: true });
+    const L = (type, payload, at) => JSON.stringify({ timestamp: iso(at), type, payload });
+    const tc = (n, total, at) => L('event_msg', { type: 'token_count', info: { total_token_usage: { input_tokens: total }, last_token_usage: { input_tokens: n, cached_input_tokens: 0, output_tokens: 1 } } }, at);
+    const helper = { type: 'x', timestamp: iso(-5), agent_role: 'basic_worker', source: { subagent: { thread_spawn: { agent_role: 'basic_worker' } } } };
+    fs.writeFileSync(path.join(dir, 'a.jsonl'), [L('session_meta', { source: 'vscode', timestamp: iso(-50) }, -50), L('turn_context', { model: 'gpt-6.3-astra' }, -49), tc(100, 100, -40), tc(100, 100, -39), tc(50, 150, -30)].join('\n') + '\n');
+    fs.writeFileSync(path.join(dir, 'b.jsonl'), [L('session_meta', helper, -5), L('session_meta', { source: 'vscode', timestamp: iso(-50) }, -50), L('turn_context', { model: 'gpt-6.3-astra' }, -49), tc(100, 100, -40), L('turn_context', { model: 'gpt-6.2-sol' }, -4), tc(7, 7, -3)].join('\n') + '\n');
+    const rows = c.usageToday(root, now).rows; assert.deepEqual(rows.map(r => [r.model, r.role, r.in, r.steps]), [['gpt-6.3-astra', 'main', 150, 2], ['gpt-6.2-sol', 'basic_worker', 7, 1]]);
+    const old = path.join(root, '2020', '01', '01'); fs.mkdirSync(old, { recursive: true }); const pad = 'x'.repeat(9000);
+    fs.writeFileSync(path.join(old, 'o.jsonl'), [L('session_meta', { id: 'old', source: 'vscode' }, -9e8), L('turn_context', { model: 'gpt-6.2-sol' }, -9e8), tc(5000, 5000, -9e8), ...Array.from({ length: 2000 }, () => L('response_item', { pad }, -8e8)), L('turn_context', { model: 'gpt-6.3-astra' }, -20), tc(900, 9000, -10)].join('\n') + '\n');
+    const o = c.usageToday(root, now).chats.find(x => x.id === 'old'); assert.equal(o.ctx, 901); assert.equal(o.model, 'gpt-6.3-astra'); fs.rmSync(path.join(old, 'o.jsonl'));
+    const chats = c.usageToday(root, now).chats; assert.equal(chats.length, 1); assert.equal(chats[0].ctx, 51); assert.ok(chats[0].usd > 0);
+    assert.equal(c.usageToday(root, now).rows[0].in, 150);
+  },
+  async 'server speaks the protocol and offers the panel'() {
+    const p = spawn(process.execPath, [path.join(SERVER, 'server.mjs')], { env: process.env }); let out = ''; p.stdout.on('data', d => { out += d; });
+    const msgs = [['initialize', { protocolVersion: '2025-06-18' }], ['tools/list'], ['resources/read', { uri: 'ui://wisepick/panel-v3.html' }], ['tools/call', { name: 'open_wisepick', arguments: {} }], ['tools/call', { name: 'smart_read', arguments: { path: 'rel', question: 'x' } }], ['nope'], ['tools/call', { name: 'wisepick_data', arguments: {} }]];
+    msgs.forEach(([method, params], i) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: i, method, params }) + '\n'));
+    for (let i = 0; i < 100 && out.trim().split('\n').length < msgs.length; i++) await new Promise(r => setTimeout(r, 50));
+    p.stdin.end(); const r = Object.fromEntries(out.trim().split('\n').map(l => { const m = JSON.parse(l); return [m.id, m]; }));
+    assert.equal(r[1].result.tools.length, 8); assert.deepEqual(r[1].result.tools.find(t => t.name === 'open_wisepick')._meta['openai/ui'].entrypoints.map(e => e.type), ['thread', 'global']);
+    assert.match(r[2].result.contents[0].text, /<title>WisePick/); assert.equal(r[3].result.structuredContent, undefined); assert.ok(JSON.stringify(r[3]).length < 600); assert.ok(r[6].result.structuredContent.totals.reads); assert.equal(r[4].result.isError, true); assert.equal(r[5].error.code, -32601);
+  },
+  async 'guard: stops a big cold chat once, writes a handoff, then lets it through'() {
+    const at = Date.now(), f = chat('big.jsonl', { ctx: 150_000, at }), e = { session_id: 's1', transcript_path: f, model: 'gpt-6.3-astra', prompt: 'Read the biggest file' }, late = at + 7 * 3_600_000;
+    const luna = async (q, body) => { assert.match(body, /PERSON: build the map/); assert.doesNotMatch(body, /TOOLNOISE/); return { text: 'Goal: the map.', luna: { in: 10, cached: 0, out: 5 } }; };
+    const out = await h.onPrompt(e, { ask: luna, now: late });
+    assert.equal(out.decision, 'block'); assert.match(out.reason, /150k tokens.*7 hours.*\$1\.20/s); assert.match(out.reason, /Read the biggest file/);
+    assert.match(fs.readFileSync(out.reason.match(/Read (.*?\.md) first/)[1], 'utf8'), /Goal: the map/);
+    assert.equal(await h.onPrompt(e, { ask: luna, now: late + 60_000 }), null);
+  },
+  async 'handoff: reads the desktop message form and skips notes Codex added itself'() {
+    const m = (role, text) => JSON.stringify({ timestamp: new Date().toISOString(), type: 'response_item', payload: { type: 'message', role, content: [{ type: 'input_text', text }] } });
+    const r = m2.chatText(file('desk.jsonl', [m('developer', 'SYSTEMRULES'), m('user', '<environment_context>ENVNOTE'), m('user', '# AGENTS.md instructions RULENOTE'), m('user', 'fix the map'), m('assistant', 'fixed')].join('\n')));
+    assert.equal(r.text, 'PERSON: fix the map\n\nASSISTANT: fixed');
+  },
+  async 'guard: leaves warm, small, cheap, new, compacted and helper chats alone'() {
+    c.saveSettings({ tips: false });
+    const at = Date.now(), late = at + 9 * 3_600_000, no = async () => { throw new Error('must not be asked'); };
+    const go = (f, o = {}) => h.onPrompt({ session_id: f, transcript_path: f && path.join(T, f), model: 'gpt-6.3-astra', prompt: 'go', ...o }, { ask: no, now: o.now || late });
+    chat('warm.jsonl', { ctx: 150_000, at }); assert.equal(await go('warm.jsonl', { now: at + 3_600_000 }), null);
+    chat('small.jsonl', { ctx: 30_000, at }); assert.equal(await go('small.jsonl'), null);
+    chat('sol.jsonl', { ctx: 100_000, at, model: 'gpt-6.2-sol' }); assert.equal(await go('sol.jsonl', { model: 'gpt-6.2-sol' }), null);
+    chat('comp.jsonl', { ctx: 150_000, at, compacted: true }); assert.equal(await go('comp.jsonl'), null);
+    chat('help.jsonl', { ctx: 150_000, at, source: { subagent: { other: 'guardian' } } }); assert.equal(await go('help.jsonl'), null);
+    file('junk.jsonl', 'not json\n'); assert.equal(await go('junk.jsonl'), null);
+    assert.equal(await h.onPrompt({ prompt: 'hello', transcript_path: null }, { ask: no }), null);
+  },
+  async 'guard: a model change on a big chat counts as cold; the switch turns it off'() {
+    const at = Date.now(), f = chat('sw.jsonl', { ctx: 150_000, at, model: 'gpt-6.2-sol' }), e = { session_id: 'sw', transcript_path: f, model: 'gpt-6.3-astra', prompt: 'go' }, ask = async () => { throw new Error('down'); };
+    c.saveSettings({ guard: false }); assert.equal(await h.onPrompt(e, { ask, now: at + 1000 }), null);
+    c.saveSettings({ guard: true }); const out = await h.onPrompt(e, { ask, now: at + 1000 });
+    assert.match(out.reason, /changed its model/); assert.match(fs.readFileSync(out.reason.match(/Read (.*?\.md) first/)[1], 'utf8'), /build the map/);
+  },
+  async 'router: right helper, right effort tip, and silence when nothing would help'() {
+    const j = (work, steps, effort) => ({ work, steps, effort });
+    assert.match(h.advise(j('basic', 'many', 'low'), 'gpt-6.3-astra', 'high').context, /basic_worker/); assert.match(h.advise(j('basic', 'many', 'low'), 'gpt-6.3-astra', 'high').tip, /low effort is enough/);
+    assert.match(h.advise(j('hard', 'many', 'high'), 'gpt-6.2-sol', 'medium').context, /deep_thinker/);
+    for (const a of [h.advise(j('hard', 'many', 'high'), 'gpt-6.3-astra', 'high'), h.advise(j('basic', 'one', 'low'), 'gpt-6.3-astra', 'medium'), h.advise(j('normal', 'many', 'medium'), 'gpt-6.2-sol', undefined)]) { assert.equal(a.context, ''); assert.equal(a.tip, ''); }
+    const p = { session_id: 'r', prompt: 'Rename the helper function everywhere and run the tests', model: 'gpt-6.3-astra' };
+    const out = await h.onPrompt(p, { ask: async () => ({ text: '```json\n{"work":"basic","steps":"many","effort":"low","why":"rename"}\n```' }) });
+    assert.match(out.hookSpecificOutput.additionalContext, /basic_worker/);
+    await assert.rejects(h.onPrompt(p, { ask: async () => ({ text: 'I cannot' }) }));
+  },
+  async 'hook program: bad input or a broken Luna never blocks a prompt'() {
+    const run = i => spawnSync(process.execPath, [path.join(SERVER, 'prompt-hook.mjs')], { input: i, env: { ...process.env, WISEPICK_CODEX: path.join(T, 'missing.exe') }, encoding: 'utf8' });
+    for (const i of ['garbage', '{}', JSON.stringify({ prompt: 'Please rename the function in every file and run tests' })]) { const o = run(i); assert.equal(o.status, 0); assert.equal(o.stdout, ''); }
+    assert.ok(c.snapshot().hook.last);
+  },
+  async 'coach: explains a pick, goes quiet after three right ones, and speaks up again after a wrong one'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'), j = (work, steps = 'many', need = null) => ({ work, steps, effort: 'medium', need, why: 'it is clear work' });
+    assert.equal(k.verdict(j('hard'), 'gpt-6.3-astra'), 'right'); assert.equal(k.verdict(j('normal'), 'gpt-6.3-astra'), 'over'); assert.equal(k.verdict(j('hard'), 'gpt-6.2-sol'), 'under');
+    assert.equal(k.verdict(j('basic', 'one'), 'gpt-6-luna'), 'right'); assert.equal(k.verdict(j('basic'), 'some-other-model'), null);
+    const had = k.coach().picks.length, go = (model, n, extra = {}) => k.teach(j('normal'), { model, first: true, ctx: 0, chat: 'c' + n, prompt: 'p', ...extra }).lines;
+    for (const n of [1, 2, 3]) assert.match(go('gpt-6.2-sol', n)[0], /^Good pick: Sol suits this\. It is clear work\.$/);
+    assert.deepEqual(go('gpt-6.2-sol', 4), []); assert.match(go('gpt-6.3-astra', 5)[0], /Sol can handle this/); assert.match(go('gpt-6.2-sol', 6)[0], /Good pick/);
+    assert.deepEqual(go('gpt-6.3-astra', 7, { first: false }), []); // the model of a running chat is not judged again
+    assert.match(go('gpt-6.3-astra', 8, { first: false, effort: 'high' })[0], /Medium effort is enough/); assert.deepEqual(go('gpt-6.3-astra', 8, { first: false, effort: 'high' }), []);
+    assert.match(go('gpt-6.2-sol', 9, { first: false, ctx: 95_000 })[0], /95k tokens/); assert.equal(k.coach().picks.length - had, 6);
+  },
+  async 'skills: offered once a day, installed only after a yes, every file checked, only ours removed'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'), sk = await import('../plugins/wisepick/server/skills.mjs');
+    const id = 'verification-before-completion', dir = path.join(process.env.CODEX_HOME, 'skills', id), j = { work: 'normal', steps: 'many', effort: 'medium', need: 'check', why: '' }, at = { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 's', prompt: 'p' };
+    if (sk.where(id) === null) { assert.match(k.teach(j, at).context, /offer_skill once with id "verification-before-completion"/); assert.equal(k.teach(j, at).context, ''); }
+    await assert.rejects(sk.install(id, async () => new Response('changed')), /not the file that was checked/); assert.equal(fs.existsSync(dir), false);
+    await assert.rejects(sk.install('../../evil'), /not on the checked list/); assert.throws(() => sk.remove(id), /left alone/);
+    const real = await sk.install(id); assert.equal(real, dir); assert.match(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'), /name: verification-before-completion/); assert.equal(sk.where(id), 'ours');
+    sk.remove(id); assert.equal(fs.existsSync(dir), false);
+  },
+  async 'skills as one package: a changed package or a file outside its folder is refused, and design work asks for taste'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'), sk = await import('../plugins/wisepick/server/skills.mjs');
+    const zip = name => { const n = Buffer.from(name), d = Buffer.from('hi'), l = Buffer.alloc(30), c = Buffer.alloc(46), e = Buffer.alloc(22);
+      l.writeUInt32LE(0x04034b50, 0); l.writeUInt32LE(2, 18); l.writeUInt32LE(2, 22); l.writeUInt16LE(n.length, 26); c.writeUInt32LE(0x02014b50, 0); c.writeUInt32LE(2, 20); c.writeUInt32LE(2, 24); c.writeUInt16LE(n.length, 28);
+      e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(1, 10); e.writeUInt32LE(30 + n.length + 2, 16); return Buffer.concat([l, n, d, c, n, e]); };
+    assert.equal(String(sk.unzip(zip('a/SKILL.md'), 'a/')[0][1]), 'hi');
+    for (const bad of ['a/../../x', 'b/x', 'a/..\\x', 'a/C:x', 'a//x']) assert.throws(() => sk.unzip(zip(bad), 'a/'), /unexpected place/);
+    const id = 'design-taste-frontend'; await assert.rejects(sk.install(id, async () => new Response(zip('design-taste-frontend/SKILL.md'))), /not the file that was checked/); assert.equal(fs.existsSync(path.join(process.env.CODEX_HOME, 'skills', id)), false);
+    const was = process.env.PATH; process.env.PATH = ''; const h = sk.hint(sk.find(id)); process.env.PATH = was; assert.ok(h.includes(process.execPath)); assert.equal(sk.hint(sk.find('teach')), '');
+    assert.equal(sk.forNeed('ui').id, id); if (sk.where('teach') === null) assert.match(k.teach({ work: 'basic', steps: 'many', effort: 'low', need: 'learn', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'y', prompt: 'p' }).context, /with id "teach"/); if (sk.where(id) === null) assert.match(k.teach({ work: 'normal', steps: 'many', effort: 'medium', need: 'ui', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'z', prompt: 'p' }).context, /offer_skill once with id "design-taste-frontend"/);
+  },
+  async 'skill list: 50 complete entries, one automatic pick per job, and every job Luna can name has one'() {
+    const sk = await import('../plugins/wisepick/server/skills.mjs'), all = sk.catalog(); assert.equal(all.length, 50); assert.equal(new Set(all.map(s => s.id)).size, 50);
+    for (const s of all) { for (const k of ['title', 'what', 'when', 'by', 'goal']) assert.ok(s[k], `${s.id} has no ${k}`); assert.ok(s.files > 0); assert.match(s.link, /^https:\/\/github\.com\/.+[0-9a-f]{40}|\/v\d/); }
+    const src = fs.readFileSync(path.join(SERVER, 'prompt-hook.mjs'), 'utf8'), needs = JSON.parse(src.match(/const NEEDS = (\[.*?\]);/)[1].replaceAll("'", '"')); for (const n of needs) assert.ok(sk.forNeed(n), n); assert.equal(all.filter(s => s.auto).length, needs.length);
+    assert.match(sk.setup(sk.find('hyperframes')), /FFmpeg.*never ask for one in this chat/); assert.equal(sk.setup(sk.find('grilling')), '');
+    assert.match(sk.setup(sk.find('hyperframes')), /npx\.cmd/); assert.doesNotMatch(sk.setup(sk.find('ui-ux-pro-max')), /npx\.cmd/);
+    const rea = ['22.23.4', '24.22.1', '26.12.1'];
+    for (const [have, want, ok] of [['v26.13.1', rea, true], ['v24.22.0', rea, false], ['v25.9.0', rea, false], ['v22.24.0', rea, true], ['v27.0.0', rea, true], ['Python 3.9.1', ['3.12'], false], ['Python 3.14.6', ['3.12'], true], ['v22.4.0', ['22.19.0'], false], ['v20.1.0', ['22'], false], ['v18.0.0', [], true], ['', [], false]]) assert.equal(sk.enough(have, want), ok, `${have} for ${want}`);
+  },
+  async 'skills with parts: parts come and go with the skill, and a failed download leaves nothing'() {
+    const sk = await import('../plugins/wisepick/server/skills.mjs'), at = id => fs.existsSync(path.join(process.env.CODEX_HOME, 'skills', id)); if (sk.where('tdd')) return;
+    await assert.rejects(sk.install('tdd', async u => u.includes('/tdd/') ? new Response('changed') : fetch(u)), /not the file that was checked/); assert.equal(at('codebase-design'), false); assert.equal(at('tdd'), false);
+    await sk.install('tdd'); assert.ok(at('tdd') && at('codebase-design')); sk.remove('tdd'); assert.equal(at('codebase-design'), false);
+  },
+  async 'later messages: checked at once without Luna, clear signs only; a setting asks Luna every time'() {
+    for (const [p, n] of [['Now make a short promo video of this app', 'video'], ['turn this report into slides for class', 'slides'], ['I want to build a video for this project', 'video'], ['i want a video about my app', 'video'], ['create 3 videos for instagram', 'video'], ['i want to run this in render and vercel for small videos', null], ['make sure the video still plays', null], [`make a video ${'x'.repeat(700)}`, null], ['fix the video player bug', null], ['Build a video player with captions', null], ['make a video-call page', null], ['I need the video to load faster', null], ['create a video upload form', null], ['write a test for last month totals', null], ['rename the password field', null]]) assert.equal(h.quick(p).need, n, p);
+    const at = Date.now(), f = chat('late.jsonl', { ctx: 30_000, at, model: 'gpt-6.2-sol' }), e = { session_id: 'late', transcript_path: f, model: 'gpt-6.2-sol', prompt: 'Now rename the helper function in every file please' }; let n = 0;
+    const ask = async () => { n++; return { text: '{"work":"normal","steps":"many","effort":"high","need":"none","why":"x"}' }; };
+    await h.onPrompt(e, { ask, now: at + 1000 }); assert.equal(n, 0); if (sk0.where('hyperframes') === null) assert.match((await h.onPrompt({ ...e, session_id: 'shortvid', prompt: 'make a promo video' }, { ask, now: at + 1000 })).hookSpecificOutput.additionalContext, /with id "hyperframes"/); assert.equal(n, 0); c.saveSettings({ every: true }); await h.onPrompt(e, { ask, now: at + 1000 }); assert.equal(n, 1); c.saveSettings({ every: false });
+  },
+  async 'explore: short cards with an example, every tip has a card, and only real cards are remembered'() {
+    fs.writeFileSync(path.join(c.DATA, 'hook-last.json'), JSON.stringify({ last: 'x', version: '1.0.0' })); assert.equal(c.snapshot().hook.current, false); // after an update the panel says that the hook must be trusted again
+    fs.writeFileSync(path.join(c.DATA, 'hook-last.json'), JSON.stringify({ last: 'x', version: c.VERSION })); assert.equal(c.snapshot().hook.current, true);
+    const { EXPLORE: x } = await import('../plugins/wisepick/server/tips.mjs'), k = await import('../plugins/wisepick/server/coach.mjs');
+    assert.equal(new Set(x.cards.map(a => a.id)).size, x.cards.length);
+    for (const a of x.cards) { assert.ok(x.groups[a.group], a.id); assert.ok(a.title && a.eg && typeof a.try === 'string', a.id); assert.ok(a.text.length <= 230, `${a.id} is ${a.text.length} long`); assert.ok((a.tip || '').length <= 125, a.id); assert.doesNotMatch(JSON.stringify(a), /\u2014/); }
+    k.learned({ lesson: 'mcp' }); k.learned({ lesson: 'not-a-card' }); assert.ok(k.coach().done.includes('mcp')); assert.ok(!k.coach().done.includes('not-a-card'));
+  },
+  async 'rules: short, on the cards, added and removed without touching the person\'s own text, and off stays off'() {
+    const r = await import('../plugins/wisepick/server/rules.mjs'), f = path.join(process.env.CODEX_HOME, 'AGENTS.md'), o = path.join(process.env.CODEX_HOME, 'AGENTS.override.md');
+    const n = r.RULES.split(/\s+/).filter(w => /\w/.test(w)).length; assert.ok(n >= 100 && n <= 150, `${n} words`); assert.equal(r.RULES.split('\n- ').length - 1, 6);
+    for (const own of ['', '# Mine\n- use tabs\n', '# Mine\r\n- use tabs\r\n']) {
+      if (own) fs.writeFileSync(f, own); else fs.rmSync(f, { force: true });
+      assert.equal(r.rulesState(), 'off'); r.setRules(true); r.setRules(true); const t = fs.readFileSync(f, 'utf8'); assert.equal(t.split('## Working rules').length, 2); assert.ok(t.startsWith(own.trimEnd())); assert.equal(r.rulesState(), 'on');
+      r.setRules(false); assert.equal(fs.readFileSync(f, 'utf8').trimEnd(), own.trimEnd());
+    }
+    fs.writeFileSync(f, `${r.withRules('# A\n')}\n# B\n`); r.setRules(false); assert.equal(fs.readFileSync(f, 'utf8'), '# A\n\n# B\n'); // text the person wrote below ours stays
+    r.setRules(true); fs.writeFileSync(o, 'x'); assert.equal(r.rulesState(), 'hidden'); fs.rmSync(o); fs.rmSync(f);
+    assert.equal(c.settings().rules, true); assert.equal(c.saveSettings({ rules: false }).rules, false); c.saveSettings({ rules: true });
+  },
+  async 'new version: asks once a day, shows only a newer one in plain short text, and never when switched off'() {
+    const u = await import('../plugins/wisepick/server/update.mjs'), day = 86_400_000, t = 1e12; let n = 0, body = ''; fs.rmSync(path.join(c.DATA, 'update.json'), { force: true });
+    const get = async url => { n++; assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/[\w/.-]+\/latest\.json$/); if (body === null) throw new Error('offline'); return new Response(body, { status: body ? 200 : 404 }); };
+    assert.equal(u.update(), null); await u.check(get, t); assert.equal(n, 1); assert.equal(u.update(), null); assert.equal(u.help(), null); // no page yet: silent
+    body = JSON.stringify({ version: '99.0.0', news: ['  a\n b ', 5, 'x'.repeat(500), 'c', 'd'], page: 'https://bad.example' });
+    await u.check(get, t + 1000); assert.equal(n, 1); await u.check(get, t + day); assert.equal(n, 2);
+    const s = u.update(); assert.equal(s.version, '99.0.0'); assert.match(u.help(), /issues/); assert.deepEqual(s.news.map(x => x.length), [3, 140, 1]); assert.match(s.page, /^https:\/\/github\.com\/Vignesh150606\/Wisepick-codex\//);
+    body = null; await u.check(get, t + 2 * day); assert.equal(u.update().version, '99.0.0'); // offline keeps what was known
+    body = JSON.stringify({ version: c.VERSION }); await u.check(get, t + 3 * day); assert.equal(u.update(), null);
+    for (const bad of ['nope', '{"version":"<b>1"}', '[]']) { body = bad; await u.check(get, t + 10 * day * (n + 1)); assert.equal(u.update(), null); }
+    c.saveSettings({ updates: false }); const was = n; await u.check(get, t + 900 * day); assert.equal(n, was); c.saveSettings({ updates: true });
+    assert.ok(u.newer('1.10.0', '1.9.9')); assert.ok(!u.newer('2.0.0', '2.0.0'));
+    const root = path.resolve(import.meta.dirname, '..'), latest = JSON.parse(fs.readFileSync(path.join(root, 'latest.json'), 'utf8')); // every place that names the version must agree
+    assert.equal(latest.version, c.VERSION); assert.deepEqual(u.clean(latest).news, latest.news); assert.equal(JSON.parse(fs.readFileSync(path.join(SERVER, '..', '.codex-plugin', 'plugin.json'), 'utf8')).version, c.VERSION); assert.ok(fs.readFileSync(path.join(SERVER, '..', 'ui', 'panel.html'), 'utf8').includes(`version:'${c.VERSION}'`));
+  },
+  async 'code map: names what a real project has, reads nothing outside it, and comes once, with the first message'() {
+    const { codeMap } = await import('../plugins/wisepick/server/map.mjs'), d = path.join(T, 'mapped'), git = (...a) => spawnSync('git', ['-C', d, ...a], { encoding: 'utf8', windowsHide: true });
+    const put = (n, t) => { const f = path.join(d, n); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
+    put('src/utils/dates.ts', 'export function formatDate() {}\nexport const DAY = 1;\nfunction hidden() {}'); put('src/pages/home.tsx', 'export default function HomePage() {}'); put('lib/player.dart', 'abstract class Player {}'); put('api/pay.py', 'def charge_card(x):\n  pass');
+    assert.equal(codeMap(d), ''); git('init', '-q'); assert.equal(codeMap(d), '', 'too small to need a map');
+    for (let i = 0; i < 6; i++) put(`src/parts/p${i}.js`, `export class Part${i} {}`);
+    put('src/gen/api.ts', '// @generated\nexport class MadeByTool {}'); put('node_modules/x/i.js', 'export class Dep {}'); put('tests/a.test.js', 'export class OnlyTest {}'); put('.gitignore', 'private\n'); put('private/s.js', 'export class Private {}');
+    const map = codeMap(path.join(d, 'src'));
+    for (const n of ['formatDate', 'HomePage', 'Player', 'charge_card', 'Part5']) assert.ok(map.includes(n), n); assert.doesNotMatch(map, /hidden|MadeByTool|Dep|OnlyTest|Private/); assert.ok(map.indexOf('src/utils') < map.indexOf('src/pages'));
+    for (let i = 0; i < 90; i++) put(`src/many${i}/x.js`, `export class SomeLongerName${i} {}`); assert.ok(codeMap(d).length <= 1500); assert.match(codeMap(d), /more folders not listed/);
+    assert.equal(codeMap(os.homedir()), ''); assert.equal(codeMap(''), ''); assert.equal(codeMap('\\\\server\\share'), '');
+    const ctx = async (o, on = true) => { c.saveSettings({ map: on }); const r = await h.onPrompt({ session_id: 'map', model: 'gpt-6.2-sol', cwd: d, ...o }, { ask: async () => ({ text: '{"work":"normal","steps":"many","effort":"medium","need":"none","why":"x"}' }) }); return r?.hookSpecificOutput?.additionalContext || ''; };
+    const long = 'Please add a page that lists every payment of this month for the user';
+    assert.match(await ctx({ prompt: long }), /formatDate/); assert.match(await ctx({ prompt: 'fix the page' }), /formatDate/); assert.doesNotMatch(await ctx({ prompt: long }, false), /formatDate/); assert.equal(await ctx({ prompt: '/plan' }), '');
+    assert.doesNotMatch(await ctx({ prompt: long, transcript_path: chat('going', { ctx: 20000, at: Date.now(), model: 'gpt-6.2-sol' }) }), /formatDate/); c.saveSettings({ map: true });
+  },
+  'old name: only the part that carries people over still knows it'() {
+    const root = path.resolve(import.meta.dirname, '..'), found = [];
+    for (const f of fs.readdirSync(root, { recursive: true })) { const p = path.join(root, f); if (/^\.git[\\/]/.test(f) || !fs.statSync(p).isFile() || p.endsWith('.png')) continue; if (/token.?saver/i.test(f + fs.readFileSync(p, 'utf8'))) found.push(path.basename(f)); }
+    assert.deepEqual(found.sort(), ['latest.json', 'legacy.mjs', 'run-tests.mjs', 'setup.mjs']);
+  },
+  async 'moving over: settings are copied once, newer files stay, and only our old entries go'() {
+    const { copyData, adopt, dropOld } = await import('../plugins/wisepick/server/legacy.mjs'), home = path.join(T, 'mover'), to = path.join(home, 'wisepick-data');
+    fs.mkdirSync(path.join(home, 'token-saver-data', 'notes'), { recursive: true }); for (const [n, t] of [['settings.json', 'old'], ['coach.json', 'old'], ['hook-last.json', 'old'], ['notes/a.md', 'n']]) fs.writeFileSync(path.join(home, 'token-saver-data', n), t);
+    fs.mkdirSync(to); fs.writeFileSync(path.join(to, 'coach.json'), 'new'); copyData(home, to);
+    assert.equal(fs.readFileSync(path.join(to, 'coach.json'), 'utf8'), 'new'); assert.equal(fs.readFileSync(path.join(to, 'settings.json'), 'utf8'), 'old'); assert.ok(fs.existsSync(path.join(to, 'notes', 'a.md'))); assert.ok(!fs.existsSync(path.join(to, 'hook-last.json')), 'the panel must not think the new hook has run');
+    assert.equal(adopt('a = 1 # added by token-saver\n<!-- token-saver-rules:end -->'), 'a = 1 # added by wisepick\n<!-- wisepick-rules:end -->');
+    assert.equal(dropOld('x = 1\n[a]\nb = [\n[1],\n]\n[hooks.state."token-saver@token-saver-local:h"]\nt = 1\n\n[mine]\nc = 2\n'), 'x = 1\n[a]\nb = [\n[1],\n]\n[mine]\nc = 2\n');
+  },
+  async 'unsaved work: counts files in a real project only, runs nothing from it, and gives one tip'() {
+    const { unsaved, tip } = await import('../plugins/wisepick/server/tips.mjs'), d = path.join(T, 'proj'), sub = path.join(d, 'src'); fs.mkdirSync(sub, { recursive: true });
+    assert.equal(unsaved(sub), 0); assert.equal(unsaved(''), 0); assert.equal(unsaved('src'), 0); assert.equal(unsaved(os.homedir()), 0);
+    const git = (...a) => assert.equal(spawnSync('git', ['-C', d, ...a], { encoding: 'utf8' }).status, 0, a.join(' ')); git('init', '-q');
+    const trap = path.join(T, 'ran.txt'); git('config', 'core.fsmonitor', `echo x > '${trap.replaceAll('\\', '/')}' #`);
+    const go = (told = {}, k = { tips: {}, known: {}, done: [], suggest: null }) => tip(k, told, { prompt: 'make the header blue', cwd: sub, now: 1 });
+    for (let i = 0; i < 9; i++) fs.writeFileSync(path.join(d, `f${i}.txt`), 'x'); assert.equal(unsaved(sub), 9); assert.equal(go(), '');
+    for (let i = 9; i < 14; i++) fs.writeFileSync(path.join(d, `f${i}.txt`), 'x'); assert.match(go(), /^14 files here .*How do I undo/); assert.equal(go({ tip: 1 }), ''); assert.equal(go({}, { tips: {}, known: { git: 1 }, done: [], suggest: null }), '');
+    assert.ok(!fs.existsSync(trap));
+  },
+  async 'tips: one per chat, about this message, never twice or about something known, and keys are not kept'() {
+    const { tip, secret } = await import('../plugins/wisepick/server/tips.mjs'), blank = () => ({ tips: {}, known: {}, done: [], suggest: null });
+    const go = (prompt, c = blank(), told = {}, o = {}) => { c.suggest = null; tip(c, told, { prompt, now: 1, ...o }); return c.suggest; };
+    for (const [p, id] of [['undo that', 'git'], ['It was working yesterday and now the page is blank', 'git'], ['From now on use tabs in this project', 'agents'], ['Always run the tests before you finish', 'agents'], ['Check the build log every morning', 'schedule'], ['Find the brief in my Google Drive', 'plugins'], ['The button looks wrong on my phone', 'images'], ['are you sure this is right?', 'review'], ['Read NOTES.md and PLAN.md in full before touching anything', 'agents'], ['The contact form does not work on my phone', 'browser'], ['get the text from https://drive.google.com/file/d/1/view', 'plugins'], [`undo that ${'x'.repeat(1600)}`, null],
+      ['Add an undo button to the editor', null], ['Add a button that posts to Slack', null], ['Show a chart of sales for every week', null], ['Rename the helper in every file', null], ['Make the header blue', null], ['The function should always return a list', null], ['Explain what this file does', null], ['Add a review page to the shop', null]]) assert.equal(go(p), id, p);
+    for (const [p, id] of [['it is still not working', 'proof'], ['The total still shows the same number', 'proof'], ['you said it was fixed', 'proof'], ['why did you change the footer?', 'small'], ['I did not ask for that', 'small'], ['the login broke again', 'tests'], ['same bug again', 'tests'], ['Keep the menu still while the page scrolls', null], ['Why did you use a map here?', null], ['Show the same header on every page', null], ['Try again', null]]) assert.equal(go(p, blank(), {}, { ctx: 20_000 }), id, p);
+    assert.equal(go('it is still not working'), null); // in a new chat Codex has not said anything yet
+    for (const [p, is] of [['my api key is sk-proj-abcdefghijklmnop1234', true], ['password: hunter2hunter2', true], ['use ghp_abcdefghijklmnopqrstuvwxyz123456', true], ['the password is wrong', false], ['token = getToken1()', false], ['Add a password field to the form', false], ['the token is refreshed every 15 minutes', false]]) assert.equal(secret(p), is, p);
+    const m = blank(), told = {}; assert.equal(go('undo that', m, told), 'git'); assert.equal(go('Always run the tests first', m, told), null); assert.equal(go('undo that', m, {}), null); assert.equal(go('password: hunter2hunter2', m, told), 'secrets');
+    const d = blank(); d.done.push('agents'); assert.equal(go('From now on use tabs', d), null); go('commit this please', d); assert.equal(go('undo that', d), null);
+    assert.equal(go('Build the whole shop', blank(), {}, { hard: true, first: true }), 'plan'); assert.equal(go('undo that', blank(), {}, { quiet: true }), null); assert.equal(go('go on', blank(), {}, { compacted: true }), 'compact'); assert.equal(go('why is it called a hook?', blank(), {}, { ctx: 60_000 }), 'side'); assert.equal(go('why is it called a hook?', blank(), {}, { ctx: 9_000 }), null); assert.equal(go('do that yourself', blank(), {}, { ctx: 60_000 }), null);
+    c.saveSettings({ tips: true }); const h = await import('../plugins/wisepick/server/prompt-hook.mjs'), long = 'Use my api key sk-proj-abcdefghijklmnop1234 to call the weather service from the page';
+    const out = await h.onPrompt({ session_id: 'leak', prompt: long, model: 'gpt-6.2-sol' }, { ask: async () => ({ text: '{"work":"normal","steps":"many","effort":"medium","need":null,"why":"small"}' }) }); assert.match(out.systemMessage, /change it/);
+    for (const f of ['routes.jsonl', 'coach.json']) assert.ok(!fs.readFileSync(path.join(c.DATA, f), 'utf8').includes('sk-proj'), f);
+    assert.match((await h.onPrompt({ session_id: 'short', prompt: 'undo that' }, {})).systemMessage, /Commit each time/); c.saveSettings({ tips: false }); assert.equal(await h.onPrompt({ session_id: 'short2', prompt: 'are you sure?' }, {}), null); c.saveSettings({ tips: true });
+  },
+  async 'offer_skill: the app asks the person; a no installs nothing, a yes installs, and no form means no install'() {
+    const id = 'verification-before-completion', dir = path.join(process.env.CODEX_HOME, 'skills', id);
+    const session = (caps, answer) => new Promise(done => {
+      const p = spawn(process.execPath, [path.join(SERVER, 'server.mjs')], { env: process.env }), send = m => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n'); let buf = '', asked = '';
+      p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
+        if (m.method === 'elicitation/create') { asked = m.params.message; send({ id: m.id, result: { action: answer } }); } if (m.id === 2 && m.result) { p.stdin.end(); done({ asked, said: m.result.content[0].text }); } } });
+      send({ id: 1, method: 'initialize', params: { capabilities: caps } }); send({ id: 2, method: 'tools/call', params: { name: 'offer_skill', arguments: { id } } });
+    });
+    const none = await session({}, ''); assert.match(none.said, /cannot ask from here/); assert.equal(none.asked, '');
+    const no = await session({ elicitation: {} }, 'decline'); assert.match(no.asked, /Add the skill "Prove it works/); assert.match(no.said, /did not add it/); assert.equal(fs.existsSync(dir), false);
+    const yes = await session({ elicitation: {} }, 'accept'); assert.match(yes.said, /Installed\. Read /); assert.ok(fs.existsSync(path.join(dir, 'SKILL.md')));
+  },
+  'shorter chats: our line is added and removed, a limit the person set is left alone'() {
+    const f = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(f) ? fs.readFileSync(f) : null;
+    fs.writeFileSync(f, 'model = "x"\n[a]\nb = 1\n'); cfg.setCompact(true); assert.match(fs.readFileSync(f, 'utf8'), /^model_auto_compact_token_limit = 150000 # added by wisepick\nmodel/); assert.equal(cfg.compactState(), 'on');
+    cfg.setCompact(false); assert.equal(fs.readFileSync(f, 'utf8'), 'model = "x"\n[a]\nb = 1\n');
+    fs.writeFileSync(f, 'model_auto_compact_token_limit = 9\n'); assert.match(cfg.setCompact(true), /left alone/); assert.equal(cfg.compactState(), 'own');
+    if (was) fs.writeFileSync(f, was); else fs.rmSync(f);
+  },
+  'launcher: works from a folder with spaces, from cmd and PowerShell, with no Node installed'() {
+    const at = path.join(T, 'a folder', 'wisepick'); fs.cpSync(path.join(SERVER, '..'), at, { recursive: true });
+    const line = JSON.parse(fs.readFileSync(path.join(at, 'hooks', 'hooks.json'), 'utf8')).hooks.UserPromptSubmit[0].hooks[0].command.replaceAll('${PLUGIN_ROOT}', at);
+    const data = path.join(T, 'launch-data'), env = { SystemRoot: process.env.SystemRoot, COMSPEC: process.env.COMSPEC, PATHEXT: '.COM;.EXE;.BAT;.CMD', USERPROFILE: path.join(T, 'nobody'), APPDATA: path.join(T, 'none'), LOCALAPPDATA: path.join(T, 'none'), ProgramFiles: path.join(T, 'none'), PATH: `${process.env.SystemRoot}\\System32`, TEMP: T, TMP: T, CODEX_HOME: T, WISEPICK_DATA: data };
+    for (const [sh, args, raw] of [[process.env.COMSPEC, ['/d', '/s', '/c', `"${line}"`], true], [`${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, ['-NoProfile', '-Command', line], false]]) {
+      fs.rmSync(data, { recursive: true, force: true });
+      const r = spawnSync(sh, args, { input: '{"prompt":"hi"}', env, encoding: 'utf8', windowsVerbatimArguments: raw }); assert.equal(r.status, 0, r.stderr); assert.ok(fs.existsSync(path.join(data, 'hook-last.json')), `did not run from ${path.basename(sh)}: ${r.stderr}`);
+    }
+  },
+};
+let bad = 0;
+for (const [name, fn] of Object.entries(tests)) try { await fn(); console.log('ok   ' + name); } catch (e) { bad++; console.log(`FAIL ${name}\n     ${e.message}`); }
+fs.rmSync(T, { recursive: true, force: true });
+console.log(bad ? `\n${bad} failed` : `\nAll ${Object.keys(tests).length} tests passed.`); process.exit(bad ? 1 : 0);

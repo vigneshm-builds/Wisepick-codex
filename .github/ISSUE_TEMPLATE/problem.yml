@@ -1,0 +1,35 @@
+name: Something does not work
+description: Tell me what went wrong. Four short questions.
+labels: [problem]
+body:
+  - type: markdown
+    attributes:
+      value: "This is a student project, so an answer can take a few days. **Everyone can read this page. Do not paste passwords, keys or private code.**"
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: input
+    id: version
+    attributes:
+      label: Which WisePick version?
+      description: "In the panel: Settings, at the bottom."
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: hook
+    attributes:
+      label: Is the hook trusted? (Settings > Hooks > WisePick)
+      options:
+        - "Yes, it is trusted"
+        - "No"
+        - "I do not know"
+    validations:
+      required: true

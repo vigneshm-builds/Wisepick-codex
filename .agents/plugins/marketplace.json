@@ -1,0 +1,12 @@
+{
+  "name": "wisepick-local",
+  "interface": { "displayName": "WisePick (local)" },
+  "plugins": [
+    {
+      "name": "wisepick",
+      "source": { "source": "local", "path": "./plugins/wisepick" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "wisepick",
+  "version": "2.0.0",
+  "description": "Use less of your Codex limit, pick the right model and skills, and learn Codex as you go.",
+  "author": { "name": "Vignesh" },
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "WisePick",
+    "shortDescription": "Spend less, pick the right model, learn as you go",
+    "longDescription": "Says which model and effort suit a task, warns before a big old chat costs a lot, offers skills when they fit, and lets Luna, a small model, read big files. The panel has short cards that explain Codex. Not made by OpenAI.",
+    "developerName": "Vignesh",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Read"],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "defaultPrompt": ["Open the WisePick panel"]
+  }
+}

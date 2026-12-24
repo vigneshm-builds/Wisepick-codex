@@ -1,0 +1,1319 @@
+{
+ "repo": "openai/plugins",
+ "commit": "7c2121373f1000ac735b246de91e5301d6f8a565",
+ "skills": [
+  {
+   "id": "grilling",
+   "need": "plan",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/productivity/grilling",
+   "title": "Grill me: question my plan first",
+   "what": "Codex asks you about every gap in a plan, with a suggested answer each time, before it writes any code.",
+   "when": "You have an idea for a project but have not decided the details.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "files": [
+    [
+     "SKILL.md",
+     "bfbc297f16d840487f8682b91d40cd8004b1f8ce",
+     1921
+    ],
+    [
+     "agents/openai.yaml",
+     "ddbdb96139c0c1dfe6bca698f39d0465674b8a39",
+     113
+    ]
+   ],
+   "goal": "plan"
+  },
+  {
+   "id": "spec-driven-development",
+   "goal": "plan",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/spec-driven-development",
+   "title": "Write a spec before coding",
+   "what": "Codex writes down what you are building and how you will know it works, then builds from that.",
+   "when": "A feature is big enough that you could forget what you agreed.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "planning-and-task-breakdown",
+   "goal": "plan",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/planning-and-task-breakdown",
+   "title": "Split a big job into small steps",
+   "what": "Codex turns a large goal into a short list of tasks you can finish and check one at a time.",
+   "when": "A job feels too big to start.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "prototype",
+   "goal": "plan",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/prototype",
+   "title": "Try an idea with a quick prototype",
+   "what": "Codex builds a rough version to answer one question, which you then throw away.",
+   "when": "You are not sure an idea will work or feel right.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)"
+  },
+  {
+   "id": "ponytail",
+   "need": "code",
+   "repo": "DietrichGebert/ponytail",
+   "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+   "base": "skills/ponytail",
+   "title": "Write only the code you need",
+   "what": "Ponytail. Codex makes the smallest change that fully does the job, which leaves you less to read and pay for.",
+   "when": "You are adding or changing ordinary code.",
+   "by": "Ponytail (MIT licence, 219k stars on GitHub)",
+   "files": [
+    [
+     "SKILL.md",
+     "d64edd32265ba21cbf5270158f04e97d96925f27",
+     3496
+    ]
+   ],
+   "goal": "build"
+  },
+  {
+   "id": "react-best-practices",
+   "need": "react",
+   "base": "plugins/build-web-apps/skills/react-best-practices",
+   "title": "Write fast React code",
+   "what": "Vercel's rules for React and Next.js. Codex opens only the rule it needs.",
+   "when": "Your project uses React or Next.js.",
+   "by": "Vercel, through OpenAI",
+   "plugin": "build-web-apps",
+   "files": [
+    [
+     "SKILL.md",
+     "f219f019ea678cf221ddf200a4bea722565ce86c",
+     6671
+    ],
+    [
+     "agents/openai.yaml",
+     "7766655d411f8bc2a8cdeaabdf8f2a837d9a9e68",
+     131
+    ],
+    [
+     "metadata.json",
+     "3bec38b176cc71d105895ec4678bbe79305dcb4c",
+     921
+    ],
+    [
+     "rules/_sections.md",
+     "4d20c144bc3b9265fc5976c704a8dd60ed3a806a",
+     1554
+    ],
+    [
+     "rules/_template.md",
+     "1e9e70703485021e0b969f5731f38c8b9f8694db",
+     631
+    ],
+    [
+     "rules/advanced-event-handler-refs.md",
+     "97e7ade243aa6dae50d6faa5111dea0d04778ead",
+     1483
+    ],
+    [
+     "rules/advanced-init-once.md",
+     "73ee38e5e74c0afa28cb730afe3275479432092a",
+     958
+    ],
+    [
+     "rules/advanced-use-latest.md",
+     "9c7cb501693d4a9521697f13dbd5906dd99f0257",
+     1072
+    ],
+    [
+     "rules/async-api-routes.md",
+     "6feda1ef0ac06b57b33c7b5bd6a19ca88d6c8a34",
+     1125
+    ],
+    [
+     "rules/async-defer-await.md",
+     "ea7082a3623e3d6439111d86c89b064f22b64447",
+     2028
+    ],
+    [
+     "rules/async-dependencies.md",
+     "0484ebab993f3db78277e8731872473d02475e6d",
+     1293
+    ],
+    [
+     "rules/async-parallel.md",
+     "64133f6c31fec81eaaabd712586337d20122e09f",
+     654
+    ],
+    [
+     "rules/async-suspense-boundaries.md",
+     "1fbc05b04ed2474637b12014a77688750e78f931",
+     2510
+    ],
+    [
+     "rules/bundle-barrel-imports.md",
+     "ee48f3273c8631f41dda416ce12cd65fb47e2c1d",
+     2370
+    ],
+    [
+     "rules/bundle-conditional.md",
+     "99d6fc90e31d683d2b6b71353b92d620b484b644",
+     949
+    ],
+    [
+     "rules/bundle-defer-third-party.md",
+     "db041d1510e51defeade05926ba4e6bbad1068b5",
+     920
+    ],
+    [
+     "rules/bundle-dynamic-imports.md",
+     "60b62695e7a080e2020ff2242d8d841c5e3ecbc4",
+     791
+    ],
+    [
+     "rules/bundle-preload.md",
+     "7000504065472628ae614786a3faadd23b0435a7",
+     1149
+    ],
+    [
+     "rules/client-event-listeners.md",
+     "aad4ae91605d715aad8e92b76bd7fb85c91d7cdf",
+     1969
+    ],
+    [
+     "rules/client-localstorage-schema.md",
+     "d30a1a7d4f85b0d50a0808eaa1b382c6deb595f4",
+     1950
+    ],
+    [
+     "rules/client-passive-event-listeners.md",
+     "ce39a889efb4452ec4c044555ff818301dcf7ece",
+     1644
+    ],
+    [
+     "rules/client-swr-dedup.md",
+     "2a430f27fd6abdc1b1b2f809b7a60114ff506790",
+     1159
+    ],
+    [
+     "rules/js-batch-dom-css.md",
+     "a62d84ed8149b6d4f173debc7043af03f8f8dd06",
+     3266
+    ],
+    [
+     "rules/js-cache-function-results.md",
+     "180f8ac8fffd7e6ee320242d59d06565d40a12f8",
+     1949
+    ],
+    [
+     "rules/js-cache-property-access.md",
+     "39eec9061b4ca820150cc8183fb73f9e0c91ce85",
+     532
+    ],
+    [
+     "rules/js-cache-storage.md",
+     "aa4a30c08176aabd27b41fa44d5c1981457b675f",
+     1651
+    ],
+    [
+     "rules/js-combine-iterations.md",
+     "044d017ec3b24b53e46d638acd1d936a22ac6323",
+     753
+    ],
+    [
+     "rules/js-early-exit.md",
+     "f46cb89c6cbe06e481aba0136848e3b17263ba96",
+     1133
+    ],
+    [
+     "rules/js-flatmap-filter.md",
+     "ee0edf0da256eb8b62c5a998c768c51eb520e8cd",
+     1411
+    ],
+    [
+     "rules/js-hoist-regexp.md",
+     "dae3fefdc0a1db66badcd4875489715edcdb038b",
+     1028
+    ],
+    [
+     "rules/js-index-maps.md",
+     "9d357a00b15ac67cdd638886f5197a13173a637d",
+     837
+    ],
+    [
+     "rules/js-length-check-first.md",
+     "8b89573630fdc3aa10564273f390ecc7e2b1cd3e",
+     1747
+    ],
+    [
+     "rules/js-min-max-loop.md",
+     "4b6656e96aecf3ae6ade52974090ae8b3e3f2bb5",
+     2290
+    ],
+    [
+     "rules/js-set-map-lookups.md",
+     "680a4892ee291c432bf8e769a44d0f1eb102b74b",
+     532
+    ],
+    [
+     "rules/js-tosorted-immutable.md",
+     "eae8b3f8aed2c7a893ceaae4cab55fa1c444b309",
+     1782
+    ],
+    [
+     "rules/rendering-activity.md",
+     "c957a490b7c2688542766150741e85e066539251",
+     564
+    ],
+    [
+     "rules/rendering-animate-svg-wrapper.md",
+     "646744cbe53b213c6fa5ead54ef107510e5be89d",
+     1185
+    ],
+    [
+     "rules/rendering-conditional-render.md",
+     "7e866f5852dac80e0822e7f7c33476f5c9fc22f1",
+     980
+    ],
+    [
+     "rules/rendering-content-visibility.md",
+     "aa6656362b2c0dad9ffea788b5850843d6c0629e",
+     815
+    ],
+    [
+     "rules/rendering-hoist-jsx.md",
+     "32d2f3fcea53dadcf847231ee20c60fa2c5c3049",
+     1039
+    ],
+    [
+     "rules/rendering-hydration-no-flicker.md",
+     "5cf0e79b69afd7564b965c09435a2c7ee79eb2bd",
+     2308
+    ],
+    [
+     "rules/rendering-hydration-suppress-warning.md",
+     "24ba2513a29f5259b3184695d2d4da25e03e42ac",
+     872
+    ],
+    [
+     "rules/rendering-resource-hints.md",
+     "1290bef06baf459f85dc5856ffc4486951224a48",
+     2549
+    ],
+    [
+     "rules/rendering-script-defer-async.md",
+     "ee275ed1c06da8f1ae70e744e47965799eaebf02",
+     1868
+    ],
+    [
+     "rules/rendering-svg-precision.md",
+     "6d7712860365294936a1b736d29d3eb970b91da7",
+     588
+    ],
+    [
+     "rules/rendering-usetransition-loading.md",
+     "0c1b0b98e884d2c77bdec66df754693bd48c7777",
+     2074
+    ],
+    [
+     "rules/rerender-defer-reads.md",
+     "e867c95f02fe6ed6ac2f91fdf1c0922304e0423a",
+     973
+    ],
+    [
+     "rules/rerender-dependencies.md",
+     "47a4d92685702e3a3b07073c62a61800fa0a6d7d",
+     824
+    ],
+    [
+     "rules/rerender-derived-state-no-effect.md",
+     "3d9fe4050794ea6655add6bee50cfbc104e5dc31",
+     1201
+    ],
+    [
+     "rules/rerender-derived-state.md",
+     "e5c899f6c073338bbd1b73c0275bc3e5e7d9ae7b",
+     728
+    ],
+    [
+     "rules/rerender-functional-setstate.md",
+     "b004ef45e347503947fee397b6c3d163b0a317fb",
+     2968
+    ],
+    [
+     "rules/rerender-lazy-state-init.md",
+     "4ecb350fbadff3db805b72429276e672d42736dc",
+     2016
+    ],
+    [
+     "rules/rerender-memo-with-default-value.md",
+     "63570491848cb42c2bc7073bceb754893a6a4cfa",
+     1173
+    ],
+    [
+     "rules/rerender-memo.md",
+     "f8982ab612105a3b7faee1292b797338e7fb5271",
+     1148
+    ],
+    [
+     "rules/rerender-move-effect-to-event.md",
+     "dd58a1af091b3cf5cb271d25904af4feb836d1aa",
+     1268
+    ],
+    [
+     "rules/rerender-no-inline-components.md",
+     "d97592acefced05bc4a8538c77d226fa24c08534",
+     2135
+    ],
+    [
+     "rules/rerender-simple-expression-in-memo.md",
+     "59dfab0f3b048097627e0ca6e4c8da36629a5268",
+     1018
+    ],
+    [
+     "rules/rerender-split-combined-hooks.md",
+     "89d805644dbffe3877bc1356bdf8ad416a5c715b",
+     1844
+    ],
+    [
+     "rules/rerender-transitions.md",
+     "d99f43f764232e994a49a1df89ec9d624552f439",
+     1055
+    ],
+    [
+     "rules/rerender-use-deferred-value.md",
+     "619c04b0142bf5a5b7d0f69532a56b797a78f664",
+     1846
+    ],
+    [
+     "rules/rerender-use-ref-transient-values.md",
+     "cf04b81f8a531eacd07a32e8917fb3ed3c1bbecb",
+     1742
+    ],
+    [
+     "rules/server-after-nonblocking.md",
+     "e8f5b260f5fc6d58141bc61e0a091569adb81e7e",
+     2012
+    ],
+    [
+     "rules/server-auth-actions.md",
+     "ee82c0442bc69ffae7bf20c07709d57893da1123",
+     2649
+    ],
+    [
+     "rules/server-cache-lru.md",
+     "ef6938aa53c55dc3c0035bd6c66838810d870260",
+     1353
+    ],
+    [
+     "rules/server-cache-react.md",
+     "87c9ca33168a321a59fbaaa84843e2f48c99751a",
+     2228
+    ],
+    [
+     "rules/server-dedup-props.md",
+     "fb24a2562c73fadbb9a11a79897c2cf93ea3c69a",
+     2060
+    ],
+    [
+     "rules/server-hoist-static-io.md",
+     "5b642b69bcb84b3c9cd845a2af892d19396446e0",
+     4393
+    ],
+    [
+     "rules/server-parallel-fetching.md",
+     "1affc835a601a894fd02de08e6c9cdfd76d34b64",
+     1554
+    ],
+    [
+     "rules/server-serialization.md",
+     "39c5c4164c31be7f171ea2f4b3b32fe47709a651",
+     996
+    ]
+   ],
+   "goal": "build"
+  },
+  {
+   "id": "supabase-best-practices",
+   "need": "database",
+   "base": "plugins/build-web-apps/skills/supabase-best-practices",
+   "title": "Design a good Postgres database",
+   "what": "Rules for tables, indexes, queries and access rules in Postgres or Supabase.",
+   "when": "You are designing tables or fixing a slow query.",
+   "by": "Supabase, through OpenAI",
+   "plugin": "build-web-apps",
+   "files": [
+    [
+     "SKILL.md",
+     "72480936eae3c0099ac5995e2f9eb3e5ac3f2baf",
+     2564
+    ],
+    [
+     "agents/openai.yaml",
+     "6a7a935028d143a5a86d737ff1cb314a9dbded56",
+     145
+    ],
+    [
+     "references/_contributing.md",
+     "4a3f8a7271cad359a9abea6e12646aad58c60d87",
+     4166
+    ],
+    [
+     "references/_sections.md",
+     "8ba57c23e8119e411fcc8a230cda08e695792cac",
+     1682
+    ],
+    [
+     "references/_template.md",
+     "91ace90e10a4d8ef354a82bb1994842e6979ebed",
+     1040
+    ],
+    [
+     "references/advanced-full-text-search.md",
+     "582cbeaada9378a280ad61f57e06c10d258e3c43",
+     1468
+    ],
+    [
+     "references/advanced-jsonb-indexing.md",
+     "e3d261ea117fd7b1ad9c4f0d45308407b898ed5a",
+     1444
+    ],
+    [
+     "references/conn-idle-timeout.md",
+     "40b9cc50dd12cf347ed189fac965673b533f3f99",
+     1282
+    ],
+    [
+     "references/conn-limits.md",
+     "cb3e400c0234e7e9196c1650423faad66375b70b",
+     1325
+    ],
+    [
+     "references/conn-pooling.md",
+     "e2ebd581d3c85bff0a077e8d9a2cb562d2513d03",
+     1382
+    ],
+    [
+     "references/conn-prepared-statements.md",
+     "555547d834e35b5059152dfb2288eca5e9838ea0",
+     1529
+    ],
+    [
+     "references/data-batch-inserts.md",
+     "997947cb17bfed67f29eaa8da2a58de2306cc2c1",
+     1287
+    ],
+    [
+     "references/data-n-plus-one.md",
+     "2109186ff88b3ba1cc32789f81e2a00d345c6e3f",
+     1361
+    ],
+    [
+     "references/data-pagination.md",
+     "633d839323612e212a833dd96828cb31fdfb39f8",
+     1358
+    ],
+    [
+     "references/data-upsert.md",
+     "bc95e2305d955679446c70854cb2b56b183aa56d",
+     1390
+    ],
+    [
+     "references/lock-advisory.md",
+     "572eaf0dcf518ac925c4cde41beb60b62852b79c",
+     1531
+    ],
+    [
+     "references/lock-deadlock-prevention.md",
+     "974da5edec32f79de0fcdc771d4ef759dc3e049d",
+     1855
+    ],
+    [
+     "references/lock-short-transactions.md",
+     "e6b8ef2633248a4aa4394628e48d8cb693e7e6ab",
+     1350
+    ],
+    [
+     "references/lock-skip-locked.md",
+     "77bdbb97045010ce2fdbd90733e8f764be82881a",
+     1353
+    ],
+    [
+     "references/monitor-explain-analyze.md",
+     "542978c3bafc510fa8d7a8864cff994ad40be4d7",
+     1441
+    ],
+    [
+     "references/monitor-pg-stat-statements.md",
+     "d7e82f1aacd105d53789eb6188d11e8ea39e7310",
+     1418
+    ],
+    [
+     "references/monitor-vacuum-analyze.md",
+     "e0e8ea0b7db8c1513a0d1605be477192bc21d91d",
+     1506
+    ],
+    [
+     "references/query-composite-indexes.md",
+     "fea64523fd5bb3696f943d486ccaf2aea75d27b8",
+     1454
+    ],
+    [
+     "references/query-covering-indexes.md",
+     "9d2a4947b94516dd975e1044d132bb007280f478",
+     1287
+    ],
+    [
+     "references/query-index-types.md",
+     "93b32590f4bfe377869274f45414ae6e43d168fa",
+     1521
+    ],
+    [
+     "references/query-missing-indexes.md",
+     "e6daace7dd368c75cdf87dc61be4afd6ff66cbbe",
+     1218
+    ],
+    [
+     "references/query-partial-indexes.md",
+     "3e61a3417b9cce3c8cee99b39b78b7ebf495dd1f",
+     1347
+    ],
+    [
+     "references/schema-constraints.md",
+     "1d2ef8f9a968cd6fa882c7299134c30ace06373c",
+     1880
+    ],
+    [
+     "references/schema-data-types.md",
+     "f253a5819d05531371e04485ab84f552fbb32fbe",
+     1453
+    ],
+    [
+     "references/schema-foreign-key-indexes.md",
+     "6c3d6ff622b8a9df358f6673f323292e682ce87c",
+     1679
+    ],
+    [
+     "references/schema-lowercase-identifiers.md",
+     "f0072940b159ff64e0c2d4fbb499133cb8f49a66",
+     1728
+    ],
+    [
+     "references/schema-partitioning.md",
+     "13137a03275fa45001c870a40b0069204d44e005",
+     1548
+    ],
+    [
+     "references/schema-primary-keys.md",
+     "fb0fbb166fac9ea38c127d807a263282acc2dc93",
+     1821
+    ],
+    [
+     "references/security-privileges.md",
+     "448ec345fab6c5a0116c584d65638b86d758c558",
+     1566
+    ],
+    [
+     "references/security-rls-basics.md",
+     "c61e1a8503de113be0981759b82f5e37090f344c",
+     1372
+    ],
+    [
+     "references/security-rls-performance.md",
+     "b32d92f7ef9dba17e90d88884ca373587b3f39e6",
+     1493
+    ]
+   ],
+   "goal": "build"
+  },
+  {
+   "id": "improve-codebase-architecture",
+   "goal": "build",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/improve-codebase-architecture",
+   "title": "Tidy up a messy project",
+   "what": "Codex looks through your project, shows what is hard to change as a small report, then helps you fix the part you pick.",
+   "when": "Every small change breaks something else.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "with": [
+    "codebase-design",
+    "domain-modeling",
+    "grilling"
+   ],
+   "start": "$improve-codebase-architecture"
+  },
+  {
+   "id": "api-and-interface-design",
+   "goal": "build",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/api-and-interface-design",
+   "title": "Design a clear API",
+   "what": "Codex plans what your backend accepts and returns, so other code can rely on it.",
+   "when": "Two parts of your app need to talk to each other.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "expo-native-ui",
+   "goal": "build",
+   "repo": "expo/skills",
+   "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+   "base": "plugins/expo/skills/expo-native-ui",
+   "title": "Build phone apps with Expo",
+   "what": "How to make screens that feel right on iPhone and Android with Expo and React Native.",
+   "when": "You are building a phone app with React Native.",
+   "by": "Official, by Expo (MIT licence)"
+  },
+  {
+   "id": "flutter-apply-architecture-best-practices",
+   "goal": "build",
+   "repo": "flutter/agent-plugins",
+   "commit": "4525385100af3536abbe04230bcf2fea265ae56d",
+   "base": "skills/flutter-apply-architecture-best-practices",
+   "title": "Organise a Flutter app",
+   "what": "The Flutter team's advice for splitting an app into clear parts.",
+   "when": "You are building an app with Flutter.",
+   "by": "Official, by the Flutter team (BSD licence)"
+  },
+  {
+   "id": "stripe-best-practices",
+   "goal": "build",
+   "repo": "stripe/ai",
+   "commit": "a5ce32a26dfa46cc41835fb33dbbf0b1d7443618",
+   "base": "providers/agent-plugins/plugin/skills/stripe-best-practices",
+   "title": "Take payments with Stripe",
+   "what": "Which Stripe product to use, and how to connect it without leaking your keys.",
+   "when": "Your app needs payments or subscriptions.",
+   "by": "Official, by Stripe (MIT licence)"
+  },
+  {
+   "id": "mcp-builder",
+   "goal": "build",
+   "repo": "anthropics/skills",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "base": "skills/mcp-builder",
+   "title": "Build your own MCP server",
+   "what": "Codex helps you connect a service or tool of yours to AI apps.",
+   "when": "You want Codex to use something it cannot reach today.",
+   "by": "Anthropic (Apache licence, 211k stars on GitHub)"
+  },
+  {
+   "id": "phaser-core",
+   "goal": "build",
+   "repo": "gamedev-skills/awesome-gamedev-agent-skills",
+   "commit": "2edd54a2af7234030770e862b155057df79988be",
+   "base": "skills/web-engines/phaser-core",
+   "title": "Make a 2D browser game",
+   "what": "How to set up scenes, sprites and the game loop in Phaser.",
+   "when": "You are making a 2D game that runs in a browser.",
+   "by": "Gamedev Skills (Apache licence, 18k stars on GitHub)"
+  },
+  {
+   "id": "design-taste-frontend",
+   "need": "ui",
+   "title": "Design a page that does not look AI-made",
+   "what": "Taste Skill. Codex picks a clear design direction, builds the page, then checks it in a real browser at phone and computer sizes.",
+   "when": "You are building a new page or changing how one looks.",
+   "by": "Taste Skill (MIT licence, 133k stars on GitHub)",
+   "page": "https://github.com/Leonxlnx/taste-skill/tree/v2.6.0",
+   "count": 164,
+   "zip": {
+    "url": "https://github.com/Leonxlnx/taste-skill/releases/download/v2.6.0/design-taste-frontend-2.6.0.zip",
+    "sha256": "9b7262eb51a2d6c08e924ccf037743f3dc72870dd9405ddf4d73c56a29e67c02",
+    "root": "design-taste-frontend/"
+   },
+   "node": 22,
+   "goal": "design"
+  },
+  {
+   "id": "impeccable",
+   "goal": "design",
+   "repo": "pbakaus/impeccable",
+   "commit": "3c761b60f7ef4c27c8254692b7138b63ff9a90df",
+   "base": ".agents/skills/impeccable",
+   "title": "Polish a design in detail",
+   "what": "Impeccable. More than 20 design commands, such as critique, layout and polish.",
+   "when": "A page works but does not look finished.",
+   "by": "Paul Bakaus (Apache licence, 130k stars on GitHub)",
+   "setup": "It downloads its own program (one file) the first time it runs, and checks it against the fingerprint in its files."
+  },
+  {
+   "id": "ui-ux-pro-max",
+   "goal": "design",
+   "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+   "commit": "8b5fb8cac306bca82d2842e99231f3ff561955ef",
+   "base": ".claude/skills/ui-ux-pro-max",
+   "title": "Look up styles, colours and fonts",
+   "what": "UI UX Pro Max. A searchable library of styles, colour palettes, font pairs and design rules.",
+   "when": "You do not know which style or colours to choose.",
+   "by": "Next Level Builder (MIT licence, 168k stars on GitHub)",
+   "setup": "It needs Python 3, a free program from python.org. Nothing else to download.",
+   "tools": [
+    "python"
+   ]
+  },
+  {
+   "id": "frontend-design",
+   "goal": "design",
+   "repo": "anthropics/skills",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "base": "skills/frontend-design",
+   "title": "Give a page its own style",
+   "what": "Anthropic's short guide to picking a bold direction instead of a template look.",
+   "when": "You want a lighter guide than Taste.",
+   "by": "Anthropic (Apache licence, 211k stars on GitHub)"
+  },
+  {
+   "id": "web-design-guidelines",
+   "goal": "design",
+   "repo": "vercel-labs/agent-skills",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "base": "skills/web-design-guidelines",
+   "title": "Check a page against design rules",
+   "what": "Codex reads your page's code and lists what breaks Vercel's interface rules.",
+   "when": "You have a page and want to know what to fix.",
+   "by": "Vercel (MIT licence, 36k stars on GitHub)"
+  },
+  {
+   "id": "gsap-core",
+   "goal": "design",
+   "repo": "greensock/gsap-skills",
+   "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+   "base": "skills/gsap-core",
+   "title": "Animate with GSAP",
+   "what": "The makers' own guide to GSAP, a popular animation library.",
+   "when": "You want timed or detailed animation on a page.",
+   "by": "Official, by GreenSock (MIT licence, 20k stars on GitHub)"
+  },
+  {
+   "id": "animate",
+   "goal": "design",
+   "repo": "emilkowalski/skills",
+   "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+   "base": "skills/animate",
+   "title": "Make small animations feel right",
+   "what": "Emil Kowalski's rules for buttons, menus and pop-ups: how fast, how far, and when not to animate.",
+   "when": "Your page feels stiff, or its animations feel slow.",
+   "by": "Emil Kowalski (MIT licence, 68k stars on GitHub)"
+  },
+  {
+   "id": "accessibility-engineering",
+   "goal": "design",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/accessibility-engineering",
+   "title": "Make a page everyone can use",
+   "what": "Codex checks your page for keyboard use, screen readers and readable colours.",
+   "when": "Real people will use your page, or your course asks for accessibility.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "systematic-debugging",
+   "need": "debug",
+   "base": "plugins/superpowers/skills/systematic-debugging",
+   "title": "Find the real cause of a bug",
+   "what": "Codex investigates before it changes anything, so you do not pay for guess after guess.",
+   "when": "Something is broken and you do not know why.",
+   "by": "Superpowers (MIT licence)",
+   "plugin": "superpowers",
+   "files": [
+    [
+     "SKILL.md",
+     "095d194ac041502905f15b01d22d294fb94db8b2",
+     9465
+    ],
+    [
+     "agents/openai.yaml",
+     "1306dcc2abcc26841f9ed9615048170483a99e60",
+     114
+    ],
+    [
+     "condition-based-waiting-example.ts",
+     "703a06b653160d060bbf46ab5c6e0cd7446bd592",
+     5054
+    ],
+    [
+     "condition-based-waiting.md",
+     "70994f777c586f7d4c43033aac34c7cf0da6688b",
+     3516
+    ],
+    [
+     "defense-in-depth.md",
+     "e2483354dc2b62478a2624e34ca18bc0efe887b2",
+     3650
+    ],
+    [
+     "find-polluter.sh",
+     "985f5d08ccf8a3f2d40739cfcaf4413bb24bf1cb",
+     1986
+    ],
+    [
+     "root-cause-tracing.md",
+     "12ef5222e24e19ab92172b82b69ef1b0c30d9bfa",
+     5316
+    ]
+   ],
+   "goal": "debug"
+  },
+  {
+   "id": "verification-before-completion",
+   "need": "check",
+   "base": "plugins/superpowers/skills/verification-before-completion",
+   "title": "Prove it works before saying done",
+   "what": "Codex must run the test or command and read the result before it tells you it is finished.",
+   "when": "You are finishing a feature, or about to commit or hand in work.",
+   "by": "Superpowers (MIT licence)",
+   "plugin": "superpowers",
+   "files": [
+    [
+     "SKILL.md",
+     "7d45333cc4a49c57a80df6c1fe2fa777a207afbc",
+     3646
+    ],
+    [
+     "agents/openai.yaml",
+     "6033d3f16f33fc33d268a74e3c83018c6fcfe99c",
+     147
+    ]
+   ],
+   "goal": "debug"
+  },
+  {
+   "id": "frontend-testing-debugging",
+   "need": "web",
+   "base": "plugins/build-web-apps/skills/frontend-testing-debugging",
+   "title": "Test a web page in a real browser",
+   "what": "Codex opens your page, clicks through it and checks for errors instead of only reading the code.",
+   "when": "You are changing or fixing how a web page looks or behaves.",
+   "by": "OpenAI, Build Web Apps",
+   "plugin": "build-web-apps",
+   "files": [
+    [
+     "SKILL.md",
+     "ef1203a0f13dfac578bca75139c6ffdfafa730d3",
+     9800
+    ],
+    [
+     "agents/openai.yaml",
+     "4de425d984a4ef7635ce8860ca31c5dd221413cc",
+     154
+    ]
+   ],
+   "goal": "debug"
+  },
+  {
+   "id": "diagnosing-bugs",
+   "goal": "debug",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/diagnosing-bugs",
+   "title": "Hunt down a stubborn bug",
+   "what": "Matt Pocock's step-by-step loop: first make the bug repeat, then narrow it down.",
+   "when": "A bug survived your first fixes.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)"
+  },
+  {
+   "id": "tdd",
+   "goal": "debug",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/tdd",
+   "title": "Write the test first",
+   "what": "Codex writes a small failing test, then the code that passes it, one step at a time.",
+   "when": "You want to be sure each piece works as you build it.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "with": [
+    "codebase-design"
+   ]
+  },
+  {
+   "id": "performance-optimization",
+   "goal": "debug",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/performance-optimization",
+   "title": "Make a slow app faster",
+   "what": "Codex measures first, then fixes the part that is really slow.",
+   "when": "Your app or page feels slow.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "agent-browser",
+   "goal": "debug",
+   "repo": "vercel-labs/agent-browser",
+   "commit": "4afc37cda839e2b6c6811c8967cfea98e8193492",
+   "base": "skills/agent-browser",
+   "title": "Let Codex use a browser",
+   "what": "Codex opens websites, clicks, fills in forms and takes screenshots.",
+   "when": "You want Codex to test a site the way a person would.",
+   "by": "Vercel Labs (Apache licence, 57k stars on GitHub)",
+   "setup": "It needs Node.js, a free program from nodejs.org, and then its own program. It uses your Chrome if you have it, in a separate window without your logins. Its full instructions come from that program, so WisePick cannot check them.",
+   "tools": [
+    "node 22"
+   ]
+  },
+  {
+   "id": "playwright-cli",
+   "goal": "debug",
+   "repo": "microsoft/playwright-cli",
+   "commit": "e21cc1fbaaff0f57dedc4e1a07f174978f729403",
+   "base": "skills/playwright-cli",
+   "title": "Automate a browser with Playwright",
+   "what": "Microsoft's tool for opening pages, clicking through them and turning that into tests.",
+   "when": "You want browser tests you can run again later.",
+   "by": "Official, by Microsoft (Apache licence, 16k stars on GitHub)",
+   "setup": "It needs Node.js, a free program from nodejs.org, and then Playwright's own program. It uses your Chrome if you have it, in a separate window without your logins.",
+   "tools": [
+    "node 20"
+   ]
+  },
+  {
+   "id": "security-and-hardening",
+   "need": "security",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/security-and-hardening",
+   "title": "Make your app safe",
+   "what": "Codex looks for ways someone could misuse your app, then closes them.",
+   "when": "Your project has logins, file uploads, payments or private data.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "files": [
+    [
+     "SKILL.md",
+     "03e427de05f2780d7b4618542be9ed1c03ea84a9",
+     17595
+    ],
+    [
+     "references/hardening-patterns.md",
+     "98aaea50819d8f3a2dd76681e407cb0dbb653f9a",
+     15471
+    ],
+    [
+     "references/shared/security-checklist.md",
+     "a20660c3b4d99a50a7298e3860dee6456cf404ec",
+     15224
+    ]
+   ],
+   "goal": "secure"
+  },
+  {
+   "id": "code-review",
+   "goal": "secure",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/code-review",
+   "title": "Review changes before you keep them",
+   "what": "Codex checks your latest changes twice: is the code clean, and does it do what was asked?",
+   "when": "You finished a feature, or a teammate sent you code.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "note": "If no issue tracker is set up, skip that step and compare the changes with what the person asked for. Do not ask them to run another setup skill."
+  },
+  {
+   "id": "security-audit",
+   "goal": "secure",
+   "repo": "cloudflare/security-audit-skill",
+   "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+   "base": "skills/security-audit",
+   "title": "Run a full security check",
+   "what": "Cloudflare's step-by-step audit. It is thorough and uses a lot of tokens.",
+   "when": "You are about to put an app with real users online.",
+   "by": "Cloudflare (MIT licence, 90k stars on GitHub)",
+   "setup": "It needs Node.js, a free program from nodejs.org. A full check starts many helpers (about 7 even for a tiny project) and can use a large part of your limit.",
+   "tools": [
+    "node"
+   ],
+   "note": "Before you start the audit, tell the person how many helpers it plans and that this can use a large part of their limit, and wait for a yes."
+  },
+  {
+   "id": "git-workflow-and-versioning",
+   "need": "git",
+   "goal": "ship",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/git-workflow-and-versioning",
+   "title": "Save your work well with Git",
+   "what": "Small, clear commits and branches, so you can always go back.",
+   "when": "You use Git, or your team shares a project.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "create-readme",
+   "goal": "ship",
+   "repo": "github/awesome-copilot",
+   "commit": "72b50b3a8e3730d0d4f715cb8202740894414f74",
+   "base": "skills/create-readme",
+   "title": "Write a README",
+   "what": "Codex reads your project and writes the page people see first on GitHub.",
+   "when": "You are sharing or handing in a project.",
+   "by": "GitHub, Awesome Copilot (MIT licence, 42k stars on GitHub)"
+  },
+  {
+   "id": "ci-cd-and-automation",
+   "goal": "ship",
+   "repo": "addyosmani/agent-skills",
+   "commit": "702dac3bb2282d8c88c003acb15070e21331cd08",
+   "base": "skills/ci-cd-and-automation",
+   "title": "Test every change automatically",
+   "what": "Sets up GitHub to run your tests each time you push code.",
+   "when": "You forget to run tests, or work in a team.",
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+  },
+  {
+   "id": "deploy-to-vercel",
+   "goal": "ship",
+   "repo": "vercel-labs/agent-skills",
+   "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+   "base": "skills/deploy-to-vercel",
+   "title": "Put your site online",
+   "what": "Codex publishes your project to Vercel and gives you a link.",
+   "when": "You want other people to open your site.",
+   "by": "Vercel (MIT licence, 36k stars on GitHub)",
+   "setup": "It needs Node.js, a free program from nodejs.org. Your project goes on the internet, where anyone with the link can open it. Without an account the link is temporary. To keep it, you sign in on Vercel's page.",
+   "tools": [
+    "node 22"
+   ],
+   "note": "Before every deploy, even a temporary one, tell the person that anyone with the link can open the project, check that no passwords or keys are in the files, and wait for a yes."
+  },
+  {
+   "id": "hyperframes",
+   "need": "video",
+   "goal": "video",
+   "repo": "heygen-com/hyperframes",
+   "commit": "3d1ae5b11451c209e8911d5693a745a4f71a93e0",
+   "base": "skills/hyperframes",
+   "title": "Make a video",
+   "what": "HyperFrames. Codex makes videos from code: launch videos, explainers, captions and charts.",
+   "when": "You want a video of your project or an idea.",
+   "by": "HeyGen (Apache licence, 113k stars on GitHub)",
+   "with": [
+    "hyperframes-cli",
+    "hyperframes-registry",
+    "media-use"
+   ],
+   "setup": "It needs Node.js, a free program from nodejs.org, and FFmpeg, a free video program. The first video downloads a browser of about 300 MB. It sends its makers a usage note unless you say no; Codex tells you before the first one.",
+   "tools": [
+    "node 22.19.0",
+    "ffmpeg"
+   ]
+  },
+  {
+   "id": "remotion-best-practices",
+   "goal": "video",
+   "repo": "remotion-dev/skills",
+   "commit": "2d814248b8204fd4ee081ec67a8d334f020a3b88",
+   "base": "skills/remotion-best-practices",
+   "title": "Make videos with React",
+   "what": "Remotion's own guide to making videos from React code.",
+   "when": "You already know React and want full control of a video.",
+   "by": "Official, by Remotion (10k stars on GitHub)",
+   "setup": "It needs Node.js, a free program from nodejs.org. The first video downloads a browser of about 130 MB. Remotion has its own licence: larger companies must pay.",
+   "tools": [
+    "node 18"
+   ]
+  },
+  {
+   "id": "last30days",
+   "need": "research",
+   "goal": "write",
+   "repo": "mvanhorn/last30days-skill",
+   "commit": "d95277f2d684b4004383158cd71772e82dfd5cdb",
+   "base": "skills/last30days",
+   "title": "Find what people say right now",
+   "what": "Searches recent posts on Reddit, X, YouTube and more, then sums them up with links.",
+   "when": "You want opinions or news from the last month.",
+   "by": "Matt Van Horn (MIT licence, 87k stars on GitHub)",
+   "setup": "It needs Python 3.12 or newer and Node.js, a free program from nodejs.org. Hacker News works straight away. Reddit can refuse, and other sites need your own account or a paid key. It can read your browser logins if you allow it. You can say no.",
+   "tools": [
+    "python 3.12",
+    "node"
+   ],
+   "note": "On Windows run its script with python directly, not through bash. Set LAST30DAYS_ENGINE=python first, so that it does not download an extra program. Add --no-browser-cookies unless the person clearly said yes to browser logins. If this computer is signed in to GitHub, it uses that login when it searches GitHub: say so first."
+  },
+  {
+   "id": "humanizer",
+   "need": "write",
+   "goal": "write",
+   "repo": "blader/humanizer",
+   "commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+   "base": "skills/humanizer",
+   "title": "Make writing sound human",
+   "what": "Removes the phrases and habits that make text sound AI-written.",
+   "when": "You are editing a report, post or email.",
+   "by": "blader (MIT licence, 84k stars on GitHub)"
+  },
+  {
+   "id": "diagram-design",
+   "need": "diagram",
+   "goal": "write",
+   "repo": "cathrynlavery/diagram-design",
+   "commit": "aadb0331b392a43329d6bae45f5976e22a519a24",
+   "base": "skills/diagram-design",
+   "title": "Draw a clear diagram",
+   "what": "Codex draws clean diagrams of how something works, as a web page you can open.",
+   "when": "You need a picture of a system, flow or database.",
+   "by": "Cathryn Lavery (MIT licence, 84k stars on GitHub)"
+  },
+  {
+   "id": "frontend-slides",
+   "need": "slides",
+   "goal": "write",
+   "repo": "zarazhangrui/frontend-slides",
+   "commit": "9906a34d640d2111f724544cbc50f7f130569ae1",
+   "base": "plugins/frontend-slides/skills/frontend-slides",
+   "title": "Make presentation slides",
+   "what": "Codex builds slides that open in your browser. You pick a style by looking at examples.",
+   "when": "You have a talk, demo or class presentation.",
+   "by": "Zara Zhang (MIT licence, 35k stars on GitHub)"
+  },
+  {
+   "id": "seo-audit",
+   "goal": "write",
+   "repo": "coreyhaines31/marketingskills",
+   "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+   "base": "skills/seo-audit",
+   "title": "Help people find your site",
+   "what": "Checks why a site is hard to find on Google and lists what to fix first.",
+   "when": "Your site is online but nobody finds it.",
+   "by": "Corey Haines (MIT licence, 68k stars on GitHub)"
+  },
+  {
+   "id": "teach",
+   "need": "learn",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/productivity/teach",
+   "title": "Teach me a topic",
+   "what": "Codex becomes your tutor, with short lessons and quizzes it saves as files. Use it in an empty folder made for learning.",
+   "when": "You want to learn a topic over several days, not only get an answer.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "files": [
+    [
+     "SKILL.md",
+     "f99a4833485b8d9137aa0c85123e65b4aa1c583a",
+     9779
+    ],
+    [
+     "LEARNING-RECORD-FORMAT.md",
+     "885e6666a97caface88cba2a77769b7af19fad29",
+     2653
+    ],
+    [
+     "MISSION-FORMAT.md",
+     "45250bb1bad70988bf381625931df64645e10246",
+     1540
+    ],
+    [
+     "RESOURCES-FORMAT.md",
+     "18b588c8b6f96a50ae2352f264928c643d2782e4",
+     1924
+    ],
+    [
+     "agents/openai.yaml",
+     "3452a850e3b0c1f0a3d41b2bfd45164d2d38d7f6",
+     139
+    ]
+   ],
+   "start": "$teach",
+   "note": "Before you write any file, agree with the person on a separate empty folder for learning, outside this project. Tell them to type $teach to use it again: it never starts by itself.",
+   "goal": "learn"
+  },
+  {
+   "id": "find-skills",
+   "need": "skills",
+   "goal": "learn",
+   "repo": "vercel-labs/skills",
+   "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+   "base": "skills/find-skills",
+   "title": "Find more skills",
+   "what": "Searches Vercel's big skill directory for a job that is not covered here.",
+   "when": "You need a skill that is not on this list.",
+   "by": "Vercel (MIT licence, 45k stars on GitHub)",
+   "note": "Skills found this way are not checked by WisePick. Say so, show the source, and wait for a clear yes before you install one. If npx is missing, look at https://skills.sh instead."
+  },
+  {
+   "id": "handoff",
+   "goal": "learn",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/productivity/handoff",
+   "title": "Carry on in a new chat",
+   "what": "Codex writes a short summary of this chat, so a new one can continue from it.",
+   "when": "A chat has become long and expensive.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$handoff"
+  },
+  {
+   "id": "caveman",
+   "goal": "learn",
+   "repo": "JuliusBrussee/caveman",
+   "commit": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+   "base": "skills/caveman",
+   "title": "Get very short answers",
+   "what": "Codex drops the filler and keeps the facts, so answers use fewer tokens.",
+   "when": "You prefer short answers over explanations.",
+   "by": "Julius Brussee (Apache licence, 128k stars on GitHub)"
+  },
+  {
+   "id": "skill-creator",
+   "goal": "learn",
+   "repo": "anthropics/skills",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "base": "skills/skill-creator",
+   "title": "Make your own skill",
+   "what": "Codex helps you turn something you do often into a skill, then tests it.",
+   "when": "You keep explaining the same thing to Codex.",
+   "by": "Anthropic (Apache licence, 211k stars on GitHub)"
+  },
+  {
+   "id": "reverse-engineer-anything",
+   "goal": "learn",
+   "repo": "morluto/rea",
+   "commit": "637ba22c943cc019a055e0c49417b416d8b206e2",
+   "base": ".agents/skills/reverse-engineer-anything",
+   "title": "See how a finished app works",
+   "what": "REA. Codex studies an app without its source code and explains how it works.",
+   "when": "You made the app, or you are allowed to inspect it.",
+   "by": "REA (MIT licence, 509k stars on GitHub)",
+   "setup": "It needs Node.js, a free program from nodejs.org, in a recent version, and then its own program. The first start can take over a minute. Only use it on apps you are allowed to inspect.",
+   "tools": [
+    "node 22.23.4 24.22.1 26.12.1"
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "id": "codebase-design",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/codebase-design"
+  },
+  {
+   "id": "domain-modeling",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/domain-modeling"
+  },
+  {
+   "id": "hyperframes-cli",
+   "repo": "heygen-com/hyperframes",
+   "commit": "3d1ae5b11451c209e8911d5693a745a4f71a93e0",
+   "base": "skills/hyperframes-cli"
+  },
+  {
+   "id": "hyperframes-registry",
+   "repo": "heygen-com/hyperframes",
+   "commit": "3d1ae5b11451c209e8911d5693a745a4f71a93e0",
+   "base": "skills/hyperframes-registry"
+  },
+  {
+   "id": "media-use",
+   "repo": "heygen-com/hyperframes",
+   "commit": "3d1ae5b11451c209e8911d5693a745a4f71a93e0",
+   "base": "skills/media-use"
+  }
+ ]
+}

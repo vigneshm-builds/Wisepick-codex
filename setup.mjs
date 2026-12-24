@@ -1,0 +1,114 @@
+// Installs, checks or removes WisePick. Backs up every file it changes.
+//   node setup.mjs preview | install | check | uninstall
+//   node setup.mjs compact on | off     (shortens every chat at 150k tokens)
+// Add --copy to install from a permanent copy, so the downloaded folder can be deleted afterwards.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
+import { MARK, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
+import { rulesState, setRules, withoutRules } from './plugins/wisepick/server/rules.mjs';
+import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HOME = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
+const BEGIN = '<!-- wisepick:begin -->', END = '<!-- wisepick:end -->';
+const ID = 'wisepick@wisepick-local';
+const AGENTS = ['basic_worker.toml', 'scout.toml', 'deep_thinker.toml'];
+const cmd = process.argv[2] || 'preview';
+const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+function write(f, text) {
+  if (read(f) === text) return;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const bak = `${f}.bak-wisepick-${stamp}`; if (fs.existsSync(f) && !fs.existsSync(bak)) fs.copyFileSync(f, bak); // one run keeps the first, untouched version
+  fs.writeFileSync(f, text);
+}
+const strip = t => { const i = t.indexOf(BEGIN), j = t.indexOf(END); return i >= 0 && j > i ? (t.slice(0, i).trimEnd() + '\n' + t.slice(j + END.length).trimStart()).trimStart() : t; };
+const codex = findCodex();
+const run = (...a) => { if (!codex) return { ok: false, out: '' }; const r = spawnSync(codex, a, { encoding: 'utf8', windowsHide: true, timeout: 60_000 }); return { ok: r.status === 0, out: `${r.stdout || ''}${r.stderr || ''}`.trim() }; };
+
+// The first version put its hook here. Two hooks would clash, so only that entry goes.
+function withoutOldHook(text) {
+  const doc = JSON.parse(text); let n = 0;
+  for (const [ev, groups] of Object.entries(doc.hooks || {})) {
+    doc.hooks[ev] = groups.filter(g => { const ours = (g.hooks || []).some(h => /token-saving-mods[\\/]+bin[\\/]+tsm\.mjs/.test(h.command || '')); n += ours; return !ours; });
+    if (!doc.hooks[ev].length) delete doc.hooks[ev];
+  }
+  return n ? JSON.stringify(doc, null, 2) + '\n' : null;
+}
+// Settings in config.toml that this script owns are marked, so uninstall removes only its own.
+const config = path.join(HOME, 'config.toml');
+function setHelper(on) {
+  let t = dropLine(read(config) || '', 'default_subagent_model');
+  if (!on) t = t.replace(new RegExp(`\\n?\\[agents\\] ${MARK}\\n`), '\n');
+  else if (!/default_subagent_model/.test(t)) t = /^\[agents\][^\n]*$/m.test(t) ? t.replace(/^\[agents\][^\n]*$/m, m => `${m}\ndefault_subagent_model = "gpt-6.2-sol" ${MARK}`) : `${t.trimEnd()}\n\n[agents] ${MARK}\ndefault_subagent_model = "gpt-6.2-sol" ${MARK}\n`;
+  write(config, on ? t : `${t.trimEnd()}\n`);
+}
+const hooksFile = path.join(HOME, 'hooks.json'), rules = path.join(HOME, 'AGENTS.md');
+
+// Token Saver was this mod's name before 2.0. Its settings and progress move over, and then the old copy goes.
+const hasOld = () => isOld(read(config) || '') || /<!-- token-saver/.test(read(rules) || '');
+const adoptMarks = () => { for (const f of [config, rules]) { const t = read(f); if (t) write(f, adopt(t)); } };
+function removeOld() {
+  run('plugin', 'remove', OLD.id); run('plugin', 'marketplace', 'remove', OLD.market);
+  const t = read(config) || ''; if (!isOld(dropOld(t))) write(config, dropOld(t)); else return false;
+  const dir = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), OLD.folder); // only the copy our own installer made
+  try { if (fs.existsSync(path.join(dir, 'plugins', OLD.plugin)) && path.resolve(dir).toLowerCase() !== path.resolve(HERE).toLowerCase()) fs.rmSync(dir, { recursive: true, force: true }); } catch { /* in use: harmless leftovers */ }
+  return true;
+}
+if (!codex && cmd !== 'uninstall') { console.error('Codex was not found on this computer. Install the ChatGPT app from the Microsoft Store, open it and sign in once, then run this again.'); process.exit(1); }
+if (cmd === 'install' && process.argv.includes('--copy')) {
+  const to = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'WisePick');
+  if (path.resolve(to).toLowerCase() !== path.resolve(HERE).toLowerCase()) {
+    if (fs.existsSync(to) && !fs.existsSync(path.join(to, 'plugins', 'wisepick'))) { console.error(`${to} already holds something else, so nothing was changed.`); process.exit(1); }
+    fs.rmSync(to, { recursive: true, force: true });
+    for (const f of ['.agents', 'agents', 'plugins', 'setup.mjs', 'LICENSE', 'CREDITS.md', 'START HERE.txt', 'Uninstall WisePick.cmd']) if (fs.existsSync(path.join(HERE, f))) fs.cpSync(path.join(HERE, f), path.join(to, f), { recursive: true });
+    process.exit(spawnSync(process.execPath, [path.join(to, 'setup.mjs'), 'install', ...process.argv.slice(3).filter(a => a !== '--copy')], { stdio: 'inherit' }).status ?? 1);
+  }
+}
+if (cmd === 'preview' || cmd === 'install') {
+  const old = read(hooksFile); let cleaned = null;
+  if (old) try { cleaned = withoutOldHook(old); } catch { console.error(`${hooksFile} is not valid JSON, so nothing was changed.`); process.exit(1); }
+  for (const a of AGENTS) { const cur = read(path.join(HOME, 'agents', a)); if (cur !== null && cur !== read(path.join(HERE, 'agents', a)) && !process.argv.includes('--replace-agents')) { console.error(`You already have a different ${path.join(HOME, 'agents', a)}. Nothing was changed. Add --replace-agents to replace it (a backup is kept).`); process.exit(1); } }
+  console.log(`${cmd === 'preview' ? 'This would' : 'Now'}:
+- add the WisePick plugin to Codex, from ${HERE}
+- add three helpers in ${path.join(HOME, 'agents')}: basic_worker (Sol), scout (Luna) and deep_thinker (Astra)
+- make Sol the model for helpers that do not name one
+- add a short "WisePick" section${settings().rules ? ' and six working rules' : ''} to ${rules}${hasOld() ? '\n- move your settings and progress over from Token Saver (the old name of this mod), then remove that old copy' : ''}${cleaned ? `\n- remove the old token-saving-mods hook from ${hooksFile}` : ''}`);
+  if (cmd === 'preview') process.exit(0);
+  const add = run('plugin', 'marketplace', 'add', HERE);
+  if (!add.ok && !/already/i.test(add.out)) { console.error(`Codex refused the plugin source:\n${add.out}`); process.exit(1); }
+  const inst = run('plugin', 'add', ID);
+  if (!inst.ok) { if (hasOld()) run('plugin', 'marketplace', 'remove', 'wisepick-local'); console.error(/access is denied/i.test(inst.out) ? 'The ChatGPT app is using the current copy. Quit it fully (also from the system tray) and run this again.' : `Codex could not install the plugin:\n${inst.out}`); process.exit(1); }
+  const hadOld = hasOld(); copyData(HOME, DATA); adoptMarks();
+  for (const a of AGENTS) write(path.join(HOME, 'agents', a), read(path.join(HERE, 'agents', a)));
+  write(rules, `${strip(read(rules) || '').trimEnd()}\n\n${BEGIN}\n${read(path.join(HERE, 'agents', 'AGENTS.block.md')).trim()}\n${END}\n`.trimStart());
+  setRules(settings().rules); // off stays off when the person switched them off in the panel
+  if (cleaned) write(hooksFile, cleaned);
+  setHelper(true);
+  if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(1); }
+  console.log('\nInstalled. Now quit the ChatGPT app fully (also from the system tray), open it again, and start a new Codex chat.');
+} else if (cmd === 'check') {
+  const line = (ok, t) => console.log(`${ok ? 'OK  ' : 'FAIL'} ${t}`);
+  const list = run('plugin', 'list', '--marketplace', 'wisepick-local').out.split('\n').find(l => l.trim().startsWith(ID)) || '';
+  line(/installed/i.test(list) && !/not installed|disabled/i.test(list), `Plugin: ${list.trim().replace(/\s+/g, ' ') || 'not installed'}`);
+  for (const a of AGENTS) line(read(path.join(HOME, 'agents', a)) !== null, `Helper ${a}`);
+  line(/default_subagent_model/.test(read(config) || ''), 'Helpers default to Sol');
+  console.log(`${compactState() !== 'off' ? 'ON  ' : 'OFF '} Shorter chats (node setup.mjs compact on)`);
+  line((read(rules) || '').includes(BEGIN), 'WisePick section in AGENTS.md');
+  console.log(`${{ on: 'ON  ', off: 'OFF ', hidden: 'OFF ' }[rulesState()]} Working rules${rulesState() === 'hidden' ? ' (your AGENTS.override.md replaces them)' : ''}`);
+  try { const r = await askLuna('What is the code word?', '1\tThe code word is maple.'); line(/maple/i.test(r.text), `${READER} answered`); } catch (e) { line(false, `Luna: ${e.message}`); }
+} else if (cmd === 'compact') {
+  console.log(setCompact(process.argv[3] !== 'off'));
+} else if (cmd === 'uninstall') {
+  if (!codex) console.log('The ChatGPT app was not found, so only the files WisePick added are removed.');
+  run('plugin', 'remove', ID); run('plugin', 'marketplace', 'remove', 'wisepick-local');
+  for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); if (read(f) === read(path.join(HERE, 'agents', a))) fs.rmSync(f); }
+  adoptMarks(); if (hasOld()) removeOld();
+  setHelper(false); setCompact(false);
+  const t = read(rules); if (t && withoutRules(strip(t)) !== t) write(rules, withoutRules(strip(t)));
+  console.log(`Removed. Your activity log is still in ${path.join(HOME, 'wisepick-data')}; delete that folder if you do not want it.`);
+} else { console.error('Use: preview, install, check or uninstall'); process.exit(1); }

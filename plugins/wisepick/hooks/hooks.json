@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "cmd.exe /d /c call \"${PLUGIN_ROOT}/scripts/launch.cmd\" \"${PLUGIN_ROOT}/server/prompt-hook.mjs\"", "timeout": 60, "statusMessage": "WisePick is checking this prompt" } ] }
+    ]
+  }
+}

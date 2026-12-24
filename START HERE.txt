@@ -1,0 +1,62 @@
+WISEPICK FOR CODEX
+
+It helps you pick the right model, use less of your limit, and learn Codex while you work.
+It is a student project and is not made by OpenAI. Windows only.
+
+
+INSTALL (about 2 minutes)
+
+1. Install the ChatGPT app from the Microsoft Store. Open it, sign in, and open Codex once.
+2. Unzip this whole folder.
+3. Double-click "Install WisePick". If Windows warns you, choose "More info", then "Run anyway".
+4. Quit the ChatGPT app completely (also the icon near the clock) and open it again.
+5. In the app, go to Settings > Hooks. Read the WisePick hook and trust it.
+   The advice does not work until you do this.
+6. Start a new Codex chat in your project.
+7. Check that it works: send a request of a sentence or two. When the answer finishes, a line
+   starting with "WisePick" should appear above the message box. If it does not, repeat step 5.
+
+
+OPEN THE PANEL
+
+In a chat, choose "Show tabs" at the top right, then the three
+dots next to "Open", then WisePick. If another tab is open there, click + first.
+
+  Today    how your model choices are going, your limits, and what used the most
+  Explore  short cards that explain Codex, and a practice for choosing a model
+  Skills   50 kinds of extra know-how for Codex. It asks you before adding any.
+           Ask for a new page, for example, and it offers Taste, a design skill
+  Settings switch any part on or off, also the six good habits Codex follows
+  and the short list of what your project already has
+
+
+THREE HABITS THAT SAVE THE MOST
+
+1. Start a new chat for each task.
+2. Use Sol unless the job is really hard. Use Astra for hard bugs and big decisions.
+3. Say what you want, where, and how to check it.
+
+
+WHAT IT DOES WITH YOUR DATA
+
+The first message of each chat, if over 40 characters, is also read by Luna, a small
+OpenAI model, through your own ChatGPT account. That takes about 5 seconds and uses a
+little of your limit. Your progress stays on this computer. You can switch any of it off
+in the Settings tab.
+
+
+UPDATE IT
+
+The panel tells you when a new version is out. It asks GitHub once a day for the version number
+and sends nothing about you. To update, quit the ChatGPT app and do the steps above with the new
+zip. Your progress stays. Codex asks you to trust the hook again after each update.
+
+
+REMOVE IT
+
+Open the folder %LOCALAPPDATA%\WisePick and double-click "Uninstall WisePick".
+
+
+WHO MADE THE SKILLS
+
+The skills are the work of many other people. CREDITS.md lists every one of them.

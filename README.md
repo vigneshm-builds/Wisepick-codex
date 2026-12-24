@@ -104,8 +104,10 @@ Three small practice jobs on 24 December 2026, in real Codex, at list prices. Ev
 | Fix a bug where two people buy the last ticket | $0.39 | $0.10 to $0.15 | $0.44 to $0.52 |
 
 - **Picking Sol saves the most**, about 70% on these jobs. That is what WisePick teaches, and what its pause is for.
-- **If you already start on Sol, WisePick saves nothing on small jobs.** Each first message costs well under a cent extra for the check.
-- **Bringing in Astra costs more, not less.** It is there for quality on hard jobs. On this hard job Sol did not need it. To keep Sol on its own, turn off **Switch the model for me** in Settings.
+- **If you already start on Sol, WisePick saved nothing on these jobs**, not even on the big log, because Sol searched it well by itself. Each first message costs well under a cent extra for the check.
+- **Lower effort made no clear difference on the easy job**: $0.06 on Light, $0.07 on Medium, $0.04 to $0.07 on High.
+- **Bringing in Astra costs more, not less.** It is there for quality on hard jobs. On this one job Sol did not need it, which is not proof for all hard jobs. To keep Sol on its own, add "do it yourself, without helpers" to your message.
+- WisePick's short rules in `AGENTS.md` stayed on in every run, so these are not perfectly clean "without WisePick" numbers.
 - **Old, big chats are the other big saving.** One real chat of 195,000 tokens would have cost about $1.56 just to open again on Astra. WisePick stopped it first.
 
 To check your own use: the Today tab shows today's tokens for each model and your most costly chats.

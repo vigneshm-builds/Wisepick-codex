@@ -5,22 +5,22 @@ import path from 'node:path';
 
 const SCENES = [
   ['ask-matt', /\bmatt( pocock)?('?s)?\b.{0,20}\bskills?\b/],
-  ['wait-what', /^(wait,? |sorry,? |hmm,? )?(i('m| am) (lost|confused)|i (don'?t|do not|didn'?t) (understand|get) (this|that|it|you|what you|a word|anything))\b/],
+  ['wait-what', /^(wait,? |sorry,? |hmm,? )?(i('m| am) (lost|confused)|i (don'?t|do not|didn'?t) (understand|get) (what you|you|a word|anything|(this|that|it)( at all)?[.!?]*$))/],
   ['diagnosing-bugs', /\b(bug|error|problem|issue|crash) (is|came|comes|keeps coming) back\b|\bstill (broken|failing|crashing|not working)\b.{0,30}\bafter\b/],
   ['tdd', /\btest[- ]driven\b|\btdd\b|\b(write|add|start with) (the |some |a )?tests? first\b/],
   ['code-review', /\breview (all )?(my|the|these|this) (last |latest |new )?(code|changes?|diff|branch|commits?|work)\b|\bcheck (my|the|these) (code|changes?|diff)\b.{0,20}\bbefore\b/],
   ['implement', /\b(build|implement|do|start|work on|pick up) (the )?(next|first|second|third|last) ticket\b|\bimplement (the|this) (spec|ticket)\b/],
-  ['to-tickets', /\b(split|break|divide|cut|turn)\b.{0,40}\b(into|in to|in) (a list of )?(small |smaller |separate |a few )*(tickets?|tasks|issues|steps)\b/],
+  ['to-tickets', /\b(split|break|divide|cut|turn)\b.{0,40}\b(into|in to|in) (a list of )?(small |smaller |separate |a few )*(tickets?|tasks|issues|small steps)\b/],
   ['to-spec', /\b(turn|write|make|put)\b.{0,40}\b(into |as |up )?(a|the) (short |full |written )?(spec|specification|prd)\b(?! (file|test|page|folder))/],
   ['triage', /\btriage\b|\b(sort|go through|look through|clean up)\b.{0,30}\b(open|github|gitlab|new) (issues|bug reports|tickets)\b/],
   ['pr', /\b(write|draft|make|improve)\b.{0,20}\b(pr|pull request|merge request) (description|body|text|message|summary)\b/],
-  ['retro', /\bretro(spective)?\b|\bwhat (went wrong|did we learn|can we learn)\b.{0,40}\b(session|chat|time|today|learn)\b/],
-  ['handoff', /\b(continue|carry on|finish|pick (this|it) up)\b.{0,30}\b(tomorrow|later|new chat|another chat|next chat)\b|\bhand ?(off|over) (this|the) (chat|work)\b/],
-  ['wayfinder', /\b(project|idea|job|feature|this|it)('s| is| feels) (way |much |far )?too (big|large|huge)\b/],
-  ['improve-codebase-architecture', /\b(code|codebase|project|app)\b.{0,15}\b(messy|a mess|spaghetti|hard to change)\b|\b(messy|spaghetti) (code|codebase|project)\b|\b(every|each) (small )?change breaks\b/],
-  ['to-questionnaire', /\b(ask|questions? for) (my|the|our) (teacher|professor|client|customer|boss|manager|team|friend|teammates?)\b.{0,40}\b(questions?|project|app|about|what)\b/],
+  ['retro', /\bretrospective\b|\b(do|run|hold) a retro\b|\bretro (on|of) (this|the|our)\b|\bwhat (went wrong|did we learn|can we learn)\b.{0,40}\b(session|chat|time|today|learn)\b/],
+  ['handoff', /\b(continue|carry on|finish|pick (this|it) up)\b.{0,30}\b(tomorrow|new chat|another chat|next chat)\b|\bhand ?(off|over) (this|the) (chat|work)\b/],
+  ['wayfinder', /\b(project|idea|job|feature)('s| is| feels) (way |much |far )?too (big|large|huge)\b/],
+  ['improve-codebase-architecture', /\b(code|codebase|project) (is|gets|got|feels|has become) (so |very |really |too )?(messy|a mess|spaghetti|hard to change)\b|\b(messy|spaghetti) (code|codebase)\b|\b(every|each) (small )?change breaks\b/],
+  ['to-questionnaire', /\bi (need|want|have|should|must)\b.{0,20}\bask (my|the|our) (teacher|professor|client|customer|boss|manager|team|friend|teammates?)\b|\bquestions? (for|to ask) (my|the|our) (teacher|professor|client|customer|boss|manager|team|friend|teammates?)\b/],
   ['prototype', /\b(quick|rough|throwaway) (prototype|mock ?up)\b|\bnot sure (if|whether) (this|the|my) (idea|design|layout)\b/],
-  ['research', /\b(read|check|look (up|at|through)|research)\b.{0,20}\b(official |the )(docs|documentation|spec)\b/],
+  ['research', /\b(read|check|look (up|at|through)|research)\b.{0,20}\b(official |the )(docs|documentation)\b/],
 ];
 export function scene(prompt) {
   if (prompt.length > 600) return null; // long messages often hold pasted text
@@ -29,7 +29,9 @@ export function scene(prompt) {
 }
 
 // "What skills do I need?" is about WisePick's list, unless it is about a person's own skills.
-export const asksForSkills = prompt => prompt.length <= 600 && /\b(what|which|any|suggest|recommend|best|good)\b[^.?!]{0,20}\bskills?\b/i.test(prompt) && !/\b(resume|cv|jobs?|career|interview|employers?|hiring|soft skills|my skills|skills (page|section|list|bar|table))\b/i.test(prompt);
+const ASKS = /\b(what|which|any)( \w+){0,2} skills?\b.{0,15}\b(i|we|you)\b|\b(what|which) skills?\b.{0,20}\b(fit|help|useful|good|best)\b.{0,8}\bhere\b|\b(suggest|recommend)\b( \w+){0,3} skills?\b.{0,8}\b(here|to use|(this|my) (project|app|repo|task))\b/i;
+const NOT_ASKS = /^\s*(show|list|display|add|make|build|create|fix)\b|\b(resume|cv|jobs?|career|interview|employers?|hiring|soft skills|my skills|skills (page|section|list|bar|table))\b/i;
+export const asksForSkills = prompt => prompt.length <= 600 && ASKS.test(prompt) && !NOT_ASKS.test(prompt);
 
 // Matt Pocock's ticket skills need one setup in each project. This is the file that setup writes.
 export const isSetUp = root => !root || fs.existsSync(path.join(root, 'docs', 'agents', 'issue-tracker.md'));

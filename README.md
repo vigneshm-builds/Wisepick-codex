@@ -13,7 +13,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 ## What it does
 
 **It saves your limit**
-- **Says which model fits.** On the first message of a chat it tells you if Sol is enough or if the job needs Astra, and why. After a few right picks it goes quiet.
+- **Switches the model for you.** On Sol, a hard job gets Astra for the thinking. On Astra, a big ordinary job goes to Sol. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol. After a few right picks of your own it goes quiet.
 - **Stops costly old chats.** Before a big chat that has gone cold is re-read at full price, it pauses once, shows the cost, and gives you a summary to go on with in a new chat.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
@@ -25,7 +25,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 
 **It teaches you**
 - **32 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
-- **Tips at the right moment.** At most one per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it always warns you.
+- **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it always warns you.
 
 Every part has its own switch in the panel, under Settings.
 
@@ -33,17 +33,29 @@ Every part has its own switch in the panel, under Settings.
 
 You need Windows and the ChatGPT app from the Microsoft Store, signed in, with Codex opened once.
 
+### The easy way: ask Codex
+
+Paste this into a new Codex chat:
+
+```text
+Install WisePick for me from https://github.com/Vignesh150606/Wisepick-codex and follow its INSTALL.md
+```
+
+Codex asks you to allow one command. Then it shows you three short steps that only you can do: restart the app, trust the hook, and open the panel. With your first message after that, the panel opens on the right by itself.
+
+### With the zip
+
 1. Download `wisepick-for-codex.zip` from [the latest release](https://github.com/Vignesh150606/Wisepick-codex/releases/latest) and unzip all of it.
 2. Double-click **Install WisePick**. Windows may warn you, because the file is not signed. You can read what it does in [`setup.mjs`](setup.mjs) first.
 3. Quit the ChatGPT app completely, also from the icon near the clock, and open it again.
 4. Go to **Settings > Hooks > WisePick**, read the hook, and click **Trust**. Without this there is no advice.
-5. Start a new Codex chat and send a request of a sentence or two. A line starting with "WisePick" appears above the message box.
+5. Start a new Codex chat and send a request of a sentence or two. A line starting with "WisePick" appears above the message box, and the panel opens.
 
 **To open the panel:** in a chat, click **Show tabs** (top right), then the **three dots** next to "Open", then **WisePick**. If another tab is already open there, click **+** first.
 
-**To update:** quit the ChatGPT app, then do the same steps with the new zip. Your progress and settings stay. Codex asks you to trust the hook again after each update. That is its own safety rule.
+**To update:** quit the ChatGPT app, then use the new zip. Your progress and settings stay. Codex asks you to trust the hook again after each update. That is its own safety rule.
 
-**To remove it:** open `%LOCALAPPDATA%\WisePick` and double-click **Uninstall WisePick**. Skills you added stay, unless you remove them in the panel first.
+**To remove it:** open the folder `%USERPROFILE%\.codex\wisepick-app` and double-click **Uninstall WisePick**. Skills you added stay, unless you remove them in the panel first.
 
 ## What happens with your data
 
@@ -67,10 +79,11 @@ Reviewed does not mean risk-free. A skill gives Codex instructions, so look at i
 
 ## What it cannot do
 
-- It cannot change the model or effort of your chat. Codex does not let plugins do that, so it tells you instead.
+- It cannot move the model picker under your message box. Codex does not let plugins do that. Instead, it gives the job to a helper that runs on the right model and effort. Your chat's own model still reads the request and checks the result, so picking the right model yourself saves the most.
+- A small job on Astra stays on Astra, and WisePick tells you to start on Sol next time. Moving it would cost more: in one test, $0.37 instead of $0.26 at list prices.
 - It cannot promise a number for how much you save. That depends on how you work.
 - Luna can be wrong. Codex is told to open the exact lines before it edits.
-- After the first message, checks happen on your computer without AI. They are instant, but less clever.
+- After the first message, checks happen on your computer without AI. They are instant, but they bring in Astra only on clear signs, such as "it crashes sometimes". For more, turn on **Check every message** in Settings. Each message then waits about 5 seconds.
 
 ## Something wrong, or an idea?
 

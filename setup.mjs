@@ -16,7 +16,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
 const BEGIN = '<!-- wisepick:begin -->', END = '<!-- wisepick:end -->';
 const ID = 'wisepick@wisepick-local';
-const AGENTS = ['basic_worker.toml', 'scout.toml', 'deep_thinker.toml'];
+// The permanent copy. Not in AppData: Windows hides what the ChatGPT app writes there from every other program, so an install
+// started from a Codex chat could not be removed by double-clicking. Versions before 2.1 did use AppData.
+const APP = path.join(HOME, 'wisepick-app'), BEFORE = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'WisePick');
+const AGENTS = ['basic_worker.toml', 'sol_worker.toml', 'scout.toml', 'deep_thinker.toml'];
 const cmd = process.argv[2] || 'preview';
 const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -61,7 +64,7 @@ function removeOld() {
 }
 if (!codex && cmd !== 'uninstall') { console.error('Codex was not found on this computer. Install the ChatGPT app from the Microsoft Store, open it and sign in once, then run this again.'); process.exit(1); }
 if (cmd === 'install' && process.argv.includes('--copy')) {
-  const to = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'WisePick');
+  const to = APP;
   if (path.resolve(to).toLowerCase() !== path.resolve(HERE).toLowerCase()) {
     if (fs.existsSync(to) && !fs.existsSync(path.join(to, 'plugins', 'wisepick'))) { console.error(`${to} already holds something else, so nothing was changed.`); process.exit(1); }
     fs.rmSync(to, { recursive: true, force: true });
@@ -75,11 +78,15 @@ if (cmd === 'preview' || cmd === 'install') {
   for (const a of AGENTS) { const cur = read(path.join(HOME, 'agents', a)); if (cur !== null && cur !== read(path.join(HERE, 'agents', a)) && !process.argv.includes('--replace-agents')) { console.error(`You already have a different ${path.join(HOME, 'agents', a)}. Nothing was changed. Add --replace-agents to replace it (a backup is kept).`); process.exit(1); } }
   console.log(`${cmd === 'preview' ? 'This would' : 'Now'}:
 - add the WisePick plugin to Codex, from ${HERE}
-- add three helpers in ${path.join(HOME, 'agents')}: basic_worker (Sol), scout (Luna) and deep_thinker (Astra)
+- add four helpers in ${path.join(HOME, 'agents')}: basic_worker and sol_worker (Sol), scout (Luna) and deep_thinker (Astra)
 - make Sol the model for helpers that do not name one
 - add a short "WisePick" section${settings().rules ? ' and six working rules' : ''} to ${rules}${hasOld() ? '\n- move your settings and progress over from Token Saver (the old name of this mod), then remove that old copy' : ''}${cleaned ? `\n- remove the old token-saving-mods hook from ${hooksFile}` : ''}`);
   if (cmd === 'preview') process.exit(0);
-  const add = run('plugin', 'marketplace', 'add', HERE);
+  let add = run('plugin', 'marketplace', 'add', HERE);
+  if (!add.ok && /already/i.test(add.out)) { // the name is taken by an earlier copy of WisePick in another folder
+    const was = /\[marketplaces\.wisepick-local\][^[]*?source = ['"](?:\\\\\?\\)?([^'"]+)['"]/.exec(read(config) || '')?.[1];
+    if (was && path.resolve(was.replace(/\\\\/g, '\\')).toLowerCase() !== path.resolve(HERE).toLowerCase()) { run('plugin', 'marketplace', 'remove', 'wisepick-local'); add = run('plugin', 'marketplace', 'add', HERE); }
+  }
   if (!add.ok && !/already/i.test(add.out)) { console.error(`Codex refused the plugin source:\n${add.out}`); process.exit(1); }
   const inst = run('plugin', 'add', ID);
   if (!inst.ok) { if (hasOld()) run('plugin', 'marketplace', 'remove', 'wisepick-local'); console.error(/access is denied/i.test(inst.out) ? 'The ChatGPT app is using the current copy. Quit it fully (also from the system tray) and run this again.' : `Codex could not install the plugin:\n${inst.out}`); process.exit(1); }
@@ -90,7 +97,13 @@ if (cmd === 'preview' || cmd === 'install') {
   if (cleaned) write(hooksFile, cleaned);
   setHelper(true);
   if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(1); }
-  console.log('\nInstalled. Now quit the ChatGPT app fully (also from the system tray), open it again, and start a new Codex chat.');
+  if (HERE.toLowerCase() === APP.toLowerCase() && fs.existsSync(path.join(BEFORE, 'plugins', 'wisepick'))) try { fs.rmSync(BEFORE, { recursive: true, force: true }); } catch { /* in use: harmless leftovers */ }
+  console.log(`
+Installed. Three steps are left, and only you can do them:
+1. Quit the ChatGPT app fully, also from the icon near the clock, and open it again.
+2. Open Settings > Hooks > WisePick, read the hook, and click Trust. Without this, nothing happens when you send a message.
+3. Start a new Codex chat and type: Open the WisePick panel
+The panel opens on the right. To open it later: Show tabs (top right), the three dots next to "Open", then WisePick.`);
 } else if (cmd === 'check') {
   const line = (ok, t) => console.log(`${ok ? 'OK  ' : 'FAIL'} ${t}`);
   const list = run('plugin', 'list', '--marketplace', 'wisepick-local').out.split('\n').find(l => l.trim().startsWith(ID)) || '';

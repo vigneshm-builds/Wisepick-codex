@@ -1,8 +1,8 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "news": [
-    "Token Saver is now called WisePick. Your settings and progress move over by themselves.",
-    "Codex sees a short list of what your project already has, so it reuses your code.",
-    "Codex follows six good habits, such as testing before it says done. One switch turns them off."
+    "Start on Sol: hard jobs now bring in Astra by themselves, and a line tells you each time.",
+    "You can install WisePick by giving Codex its GitHub link.",
+    "The panel opens on the right after installing, and tips come up to three times per chat."
   ]
 }

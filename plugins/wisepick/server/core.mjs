@@ -12,7 +12,7 @@ const SETTINGS = path.join(DATA, 'settings.json');
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.0.0';
+export const VERSION = '2.1.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -21,7 +21,7 @@ export const PRICES = {
   'gpt-6.2-sol': { in: 2, cached: 0.1, out: 10 },
   'gpt-6-luna': { in: 0.1, cached: 0.01, out: 0.5 },
 };
-const DEFAULTS = { reader: true, guard: true, router: true, coach: true, tips: true, every: false, rules: true, map: true, updates: true, minTokens: 2000 };
+const DEFAULTS = { reader: true, guard: true, router: true, coach: true, tips: true, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window
 const MAX_CHARS = CHUNK_CHARS * 3;
 const CALL_MS = 100_000;
@@ -34,7 +34,7 @@ export function settings() {
 }
 export function saveSettings(patch) {
   const next = settings();
-  for (const key of ['reader', 'guard', 'router', 'coach', 'tips', 'every', 'rules', 'map', 'updates']) if (typeof patch[key] === 'boolean') next[key] = patch[key];
+  for (const key of ['reader', 'guard', 'router', 'coach', 'tips', 'every', 'auto', 'rules', 'map', 'updates']) if (typeof patch[key] === 'boolean') next[key] = patch[key];
   if (Number.isInteger(patch.minTokens) && patch.minTokens >= 1000 && patch.minTokens <= 50_000) next.minTokens = patch.minTokens;
   ensure(DATA);
   fs.writeFileSync(SETTINGS, JSON.stringify(next, null, 2));

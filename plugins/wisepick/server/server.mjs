@@ -39,7 +39,7 @@ const TOOLS = [
     description: 'Open the WisePick panel: what Luna read, what came back, tokens kept out of the chat, and which model did what today. Use when the person asks to see savings or how WisePick is working.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    _meta: { ui: { resourceUri: URI, visibility: ['model', 'app'] }, 'ui/resourceUri': URI, 'openai/ui': { entrypoints: [{ type: 'thread' }, { type: 'global' }] } },
+    _meta: { ui: { resourceUri: URI, visibility: ['model', 'app'] }, 'ui/resourceUri': URI, 'openai/ui': { entrypoints: [{ type: 'thread' }, { type: 'global' }], preferredModelDisplayMode: 'fullscreen' } },
   },
   {
     name: 'wisepick_data', title: 'WisePick panel data', description: 'Data for the WisePick panel.',
@@ -48,7 +48,7 @@ const TOOLS = [
   },
   {
     name: 'wisepick_settings', title: 'WisePick settings', description: 'Changes a WisePick setting from its panel.',
-    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, guard: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, every: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, guard: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, _meta: { ui: { visibility: ['app'] } },
   },
   {
@@ -93,7 +93,7 @@ async function call(name, args, signal) {
   if (name === 'open_wisepick') {
     const s = snapshot(), t = s.totals;
     // Only this line reaches the main model. The panel fetches its own data, so the notes do not fill the chat.
-    return text(`WisePick: ${t.reads} reads, about ${t.before - t.after} tokens kept out of the chat (estimate). Reader is ${s.settings.reader ? 'on' : 'off'}. The panel shows the details; no need to repeat them.`);
+    return text(`WisePick: ${t.reads} reads, about ${t.before - t.after} tokens kept out of the chat (estimate). Reader is ${s.settings.reader ? 'on' : 'off'}. The panel shows the details; no need to repeat them. If the person cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.`);
   }
   if (name === 'wisepick_data') { check(); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_settings') { saveSettings(args); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.rules === 'boolean') setRules(args.rules); return { ...text('saved'), structuredContent: snapshot() }; }
@@ -121,7 +121,7 @@ async function handle(m) {
   if (m.method === 'resources/list') return { resources: [{ uri: URI, name: 'WisePick panel', mimeType: MIME }] };
   if (m.method === 'resources/read') {
     if (m.params?.uri !== URI) throw Object.assign(new Error('Resource not found'), { code: -32002 });
-    return { contents: [{ uri: URI, mimeType: MIME, text: html(), _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, 'openai/ui': { availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode: 'inline' } } }] };
+    return { contents: [{ uri: URI, mimeType: MIME, text: html(), _meta: { ui: { prefersBorder: true, csp: { connectDomains: [], resourceDomains: [] } }, 'openai/ui': { availableDisplayModes: ['inline', 'fullscreen'], preferredDisplayMode: 'fullscreen' } } }] };
   }
   if (m.method === 'tools/call') {
     const ac = new AbortController(); running.set(m.id, ac);

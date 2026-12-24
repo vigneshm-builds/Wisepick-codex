@@ -1,4 +1,4 @@
-// Tips that appear by themselves: at most one per chat, only about what is happening right now, and never
+// Tips that appear by themselves: at most three per chat, only about what is happening right now, and never
 // about something the person has opened in Explore, been told, or already uses. All of it is checked here, for free.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -46,15 +46,16 @@ export function unsaved(cwd) {
   } catch { return 0; }
 }
 const MANY = 10; // files
+const PER_CHAT = 3; // tips; each one is shown once ever, so they get rarer by themselves
 
 // Returns the tip for this message, or ''. It changes c (the coach's memory), and the caller saves it.
 export function tip(c, told, { prompt, hard, first, compacted, quiet, ctx = 0, cwd = '', now }) {
   const p = prompt.toLowerCase().replace(/\s+/g, ' ').trim(), leak = secret(prompt);
   for (const [id, used] of Object.entries(USED)) if (used.test(p) && !(leak && id === 'secrets')) c.known[id] ??= now;
   const fresh = id => !c.known[id] && !c.tips[id] && !c.done.includes(id);
-  const say = (id, text = card(id).tip) => { c.tips[id] = now; c.suggest = id; told.tip = 1; return `${text} More in WisePick > Explore: "${card(id).title}"`; };
+  const say = (id, text = card(id).tip) => { c.tips[id] = now; c.suggest = id; told.tip = (told.tip || 0) + 1; return `${text} More in WisePick > Explore: "${card(id).title}"`; };
   if (leak && !told.secret) { told.secret = 1; return say('secrets'); } // the one thing worth saying even when another tip was shown
-  if (quiet || told.tip) return '';
+  if (quiet || told.tip >= PER_CHAT) return '';
   const typed = p.length <= 1500 ? p : ''; // longer than that is mostly pasted text, which says nothing about the person
   const id = compacted && fresh('compact') ? 'compact' : SIGNS.find(([k, sign, chat]) => (!chat || ctx > 0) && sign.test(typed) && fresh(k))?.[0]
     || (ctx >= 40_000 && p.length <= 140 && /^(so |but |and |okay |ok )?(why|how come|what's|whats|what (is|are|does|do))\b/.test(p) && fresh('side') ? 'side' : null) || (first && hard && fresh('plan') ? 'plan' : null);

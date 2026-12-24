@@ -26,8 +26,11 @@ export function verdict(j, model) {
 }
 const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
 
+// Said every time a job goes to another model, so it is never a surprise.
+export const switched = (sw, me, why) => `${sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();
+
 // Returns { lines, context } for one prompt. At most two lines, and a right pick goes quiet after three in a row.
-export function teach(j, { model, effort, first, ctx, chat, prompt, kept = prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
+export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, kept = prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
   const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
   let context = '';
   if (first) { // later prompts sit in a chat whose model is already chosen, so only the first one counts as a pick
@@ -36,12 +39,13 @@ export function teach(j, { model, effort, first, ctx, chat, prompt, kept = promp
       c.picks = [...c.picks, { at: now, v, me, best, work: j.work, why, prompt: kept.slice(0, 90) }].slice(-20);
       c.streak = v === 'right' ? c.streak + 1 : 0;
       if (v === 'right' && c.streak <= 3) lines.push(`Good pick: ${me} suits this. ${why}`);
-      if (v === 'over') lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so pick Sol for your next task like this.`);
-      if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
+      if (v === 'over' && !sw) lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When a job is hard, WisePick brings in Astra by itself.`);
+      if (v === 'under' && !sw) lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
     }
   }
+  if (sw) lines.push(switched(sw, me, j.why) + (first ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
   const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
-  if (has !== undefined && !told.effort) {
+  if (has !== undefined && !told.effort && !sw) { // a helper brings its own effort
     if (has >= 3 && has > want) { lines.push(`${EFFORT[j.effort]} effort is enough here, and yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
     else if (j.work === 'hard' && has < 3) { lines.push(`This one is hard, so High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
   }
@@ -56,6 +60,8 @@ export function teach(j, { model, effort, first, ctx, chat, prompt, kept = promp
   save(c);
   return { lines: lines.slice(0, 2), context };
 }
+// True once: on the first message after installing.
+export function welcome() { const c = coach(); if (c.hello) return false; save({ ...c, hello: 1 }); return true; }
 // For messages too short to judge: only the tip.
 export function hintOnly({ chat, prompt, compacted = false, ctx = 0, cwd = '', now = Date.now() }) {
   const c = coach(), told = c.told[chat] ??= { at: now }, line = tip(c, told, { prompt, hard: false, first: false, compacted, quiet: false, ctx, cwd, now });

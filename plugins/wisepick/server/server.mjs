@@ -24,8 +24,8 @@ const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(
 const TOOLS = [
   {
     name: 'offer_skill', title: 'Offer a skill',
-    description: 'Asks the person whether to install one skill from WisePick\'s checked list, and installs it only if they say yes. Call it only when a WisePick note names a skill id.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Skill id from the WisePick note' } }, required: ['id'], additionalProperties: false },
+    description: 'Asks the person whether to install one skill from WisePick\'s checked list, and installs it only if they say yes. Call it only after the person asked for that skill by name.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Id of the skill the person asked for' } }, required: ['id'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
@@ -88,7 +88,7 @@ async function call(name, args, signal) {
     if (!canAsk) return text(`This app cannot ask from here. Tell the person in one line that the "${s.title}" skill could help and can be added in the WisePick panel, under Skills. Then carry on without it.`);
     const said = await ask(`Add the skill "${s.title}"? ${s.what} It comes from ${s.by}: ${count(s)} file${count(s) === 1 ? '' : 's'}, downloaded from GitHub and checked.${brings(s) ? ` It uses these skills, so they come along: ${brings(s)}.` : ''}${s.setup ? ` It needs setup: ${s.setup} Codex will help you.` : ''} You can remove it in the WisePick panel.`, signal);
     if (said !== 'accept') { if (said === 'decline') declined(s.id); return text('The person did not add it. Carry on without it and do not ask again.'); }
-    return text(`Installed. Read ${path.join(await install(s.id), 'SKILL.md')} now and follow it for this request. ${[setup(s), hint(s), s.note].filter(Boolean).join(' ')} In your reply, say in one line what the skill changed about how you worked.`);
+    return text(`Installed. Read ${path.join(await install(s.id), 'SKILL.md')} and follow it if work that it fits is still open in this chat. If that work is done, do not redo it: tell the person the skill is ready for next time. ${[setup(s), hint(s), s.note].filter(Boolean).join(' ')} If you used it, say in one line what it changed about how you worked.`);
   }
   if (name === 'open_wisepick') {
     const s = snapshot(), t = s.totals;

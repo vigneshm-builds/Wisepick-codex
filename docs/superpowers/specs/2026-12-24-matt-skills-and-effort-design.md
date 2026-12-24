@@ -17,7 +17,7 @@ Measured on 2.2.0 before any change:
 3. **Matt Pocock's workflow.** 14 more of his skills, in a group of their own, in the order he uses them. All of his skills are pinned to one version. A skill that calls another brings it along.
 4. **Suggestions.** Clear signs in a message point to one skill, on any message, for free.
    - Installed: one line tells the person which skill to try and how to start it.
-   - Not installed: Codex asks, as it does today.
+   - Not installed: WisePick's line gives the person a sentence to send. Codex offers the skill only after that. (Seen in the real app: with "Approve for me", Codex's reviewer stops an offer that the person did not ask for.) At most once a week per skill.
    - At most once a day per skill.
 5. **"What skills do I need?"** Codex gets WisePick's reviewed list and picks at most three that fit the project.
 6. **Sol first** (the person's choice after the measurements: Sol alone $0.10 to $0.15, with Astra's help $0.44 to $0.52, all correct). A hard job stays on Sol. Sol asks Astra once, only when it is stuck. If the message says that several fixes already failed, Astra comes in at once.

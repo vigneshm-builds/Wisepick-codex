@@ -16,7 +16,7 @@ description: Explains WisePick and opens its panel. Use only when the person ask
 
 **Helpers.** Hand over whole jobs of about ten or more steps: clear, low-risk work to `basic_worker` (Sol, Medium), ordinary building work to `sol_worker` (Sol, High) if you are Astra or Luna, wide searches across many files to `scout` (Luna). If you are Sol, try hard jobs yourself first, and ask `deep_thinker` (Astra) once only when you are stuck. Do small jobs yourself, because handing them over costs more, and check a helper's result before saying the work is done.
 
-**Skills.** When a WisePick note names a skill id, call `offer_skill` once with it. The person answers, not you.
+**Skills.** Call `offer_skill` once with a skill's id only after the person asked for that skill. It asks them for a final yes. Never offer or install one by yourself.
 
 **Panel.** When the person asks to see savings or how this works, call `open_wisepick`. If they cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.
 

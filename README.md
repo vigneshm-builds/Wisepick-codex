@@ -20,7 +20,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
 
 **It makes the work better**
-- **Offers a skill when one fits.** 64 reviewed skills, such as Taste for page design or HyperFrames for video. It always asks you first. If you already have the skill, it tells you when to try it and how to start it, at most once a day for each skill.
+- **Offers a skill when one fits.** 64 reviewed skills, such as Taste for page design or HyperFrames for video. It never adds one by itself: its message gives you a short sentence to send if you want the skill, and Codex then asks for a final yes. If you already have the skill, it tells you when to try it and how to start it, at most once a day for each skill.
 - **Answers "what skills do I need?"** Ask that in any project, and Codex picks at most three from the reviewed list and says why.
 - **Gives Codex six good habits.** Plan first, small changes, tests, save points, no passwords in code, and proof before it says done. A project's own `AGENTS.md` wins.
 - **Tells Codex what your project already has.** The first message of a chat brings a short list of the functions in your project, so Codex uses them again instead of writing new ones. It costs about 400 tokens.

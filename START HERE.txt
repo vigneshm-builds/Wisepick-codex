@@ -35,8 +35,8 @@ dots next to "Open", then WisePick. If another tab is open there, click + first.
 
   Today    how your model choices are going, your limits, and what used the most
   Explore  short cards that explain Codex, and a practice for choosing a model
-  Skills   64 kinds of extra know-how for Codex. It asks you before adding any.
-           Ask for a new page, for example, and it offers Taste, a design skill
+  Skills   64 kinds of extra know-how for Codex. It adds none by itself.
+           Ask for a new page, for example, and it names Taste, a design skill
   Settings switch any part on or off, also the six good habits Codex follows
   and the short list of what your project already has
 

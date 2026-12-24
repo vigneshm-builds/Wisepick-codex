@@ -11,7 +11,7 @@ import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { hintOnly, sentence, switched, teach, welcome } from './coach.mjs';
 import { secret } from './tips.mjs';
 import { asksForSkills, scene } from './scenes.mjs';
-import { advice } from './skills.mjs';
+import { find, advice } from './skills.mjs';
 import { codeMap } from './map.mjs';
 import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from './chat.mjs';
 
@@ -153,6 +153,8 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const kept = secret(prompt) ? '(not kept: it may hold a password or key)' : prompt; // what our own files on this computer may remember
   if (prompt.trim().startsWith('/')) return null;
   if (set.map && !st?.ctx && prompt.trim()) extra.map = codeMap(e.cwd);
+  const wants = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick skill \W?([a-z0-9-]+)/i.exec(prompt), asked = wants && find(wants[1].toLowerCase());
+  if (asked) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns.` } };
   if (set.coach && asksForSkills(prompt)) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice() } };
   const short = prompt.trim().length < 40, fast = quick(prompt); // too little for Luna to judge, but a clear sign still counts
   if (!set.router || (short && !fast.need && !fast.hard && !(fast.scene && set.coach))) {

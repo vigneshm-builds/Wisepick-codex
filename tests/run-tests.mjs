@@ -197,7 +197,7 @@ const tests = {
   async 'skills: offered once a day, installed only after a yes, every file checked, only ours removed'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), sk = await import('../plugins/wisepick/server/skills.mjs');
     const id = 'verification-before-completion', dir = path.join(process.env.CODEX_HOME, 'skills', id), j = { work: 'normal', steps: 'many', effort: 'medium', need: 'check', why: '' }, at = { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 's', prompt: 'p' };
-    if (sk.where(id) === null) { assert.match(k.teach(j, at).context, /offer_skill once with id "verification-before-completion"/); assert.equal(k.teach(j, at).context, ''); }
+    if (sk.where(id) === null) { assert.match(k.teach(j, at).lines.join(' '), /send: Add the WisePick skill verification-before-completion/); assert.equal(k.teach(j, at).context, ''); }
     await assert.rejects(sk.install(id, async () => new Response('changed')), /not the file that was checked/); assert.equal(fs.existsSync(dir), false);
     await assert.rejects(sk.install('../../evil'), /not on the checked list/); assert.throws(() => sk.remove(id), /left alone/);
     const real = await sk.install(id); assert.equal(real, dir); assert.match(fs.readFileSync(path.join(dir, 'SKILL.md'), 'utf8'), /name: verification-before-completion/); assert.equal(sk.where(id), 'ours');
@@ -212,7 +212,7 @@ const tests = {
     for (const bad of ['a/../../x', 'b/x', 'a/..\\x', 'a/C:x', 'a//x']) assert.throws(() => sk.unzip(zip(bad), 'a/'), /unexpected place/);
     const id = 'design-taste-frontend'; await assert.rejects(sk.install(id, async () => new Response(zip('design-taste-frontend/SKILL.md'))), /not the file that was checked/); assert.equal(fs.existsSync(path.join(process.env.CODEX_HOME, 'skills', id)), false);
     const was = process.env.PATH; process.env.PATH = ''; const h = sk.hint(sk.find(id)); process.env.PATH = was; assert.ok(h.includes(process.execPath)); assert.equal(sk.hint(sk.find('teach')), '');
-    assert.equal(sk.forNeed('ui').id, id); if (sk.where('teach') === null) assert.match(k.teach({ work: 'basic', steps: 'many', effort: 'low', need: 'learn', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'y', prompt: 'p' }).context, /with id "teach"/); if (sk.where(id) === null) assert.match(k.teach({ work: 'normal', steps: 'many', effort: 'medium', need: 'ui', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'z', prompt: 'p' }).context, /offer_skill once with id "design-taste-frontend"/);
+    assert.equal(sk.forNeed('ui').id, id); if (sk.where('teach') === null) assert.match(k.teach({ work: 'basic', steps: 'many', effort: 'low', need: 'learn', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'y', prompt: 'p' }).lines.join(' '), /send: Add the WisePick skill teach/); if (sk.where(id) === null) assert.match(k.teach({ work: 'normal', steps: 'many', effort: 'medium', need: 'ui', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'z', prompt: 'p' }).lines.join(' '), /send: Add the WisePick skill design-taste-frontend/);
   },
   async 'effort: known on the first message, so advice appears in both directions and once per chat'() {
     const turn = (n, model, effort) => { const f = newChat(n, 'Codex Desktop'); fs.appendFileSync(f, JSON.stringify({ timestamp: new Date().toISOString(), type: 'turn_context', payload: { model, effort } }) + '\n'); return f; };
@@ -250,7 +250,7 @@ const tests = {
   async 'suggestions: an installed skill is named with how to start it, a missing one is offered, once a day'() {
     const put = id => { const d = path.join(process.env.CODEX_HOME, 'skills', id); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'SKILL.md'), 'x'); return () => fs.rmSync(d, { recursive: true }); };
     const at = Date.now(), f = chat('scene.jsonl', { ctx: 30_000, at, model: 'gpt-6.2-sol' }), say = (id, prompt, now = at + 1000, cwd) => h.onPrompt({ session_id: id, transcript_path: f, model: 'gpt-6.2-sol', prompt, cwd }, { ask: async () => { throw new Error('Luna must not be asked'); }, now });
-    if (sk0.where('to-tickets') === null) { const r = await say('sc1', 'split this into tickets'); assert.match(r.hookSpecificOutput.additionalContext, /offer_skill once with id "to-tickets"/); assert.equal((await say('sc1', 'split this into tickets'))?.hookSpecificOutput, undefined); }
+    if (sk0.where('to-tickets') === null) { const r = await say('sc1', 'split this into tickets'); assert.match(r.systemMessage, /send: Add the WisePick skill to-tickets/); assert.equal(r.hookSpecificOutput, undefined); assert.equal((await say('sc1', 'split this into tickets'))?.hookSpecificOutput, undefined); }
     const undo = put('triage'), repo = path.join(T, 'scene-repo'); fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
     try {
       const m = (await say('sc2', 'sort my open issues please', at + 1000, repo)).systemMessage; assert.match(m, /Try the skill "[^"]+" here: type \$ in the message box and pick triage/); assert.match(m, /setup-matt-pocock-skills/);
@@ -409,6 +409,16 @@ const tests = {
     for (const f of [mine, kept]) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'mine'); }
     const r = spawnSync(process.execPath, [path.join(SERVER, '..', '..', '..', 'setup.mjs'), 'install', '--copy'], { env: { ...process.env, CODEX_HOME: home, WISEPICK_DATA: path.join(home, 'data') }, encoding: 'utf8' });
     assert.equal(r.status, 1); assert.equal(fs.readFileSync(mine, 'utf8'), 'mine'); assert.ok(fs.existsSync(kept), 'the app folder was replaced although nothing should change');
+  },
+  async 'skill offers: the person gets a sentence to send, only that sentence makes Codex offer it, and nothing is lost on a hard job'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'), id = 'systematic-debugging', DAY = 86_400_000; if (sk0.where(id) !== null) return;
+    const j = { work: 'hard', steps: 'many', effort: 'high', need: 'debug', why: 'it is a race' }, at = { model: 'gpt-6.2-sol', effort: 'medium', sw: { to: 'Sol', self: true }, first: true, ctx: 0, chat: 'offer1', prompt: 'p' };
+    const c0 = k.coach(); delete c0.asked[id]; fs.writeFileSync(path.join(process.env.WISEPICK_DATA, 'coach.json'), JSON.stringify(c0));
+    const r = k.teach(j, at), said = r.lines.join('\n'); assert.equal(r.context, ''); assert.match(said, /Sol tries first/); assert.match(said, /High effort may help/); assert.match(said, /send: Add the WisePick skill systematic-debugging$/);
+    const again = days => k.teach(j, { ...at, chat: 'offer' + days, now: Date.now() + days * DAY }).lines.join(' '); assert.doesNotMatch(again(2), /WisePick skill/); assert.match(again(8), /WisePick skill/);
+    const say = p => h.onPrompt({ session_id: 'offer', model: 'gpt-6.2-sol', prompt: p }, { ask: async () => { throw new Error('Luna must not be asked'); } });
+    for (const p of ['Add the WisePick skill systematic-debugging', 'add the wisepick skill "systematic-debugging".', 'Yes, please add the WisePick skill systematic-debugging']) { const x = (await say(p)).hookSpecificOutput.additionalContext; assert.match(x, /the person asks you to add/i, p); assert.match(x, /offer_skill once with id "systematic-debugging"/, p); }
+    for (const p of ['Add the WisePick skill nope', 'explain what a WisePick skill is']) assert.doesNotMatch(JSON.stringify(await say(p) || ''), /offer_skill/, p);
   },
   'launcher: works from a folder with spaces, from cmd and PowerShell, with no Node installed'() {
     const at = path.join(T, 'a folder', 'wisepick'); fs.cpSync(path.join(SERVER, '..'), at, { recursive: true });

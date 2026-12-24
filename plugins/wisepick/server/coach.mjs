@@ -51,6 +51,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, k
     else if (j.work === 'hard' && has < 3) { lines.push(`${sw ? '' : 'This one is hard, so '}High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
   }
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
+  let offer = 0;
   const s = j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
   if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
     c.asked[`use:${s.id}`] = now + DAY;
@@ -58,13 +59,15 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, k
     if (lines.length > 2 && lines[0].startsWith('Good pick')) lines.shift();
   }
   if (s && !where(s.id) && !(now < (c.asked[s.id] || 0))) {
-    c.asked[s.id] = now + DAY; // one offer a day; a "no" makes it longer
-    context = `WisePick: the "${s.id}" skill fits this request and is not installed. Before you start, call the wisepick tool offer_skill once with id "${s.id}". It asks the person, and only they can say yes. Then follow what it returns.`;
+    // Codex must not offer it unasked: with "Approve for me", its reviewer stops that and the person never sees the question. So the person asks. This line can show up after the job, hence "jobs like this".
+    c.asked[s.id] = now + 7 * DAY; offer = 1; // a "no" makes it longer
+    if (lines.length > 1 && lines[0].startsWith('Good pick')) lines.shift();
+    lines.push(`There is a skill for jobs like this: "${s.title}". To add it, send: Add the WisePick skill ${s.id}`);
   } else if (s?.node && where(s.id)) { const h = hint(s); if (h) context = `WisePick: if you use the ${s.id} skill: ${h}`; }
   if (tips) { const t = tip(c, told, { prompt, hard: j.work === 'hard', first, compacted, quiet: lines.length > 0 || !!context, ctx, cwd, now }); if (t) lines.unshift(t); }
   for (const k of Object.keys(c.told)) if (now - c.told[k].at > 14 * DAY) delete c.told[k];
   save(c);
-  return { lines: lines.slice(0, 2), context };
+  return { lines: offer && lines.length > 2 ? [...lines.slice(0, 2), lines.at(-1)] : lines.slice(0, 2), context };
 }
 // True once: on the first message after installing.
 export function welcome() { const c = coach(); if (c.hello) return false; save({ ...c, hello: 1 }); return true; }

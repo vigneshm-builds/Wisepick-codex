@@ -237,7 +237,7 @@ function skill(s){const r=el('div','sk'),yours=s.state==='yours',on=s.state==='o
   const m=el('button','more',info.has(s.id)?'Less':s.setup&&!yours?'Needs setup. More':'More');m.setAttribute('aria-expanded',info.has(s.id));m.setAttribute('aria-label',`${info.has(s.id)?'Less':'More'} about ${s.title}`);m.dataset.id=s.id;
   m.onclick=()=>{info.has(s.id)?info.delete(s.id):info.add(s.id);skills(data);size();document.querySelector(`.more[data-id="${s.id}"]`).focus()};r.append(m);
   if(info.has(s.id)){const i=el('div','info'),by=el('p','dim'),a=el('a','','See its files');a.href=s.link;a.target='_blank';a.rel='noreferrer';a.onclick=e=>{if(inApp){e.preventDefault();visit(s.link,a)}};
-    i.append(el('p','','Useful when: '+s.when));if(s.setup)i.append(el('p','','Setup: '+s.setup));if(s.start)i.append(el('p','',`To use it, start your message with ${s.start}.`));else if(s.auto&&!s.state)i.append(el('p','','Codex offers this one by itself when a request fits.'));
+    i.append(el('p','','Useful when: '+s.when));if(s.setup)i.append(el('p','','Setup: '+s.setup));if(s.start)i.append(el('p','',`To use it, start your message with ${s.start}.`));else if(s.auto&&!s.state)i.append(el('p','','WisePick tells you about this one when a request fits.'));
     by.append(`By ${s.by}. ${s.files} ${s.files===1?'file':'files'}. `,a);i.append(by);r.append(i)}
   return r}
 async function change(s,on){busy=s.id;$('skmsg').replaceChildren();skills(data);let x=data;

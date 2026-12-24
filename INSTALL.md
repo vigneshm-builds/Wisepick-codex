@@ -14,7 +14,7 @@ Tell the person in a few short lines, before you run anything:
 
 ## 2. Run this one command
 
-**Already installed?** If the folder `.codex\wisepick-app` or `%LOCALAPPDATA%\WisePick` exists on this computer, do not run the command. The running app holds the old files. Tell the person to quit the ChatGPT app and use the new zip, as [README.md](README.md#install) says.
+**Already installed?** If `.codex\config.toml` has the line `[plugins."wisepick@wisepick-local"]`, do not run the command. (A leftover `wisepick-app` or `wisepick-data` folder without that line is fine: go on.) The running app holds the old files. Tell the person to quit the ChatGPT app and use the new zip, as [README.md](README.md#install) says.
 
 Ask for permission to run it outside the sandbox. It downloads WisePick, installs it, and deletes the download.
 

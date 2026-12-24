@@ -134,7 +134,7 @@ const tests = {
   },
   'install from a link: the page for Codex names the real repo, one command, and leaves trust to the person'() {
     const root = path.resolve(import.meta.dirname, '..'), t = fs.readFileSync(path.join(root, 'INSTALL.md'), 'utf8'), u = fs.readFileSync(path.join(SERVER, 'update.mjs'), 'utf8'), repo = /REPO = '([^']+)'/.exec(u)[1];
-    assert.ok(t.includes(repo + '/archive/refs/heads/main.zip')); assert.equal(t.split('```powershell').length, 2); assert.match(t, /Do not trust the hook for them/); assert.match(t, /Already installed\?/); assert.ok(fs.existsSync(path.join(root, 'Install WisePick.cmd'))); assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes(`from ${repo} and follow its INSTALL.md`));
+    assert.ok(t.includes(repo + '/archive/refs/heads/main.zip')); assert.equal(t.split('```powershell').length, 2); assert.match(t, /Do not trust the hook for them/); assert.match(t, /Already installed\?/); assert.ok(t.includes('[plugins."wisepick@wisepick-local"]')); // the line Codex writes; folders can be left over after removing assert.ok(fs.existsSync(path.join(root, 'Install WisePick.cmd'))); assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes(`from ${repo} and follow its INSTALL.md`));
   },
   async 'hook program: bad input or a broken Luna never blocks a prompt'() {
     const run = i => spawnSync(process.execPath, [path.join(SERVER, 'prompt-hook.mjs')], { input: i, env: { ...process.env, WISEPICK_CODEX: path.join(T, 'missing.exe') }, encoding: 'utf8' });

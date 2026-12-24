@@ -123,5 +123,6 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
   adoptMarks(); if (hasOld()) removeOld();
   setHelper(false); setCompact(false);
   const t = read(rules); if (t && withoutRules(strip(t)) !== t) write(rules, withoutRules(strip(t)));
-  console.log(`Removed. Your activity log is still in ${path.join(HOME, 'wisepick-data')}; delete that folder if you do not want it.`);
+  try { const f = path.join(HOME, 'wisepick-data', 'coach.json'), s = JSON.parse(fs.readFileSync(f, 'utf8')); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); } catch { /* nothing saved yet */ } // installing again welcomes again
+  console.log(`Removed. Two folders are left, and you can delete both: ${path.join(HOME, 'wisepick-data')} (your activity log and progress) and ${APP} (this uninstaller).`);
 } else { console.error('Use: preview, install, check or uninstall'); process.exit(1); }

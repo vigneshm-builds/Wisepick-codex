@@ -14,6 +14,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 
 **It saves your limit**
 - **Switches the model for you.** On Sol, a hard job gets Astra for the thinking. On Astra, a big ordinary job goes to Sol. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol. After a few right picks of your own it goes quiet.
+- **Pauses easy tasks on Astra.** When a new chat starts on Astra with an easy task, it stops once before Astra starts and tells you to pick Sol, which costs about a quarter. Send it again to stay on Astra. It never pauses hard work, or a message that says "use Astra".
 - **Stops costly old chats.** Before a big chat that has gone cold is re-read at full price, it pauses once, shows the cost, and gives you a summary to go on with in a new chat.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
@@ -80,7 +81,8 @@ Reviewed does not mean risk-free. A skill gives Codex instructions, so look at i
 ## What it cannot do
 
 - It does not move the model picker under your message box. The check that runs when you send a message has no way to do that. Instead, it gives the job to a helper that runs on the right model and effort. Your chat's own model still reads the request and checks the result, so picking the right model yourself saves the most.
-- A small job on Astra stays on Astra, and WisePick tells you to start on Sol next time. Moving it would cost more: in one test, $0.37 instead of $0.26 at list prices.
+- It cannot move a small job from Astra to Sol for you. Handing it over would cost more: in one test, $0.37 instead of $0.26 at list prices. So it pauses the first message, and you pick Sol yourself. Later messages in an Astra chat stay on Astra.
+- It only looks at messages you type. Other programs that use Codex are left alone.
 - It cannot promise a number for how much you save. That depends on how you work.
 - Luna can be wrong. Codex is told to open the exact lines before it edits.
 - After the first message, checks happen on your computer without AI. They are instant, but they bring in Astra only on clear signs, such as "it crashes sometimes". For more, turn on **Check every message** in Settings. Each message then waits about 5 seconds.

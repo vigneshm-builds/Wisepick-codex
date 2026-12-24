@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "news": [
-    "Start on Sol: hard jobs now bring in Astra by themselves, and a line tells you each time.",
-    "You can install WisePick by giving Codex its GitHub link.",
-    "Codex opens the panel for you after installing, and tips come up to three times per chat."
+    "An easy task on Astra now pauses once before it costs anything, so you can pick Sol.",
+    "Only messages you type are checked. Other programs that use Codex are left alone.",
+    "Removing WisePick and installing it again from the link works."
   ]
 }

@@ -3,11 +3,12 @@
 // 2. Router: Luna judges the job, and a job that suits another model goes to the helper that runs on it.
 // 3. Coach: says which model and effort suit the job and why, and offers a skill when one would help.
 // Any problem here lets the prompt through unchanged.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
-import { hintOnly, switched, teach, welcome } from './coach.mjs';
+import { hintOnly, sentence, switched, teach, welcome } from './coach.mjs';
 import { secret } from './tips.mjs';
 import { codeMap } from './map.mjs';
 import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from './chat.mjs';
@@ -15,11 +16,17 @@ import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from 
 const STATE = path.join(DATA, 'guard.json');
 const LOG = path.join(DATA, 'routes.jsonl');
 const BIG = 80_000, WORTH = 0.25; // stop only when the chat is big and the re-read costs at least this many dollars
+const AGAIN = 1_800_000; // sending again within 30 minutes goes through
 const readState = () => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return {}; } };
+function saveState(state, now) {
+  for (const key of Object.keys(state)) if (now - state[key] > 86_400_000) delete state[key];
+  fs.mkdirSync(DATA, { recursive: true });
+  fs.writeFileSync(STATE, JSON.stringify(state));
+}
 const log = o => { try { fs.mkdirSync(DATA, { recursive: true }); fs.appendFileSync(LOG, JSON.stringify(o) + '\n'); } catch { /* the log is optional */ } };
 
 export function shouldStop(st, model, now, allowed) {
-  if (!st || st.ctx < BIG || (allowed && now - allowed < 1_800_000)) return null;
+  if (!st || st.ctx < BIG || (allowed && now - allowed < AGAIN)) return null;
   const idle = now - st.at, switched = !!model && model !== st.model;
   if (idle < COLD_MS && !switched) return null;
   const price = priceOf(model || st.model); if (!price) return null;
@@ -116,10 +123,12 @@ export async function onPrompt(e, opts = {}) {
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const set = settings(), prompt = String(e.prompt || ''), id = String(e.session_id || 'chat').replace(/[^\w-]/g, '').slice(0, 60);
+  if (e.transcript_path === null) return null; // a program asked Codex not to save this chat, so nobody typed it
   const file = e.transcript_path && fs.existsSync(e.transcript_path) ? e.transcript_path : null;
   if (file) { // helpers and scripts must never be stopped: nobody is there to answer
     const fd = fs.openSync(file, 'r'), b = Buffer.alloc(2500), n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
-    if (/"subagent"|"source":\s*"exec"|"thread_source":\s*"(?!user")/.test(b.toString('utf8', 0, n))) return null;
+    const head = b.toString('utf8', 0, n), by = /"originator":\s*"([^"]*)"/.exec(head)?.[1]; // the app says "Codex Desktop"
+    if (/"subagent"|"source":\s*"exec"|"thread_source":\s*"(?!user")/.test(head) || (by && !/codex|chatgpt/i.test(by))) return null;
   }
   const st = file ? chatState(file) : null, state = readState();
   extra.person = !!prompt.trim() && !prompt.trim().startsWith('/');
@@ -127,10 +136,8 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     const stop = shouldStop(st, e.model, now, state[id]);
     if (stop) {
       const h = await writeHandoff(file, id, { ask, now }).catch(() => null);
-      for (const key of Object.keys(state)) if (now - state[key] > 86_400_000) delete state[key];
-      state[id] = Math.max(now, Date.now()); // sending again within 30 minutes goes through
-      fs.mkdirSync(DATA, { recursive: true });
-      fs.writeFileSync(STATE, JSON.stringify(state));
+      state[id] = Math.max(now, Date.now());
+      saveState(state, now);
       const why = stop.switched ? 'you changed its model' : `it has been idle for ${ago(stop.idle)}`;
       log({ ts: new Date(now).toISOString(), kind: 'stop', ctx: stop.ctx, cost: stop.cost, model: stop.model, why, handoff: h?.file, luna: h?.luna });
       return { decision: 'block', reason: `WisePick paused this before it cost anything.\n\nThis chat holds about ${Math.round(stop.ctx / 1000)}k tokens and ${why}, so ${nameOf(stop.model)} would first re-read all of it at full price: about $${stop.cost.toFixed(2)} at list prices, before doing any work.\n\nCHEAPER: start a new chat in the same project and paste this:\n\n${h ? starter(h.file, prompt) : prompt}\n\nTO GO ON HERE ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
@@ -144,7 +151,16 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     const line = set.tips && prompt.trim() ? hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }) : '';
     return line ? { systemMessage: `WisePick: ${line}` } : null;
   }
+  // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
+  const mayPause = set.pause && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !OWN.test(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
+  if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
   const t = Date.now(), first = !st?.ctx, full = !short && (first || set.every), { luna, ...j } = full ? await judge(prompt, ask) : fast, model = e.model || st?.model || '', a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
+  if (mayPause && full && j.work !== 'hard' && !a.sw) {
+    for (const k of keys) state[k] = now;
+    saveState(state, now); extra.map = '';
+    log({ ts: new Date(now).toISOString(), kind: 'pause', prompt: kept.slice(0, 120), ...j, from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
+    return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this for about a quarter of the price. ${sentence(j.why)}\n\nCHEAPER: pick Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
+  }
   const t2 = set.coach ? teach(j, { model, effort: st?.effort, sw: a.sw, first: first && full, ctx: st?.ctx || 0, chat: id, prompt, kept, now, tips: set.tips, compacted: !!st?.compacted, cwd: e.cwd }) : { lines: [set.tips && hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
   if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', prompt: kept.slice(0, 120), ...j, from: nameOf(model), to: a.to, tip: t2.lines.join(' '), ms: Date.now() - t, luna });
   const out = {};

@@ -20,8 +20,10 @@ INSTALL (about 2 minutes)
 IT SWITCHES THE MODEL FOR YOU
 
 Start your chats on Sol. If a job is hard, Astra does the thinking by itself. If you are on Astra
-and send a big ordinary job, Sol does it. Small jobs stay, because moving them costs more. A line starting with "Switching" tells you each time. The model
+and send a big ordinary job, Sol does it. A line starting with "Switching" tells you each time. The model
 name under the message box does not move, because WisePick cannot change it.
+If a new chat starts on Astra with an easy task, WisePick pauses it once. Pick Sol under the
+message box and send it again. To stay on Astra, just send it again.
 To decide yourself, write "use Astra" or "do it yourself", or switch it off in Settings.
 
 

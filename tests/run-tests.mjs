@@ -21,6 +21,7 @@ const chat = (name, { ctx, at, model = 'gpt-6.3-astra', source = 'vscode', compa
   return file(name, [L('session_meta', { id: name, source }), L('turn_context', { model, effort: 'high' }), L('event_msg', { type: 'user_message', message: 'build the map' }), L('response_item', { type: 'function_call_output', output: 'TOOLNOISE' }), L('event_msg', { type: 'agent_message', message: 'done' }),
     L('event_msg', { type: 'token_count', info: { last_token_usage: { input_tokens: ctx, output_tokens: 0 } } }), ...(compacted ? [L('compacted', { message: '' })] : [])].join('\n') + '\n');
 };
+const newChat = (name, originator) => file(name, JSON.stringify({ type: 'session_meta', payload: { id: name, originator, source: 'vscode' } }) + '\n'); // what Codex has saved when the first message arrives
 let asked = [];
 const ask = async (q, body) => { asked.push({ q, body }); return { text: 'L300 card_declined', luna: { in: 9000, cached: 3000, out: 40 } }; };
 const tests = {
@@ -135,6 +136,44 @@ const tests = {
   'install from a link: the page for Codex names the real repo, one command, and leaves trust to the person'() {
     const root = path.resolve(import.meta.dirname, '..'), t = fs.readFileSync(path.join(root, 'INSTALL.md'), 'utf8'), u = fs.readFileSync(path.join(SERVER, 'update.mjs'), 'utf8'), repo = /REPO = '([^']+)'/.exec(u)[1];
     assert.ok(t.includes(repo + '/archive/refs/heads/main.zip')); assert.equal(t.split('```powershell').length, 2); assert.match(t, /Do not trust the hook for them/); assert.match(t, /Already installed\?/); assert.ok(t.includes('[plugins."wisepick@wisepick-local"]')); // the line Codex writes; folders can be left over after removing assert.ok(fs.existsSync(path.join(root, 'Install WisePick.cmd'))); assert.ok(fs.readFileSync(path.join(root, 'README.md'), 'utf8').includes(`from ${repo} and follow its INSTALL.md`));
+  },
+  async 'only messages typed by a person are judged: other programs pass straight through'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'); let n = 0;
+    const luna = async () => { n++; return { text: '{"work":"basic","steps":"many","size":"small","effort":"low","need":null,"why":"it is a small change"}' }; };
+    const go = (session_id, transcript_path) => h.onPrompt({ session_id, transcript_path, prompt: `Goal: save the note that is open on the screen of ${session_id}`, model: 'gpt-6.3-astra' }, { ask: luna });
+    const before = JSON.stringify(k.coach());
+    assert.equal(await go('p1', null), null); // the program asked Codex not to save the chat
+    assert.equal(await go('p2', newChat('p2.jsonl', 'my-helper')), null);
+    assert.equal(n, 0); assert.equal(JSON.stringify(k.coach()), before);
+    for (const [i, name] of ['Codex Desktop', 'codex_vscode', undefined].entries()) assert.ok(await go('p3' + i, newChat(`p3${i}.jsonl`, name)), String(name));
+    assert.equal(n, 3);
+  },
+  async 'pause: an easy first message on Astra stops once, before Astra starts, and sending it again goes through'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'); let n = 0; const at = Date.now();
+    const luna = async () => { n++; return { text: '{"work":"basic","steps":"many","size":"small","effort":"low","need":null,"why":"it is a small change"}' }; };
+    const go = (id, prompt, model = 'gpt-6.3-astra', now = at) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), prompt, model }, { ask: luna, now });
+    const text = 'Change the heading of the start page to Welcome back', picks = k.coach().picks.length, out = await go('q1', text);
+    assert.equal(out.decision, 'block'); assert.match(out.reason, /Sol can do this for about a quarter of the price\. It is a small change\./); assert.match(out.reason, /pick Sol, Medium effort, under the message box/); assert.match(out.reason, /TO STAY ON ASTRA: send it again/); assert.ok(out.reason.endsWith(text)); assert.equal(out.hookSpecificOutput, undefined);
+    assert.equal(k.coach().picks.length, picks); // not a pick yet: the person has not chosen
+    const again = [await go('q1', text), await go('q1', text + ' now'), await go('q2', text)]; for (const o of again) assert.notEqual(o?.decision, 'block');
+    assert.equal(n, 1); assert.equal(k.coach().picks.length, picks); // their choice: no second check, no nagging, no score
+    const sol = await go('q3', text, 'gpt-6.2-sol'); assert.notEqual(sol?.decision, 'block'); assert.equal(k.coach().picks.at(-1).v, 'right');
+    assert.equal((await go('q4', text, 'gpt-6.3-astra', at + 1_900_000)).decision, 'block'); // a new day, a new chat: asks again
+  },
+  async 'pause: never for hard work, a wish, a big job that moves by itself, a later message, or when it is off or Luna fails'() {
+    const j = o => async () => ({ text: JSON.stringify({ work: 'basic', steps: 'many', size: 'small', effort: 'low', need: null, why: 'it is clear', ...o }) });
+    let i = 0; const go = (prompt, o = {}, ask = j(o), p) => h.onPrompt({ session_id: 'n' + ++i, transcript_path: p || newChat(`n${i}.jsonl`, 'Codex Desktop'), prompt, model: 'gpt-6.3-astra' }, { ask });
+    const free = async (...a) => assert.notEqual((await go(...a))?.decision, 'block', a[0]);
+    await free('Design how the payments should be stored and moved later', { work: 'hard', effort: 'high' });
+    await free('Find the race condition that loses orders now and then'); // a clear sign of hard work wins over Luna
+    await free('Use Astra to change the heading of the contact page');
+    await free('Rename the old brand to the new one in all of our pages', { size: 'big' });
+    await free('Change the heading of the prices page to Our prices', {}, j({}), chat('later.jsonl', { ctx: 9000, at: Date.now() }));
+    c.saveSettings({ pause: false }); await free('Change the heading of the help page to How can we help'); c.saveSettings({ pause: true });
+    assert.equal(c.settings().pause, true);
+    await assert.rejects(go('Change the heading of the team page to Our people', {}, async () => { throw new Error('offline'); })); // the program catches this and lets the message through
+    assert.equal((await go('Set the password to hunter2-Secret99 in the login test page')).decision, 'block');
+    for (const f of ['guard.json', 'routes.jsonl']) assert.ok(!fs.readFileSync(path.join(c.DATA, f), 'utf8').includes('hunter2'), f);
   },
   async 'hook program: bad input or a broken Luna never blocks a prompt'() {
     const run = i => spawnSync(process.execPath, [path.join(SERVER, 'prompt-hook.mjs')], { input: i, env: { ...process.env, WISEPICK_CODEX: path.join(T, 'missing.exe') }, encoding: 'utf8' });
@@ -273,7 +312,7 @@ const tests = {
       ['Add an undo button to the editor', null], ['Add a button that posts to Slack', null], ['Show a chart of sales for every week', null], ['Rename the helper in every file', null], ['Make the header blue', null], ['The function should always return a list', null], ['Explain what this file does', null], ['Add a review page to the shop', null]]) assert.equal(go(p), id, p);
     for (const [p, id] of [['it is still not working', 'proof'], ['The total still shows the same number', 'proof'], ['you said it was fixed', 'proof'], ['why did you change the footer?', 'small'], ['I did not ask for that', 'small'], ['the login broke again', 'tests'], ['same bug again', 'tests'], ['Keep the menu still while the page scrolls', null], ['Why did you use a map here?', null], ['Show the same header on every page', null], ['Try again', null]]) assert.equal(go(p, blank(), {}, { ctx: 20_000 }), id, p);
     assert.equal(go('it is still not working'), null); // in a new chat Codex has not said anything yet
-    for (const [p, is] of [['my api key is sk-proj-abcdefghijklmnop1234', true], ['password: hunter2hunter2', true], ['use ghp_abcdefghijklmnopqrstuvwxyz123456', true], ['the password is wrong', false], ['token = getToken1()', false], ['Add a password field to the form', false], ['the token is refreshed every 15 minutes', false]]) assert.equal(secret(p), is, p);
+    for (const [p, is] of [['my api key is sk-proj-abcdefghijklmnop1234', true], ['password: hunter2hunter2', true], ['use ghp_abcdefghijklmnopqrstuvwxyz123456', true], ['Set the password to hunter2-Secret99 in the test', true], ['change the password to something longer', false], ['the password is wrong', false], ['token = getToken1()', false], ['Add a password field to the form', false], ['the token is refreshed every 15 minutes', false]]) assert.equal(secret(p), is, p);
     const m = blank(), told = {}; assert.equal(go('undo that', m, told), 'git'); assert.equal(go('Always run the tests first', m, told), 'agents'); assert.equal(go('are you sure this is right?', m, told), 'review'); assert.equal(go('The button looks wrong on my phone', m, told), null); // three per chat assert.equal(go('undo that', m, {}), null); assert.equal(go('password: hunter2hunter2', m, told), 'secrets');
     const d = blank(); d.done.push('agents'); assert.equal(go('From now on use tabs', d), null); go('commit this please', d); assert.equal(go('undo that', d), null);
     assert.equal(go('Build the whole shop', blank(), {}, { hard: true, first: true }), 'plan'); assert.equal(go('undo that', blank(), {}, { quiet: true }), null); assert.equal(go('go on', blank(), {}, { compacted: true }), 'compact'); assert.equal(go('why is it called a hook?', blank(), {}, { ctx: 60_000 }), 'side'); assert.equal(go('why is it called a hook?', blank(), {}, { ctx: 9_000 }), null); assert.equal(go('do that yourself', blank(), {}, { ctx: 60_000 }), null);

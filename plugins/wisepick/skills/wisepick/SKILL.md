@@ -20,4 +20,4 @@ description: Explains WisePick and opens its panel. Use only when the person ask
 
 **Panel.** When the person asks to see savings or how this works, call `open_wisepick`. If they cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.
 
-**Model.** WisePick does not move the model picker under the message box. A helper on the right model does the job instead. The person can turn this off in the panel: Settings > Switch the model for me.
+**Model.** WisePick does not move the model picker under the message box. A helper on the right model does the job instead. The person can turn this off in the panel: Settings > Switch the model for me. An easy first message on Astra is paused once, so the person can pick Sol; that switch is Settings > Pause easy tasks on Astra.

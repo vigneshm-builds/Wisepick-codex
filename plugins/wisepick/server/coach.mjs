@@ -24,7 +24,7 @@ export function verdict(j, model) {
   if (me === best || (me === 'Luna' && j.work === 'basic' && j.steps === 'one')) return 'right';
   return me === 'Astra' ? 'over' : 'under';
 }
-const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
+export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
 
 // Said every time a job goes to another model, so it is never a surprise.
 export const switched = (sw, me, why) => `${sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();

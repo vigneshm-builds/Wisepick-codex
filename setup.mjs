@@ -103,7 +103,7 @@ Installed. Three steps are left, and only you can do them:
 1. Quit the ChatGPT app fully, also from the icon near the clock, and open it again.
 2. Open Settings > Hooks > WisePick, read the hook, and click Trust. Without this, nothing happens when you send a message.
 3. Start a new Codex chat and type: Open the WisePick panel
-The panel opens on the right. To open it later: Show tabs (top right), the three dots next to "Open", then WisePick.`);
+If you do not see the panel: Show tabs (top right), the three dots next to "Open", then WisePick.`);
 } else if (cmd === 'check') {
   const line = (ok, t) => console.log(`${ok ? 'OK  ' : 'FAIL'} ${t}`);
   const list = run('plugin', 'list', '--marketplace', 'wisepick-local').out.split('\n').find(l => l.trim().startsWith(ID)) || '';

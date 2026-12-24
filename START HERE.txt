@@ -14,15 +14,14 @@ INSTALL (about 2 minutes)
    The advice does not work until you do this.
 6. Start a new Codex chat in your project.
 7. Check that it works: send a request of a sentence or two. When the answer finishes, a line
-   starting with "WisePick" should appear above the message box, and the panel opens on the right.
-   If not, repeat step 5.
+   starting with "WisePick" should appear above the message box. If not, repeat step 5.
 
 
 IT SWITCHES THE MODEL FOR YOU
 
 Start your chats on Sol. If a job is hard, Astra does the thinking by itself. If you are on Astra
 and send a big ordinary job, Sol does it. Small jobs stay, because moving them costs more. A line starting with "Switching" tells you each time. The model
-name under the message box does not move, because Codex does not let add-ons change it.
+name under the message box does not move, because WisePick cannot change it.
 To decide yourself, write "use Astra" or "do it yourself", or switch it off in Settings.
 
 

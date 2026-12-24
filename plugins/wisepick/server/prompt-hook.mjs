@@ -87,7 +87,7 @@ const TALK = ['plan', 'learn', 'skills', 'write', 'research', 'video', 'slides',
 const RANK = { none: 0, minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 };
 export function advise(j, model, effort) {
   const me = nameOf(model); let context = '', to = me, sw = null;
-  // A plugin cannot move the model picker, so the job goes to a helper with the right model and effort. Only big jobs go from Astra to Sol: Astra has loaded the chat already and
+  // WisePick does not move the model picker (hooks have no way to), so the job goes to a helper with the right model and effort. Only big jobs go from Astra to Sol: Astra has loaded the chat already and
   // the helper starts from zero, so a small job costs more that way (measured: $0.37 instead of $0.26).
   const give = (agent, name, eff, how) => { to = name; sw = { to: name, effort: eff, part: agent === 'deep_thinker' }; context = `WisePick: ${how} The person uses WisePick for automatic model choice, so this is their wish. In your answer, say in one line which model did the work.`; };
   const whole = agent => `Give the whole job to the ${agent} agent in one call, with the person's request, the paths and any decision from this chat it needs. If a skill applies, name the path of its SKILL.md. Wait for it once with a long timeout, then check its result yourself.`;
@@ -102,7 +102,7 @@ export function advise(j, model, effort) {
   return { to, context, tip, sw };
 }
 
-const HOW = 'Its panel opens on the right. To open it later: Show tabs (top right), the three dots next to "Open", then WisePick.';
+const HOW = 'Codex will open its panel. If you do not see it: Show tabs (top right), the three dots next to "Open", then WisePick.';
 // The code map goes along with whatever else the first message brings.
 export async function onPrompt(e, opts = {}) {
   const extra = {}; let out = await look(e, opts, extra);

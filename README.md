@@ -41,7 +41,7 @@ Paste this into a new Codex chat:
 Install WisePick for me from https://github.com/Vignesh150606/Wisepick-codex and follow its INSTALL.md
 ```
 
-Codex asks you to allow one command. Then it shows you three short steps that only you can do: restart the app, trust the hook, and open the panel. With your first message after that, the panel opens on the right by itself.
+Codex asks you to allow one command. Then it shows you three short steps that only you can do: restart the app, trust the hook, and open the panel. With your first message after that, Codex is asked to open the panel for you. This is for a first install. To update, use the zip.
 
 ### With the zip
 
@@ -49,7 +49,7 @@ Codex asks you to allow one command. Then it shows you three short steps that on
 2. Double-click **Install WisePick**. Windows may warn you, because the file is not signed. You can read what it does in [`setup.mjs`](setup.mjs) first.
 3. Quit the ChatGPT app completely, also from the icon near the clock, and open it again.
 4. Go to **Settings > Hooks > WisePick**, read the hook, and click **Trust**. Without this there is no advice.
-5. Start a new Codex chat and send a request of a sentence or two. A line starting with "WisePick" appears above the message box, and the panel opens.
+5. Start a new Codex chat and send a request of a sentence or two. A line starting with "WisePick" appears above the message box.
 
 **To open the panel:** in a chat, click **Show tabs** (top right), then the **three dots** next to "Open", then **WisePick**. If another tab is already open there, click **+** first.
 
@@ -79,7 +79,7 @@ Reviewed does not mean risk-free. A skill gives Codex instructions, so look at i
 
 ## What it cannot do
 
-- It cannot move the model picker under your message box. Codex does not let plugins do that. Instead, it gives the job to a helper that runs on the right model and effort. Your chat's own model still reads the request and checks the result, so picking the right model yourself saves the most.
+- It does not move the model picker under your message box. The check that runs when you send a message has no way to do that. Instead, it gives the job to a helper that runs on the right model and effort. Your chat's own model still reads the request and checks the result, so picking the right model yourself saves the most.
 - A small job on Astra stays on Astra, and WisePick tells you to start on Sol next time. Moving it would cost more: in one test, $0.37 instead of $0.26 at list prices.
 - It cannot promise a number for how much you save. That depends on how you work.
 - Luna can be wrong. Codex is told to open the exact lines before it edits.

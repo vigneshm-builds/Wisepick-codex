@@ -14,6 +14,8 @@ Tell the person in a few short lines, before you run anything:
 
 ## 2. Run this one command
 
+**Already installed?** If the folder `.codex\wisepick-app` or `%LOCALAPPDATA%\WisePick` exists on this computer, do not run the command. The running app holds the old files. Tell the person to quit the ChatGPT app and use the new zip, as [README.md](README.md#install) says.
+
 Ask for permission to run it outside the sandbox. It downloads WisePick, installs it, and deletes the download.
 
 ```powershell
@@ -28,4 +30,4 @@ The installer prints three steps that only the person can do: restart the app, t
 
 - **Do not trust the hook for them**, and do not write a trust entry into `config.toml`. Codex asks for this so that a person looks at what will run.
 - Do not restart or close the app yourself. It would end this chat.
-- The panel cannot open in this chat, because Codex loads a new plugin only after the restart. It opens by itself on the right with the first message after the hook is trusted.
+- The panel cannot open in this chat, because Codex loads a new plugin only after the restart. Codex is asked to open it with the first message after the hook is trusted. The last printed line says where to find it if it does not appear.

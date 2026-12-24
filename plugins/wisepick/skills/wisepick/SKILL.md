@@ -18,6 +18,6 @@ description: Explains WisePick and opens its panel. Use only when the person ask
 
 **Skills.** When a WisePick note names a skill id, call `offer_skill` once with it. The person answers, not you.
 
-**Panel.** When the person asks to see savings or how this works, call `open_wisepick`. It opens on the right. If they cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.
+**Panel.** When the person asks to see savings or how this works, call `open_wisepick`. If they cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.
 
-**Model.** A plugin cannot move the model picker under the message box. A helper on the right model does the job instead. The person can turn this off in the panel: Settings > Switch the model for me.
+**Model.** WisePick does not move the model picker under the message box. A helper on the right model does the job instead. The person can turn this off in the panel: Settings > Switch the model for me.

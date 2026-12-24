@@ -1,5 +1,5 @@
 name = "deep_thinker"
-description = "Runs on Astra. The hard thinking only: finding an unknown cause, design, security, risky changes. Read-only: returns a diagnosis or a plan for someone else to carry out."
+description = "Runs on Astra, which costs several times more than Sol. Only for when Sol is stuck: two fixes in a row failed, the cause cannot be found, or a risky change cannot be checked. Read-only: returns a diagnosis or a plan for someone else to carry out."
 model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 sandbox_mode = "read-only"

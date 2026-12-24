@@ -86,10 +86,12 @@ const SIGNS = [
 // Clear signs of hard work, for messages that Luna does not read. Anything else stays with the chat's own model.
 const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|billed) twice|(people|users|customers)\b.{0,20}\b(buy|book|pay|order|reserve|edit|change|update|join|claim)\b.{0,30}\b(at once|at the same time)|without (losing|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|handled|kept safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
 const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|luna)\b|\b(do|write|fix|build) (it|this|that) yourself\b|\b(no|without|don'?t use) (any )?(helpers?|sub-?agents?|agents?)\b/i; // the person chose who does it
+// Fixes that already failed, more than one: Sol had its try, so Astra comes in at once.
+const STUCK = /\b(still|again|back|keeps?)\b.{0,60}\bafter\b.{0,12}\b(two|three|four|five|many|several|earlier|previous|\d+)\b.{0,12}\b(fixes|tries|attempts)\b|\b(two|three|four|many|several|earlier|previous|both|all)\b.{0,20}\bfixes\b.{0,12}\b(did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\b|\btried\b.{0,15}\b(twice|two times|three times|many times|several times)\b.{0,60}\b(still|not|fails?)\b/;
 export function quick(prompt) {
   const need = prompt.length > 600 ? null : SIGNS.find(([, sign]) => sign.test(prompt.toLowerCase().replace(/\s+/g, ' ')))?.[0] || null;
-  const p = prompt.length > 600 ? '' : prompt.toLowerCase().replace(/\s+/g, ' ').trim(), hard = HARD.test(p);
-  return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard, scene: scene(prompt) };
+  const p = prompt.length > 600 ? '' : prompt.toLowerCase().replace(/\s+/g, ' ').trim(), stuck = STUCK.test(p.replace(/[\u2018\u2019]/g, "'")), hard = stuck || HARD.test(p);
+  return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard, stuck, scene: scene(prompt) };
 }
 
 const TALK = ['plan', 'learn', 'skills', 'write', 'research', 'video', 'slides', 'diagram']; // the answer is the talk itself, or needs a skill of its own
@@ -103,7 +105,10 @@ export function advise(j, model, effort) {
   const small = j.work === 'basic' && j.big, normal = j.work === 'normal' && j.big && !TALK.includes(j.need);
   if (me === 'Astra' && small) give('basic_worker', 'Sol', 'Medium', `this looks like a lot of basic work. ${whole('basic_worker')} If it turns out to be harder than that, do it yourself.`);
   else if ((me === 'Astra' ? normal : me === 'Luna' && j.work === 'normal' && j.steps === 'many' && !TALK.includes(j.need))) give('sol_worker', 'Sol', 'High', `this is a big job of ordinary work, which Sol does well. ${whole('sol_worker')} If it reports that the job is harder than that, ${me === 'Astra' ? 'take over yourself' : 'ask the deep_thinker agent'}.`);
-  else if ((me === 'Sol' || me === 'Luna') && j.work === 'hard') give('deep_thinker', 'Astra', 'High', `this looks hard. Give the thinking part (cause, design or risk) to the deep_thinker agent (Astra) in one call with the exact paths and facts it needs, then ${me === 'Sol' ? 'carry out its plan yourself' : 'give its plan to the sol_worker agent'}.`);
+  // Measured on one hard bug: Sol alone $0.10 to $0.15, with Astra's help $0.44 to $0.52, both right. So Sol tries first.
+  else if (me === 'Sol' && j.work === 'hard' && !j.stuck) { sw = { to: 'Sol', self: true }; context = 'WisePick: this looks hard. Do it yourself first: find the cause or settle the design in the real code before you edit, and test the result, including the case that failed. Ask the deep_thinker agent (Astra) once, in one call with the exact paths, what you tried and what happened, only if you are stuck: two fixes in a row failed, you cannot find the cause, or you cannot check a change that could lose data, money or access. If you asked it, say so in one line.'; }
+  else if (me === 'Luna' && j.work === 'hard' && !j.stuck) give('sol_worker', 'Sol', 'High', `this looks hard. ${whole('sol_worker')} If it reports that it is stuck, ask the deep_thinker agent (Astra) once with what was tried, then give its plan to the sol_worker agent.`);
+  else if ((me === 'Sol' || me === 'Luna') && j.work === 'hard') give('deep_thinker', 'Astra', 'High', `this is hard and earlier fixes failed. Give the thinking part (cause, design or risk) to the deep_thinker agent (Astra) in one call with the exact paths and facts it needs, then ${me === 'Sol' ? 'carry out its plan yourself' : 'give its plan to the sol_worker agent'}.`);
   let tip = ''; // used only when the coach is off
   const now = RANK[effort], want = RANK[j.effort];
   if (now !== undefined && now > want && now >= 3) tip = `${j.effort} effort is enough for this one (now ${effort}).`;
@@ -157,7 +162,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
   const mayPause = set.pause && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !OWN.test(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
   if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
-  const t = Date.now(), first = !st?.ctx, full = !short && (first || set.every), { luna, ...j } = full ? { ...await judge(prompt, ask), scene: fast.scene } : fast, model = e.model || st?.model || '', a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
+  const t = Date.now(), first = !st?.ctx, full = !short && (first || set.every), { luna, ...j } = full ? { ...await judge(prompt, ask), scene: fast.scene, stuck: fast.stuck } : fast, model = e.model || st?.model || '', a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
   if (mayPause && full && j.work !== 'hard' && !a.sw) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';

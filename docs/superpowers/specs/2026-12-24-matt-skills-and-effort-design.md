@@ -20,7 +20,7 @@ Measured on 2.2.0 before any change:
    - Not installed: Codex asks, as it does today.
    - At most once a day per skill.
 5. **"What skills do I need?"** Codex gets WisePick's reviewed list and picks at most three that fit the project.
-6. **Starting on Sol is right.** A hard job on Sol no longer counts as a wrong pick when WisePick brings in Astra itself, and the note no longer says to start such chats on Astra.
+6. **Sol first** (the person's choice after the measurements: Sol alone $0.10 to $0.15, with Astra's help $0.44 to $0.52, all correct). A hard job stays on Sol. Sol asks Astra once, only when it is stuck. If the message says that several fixes already failed, Astra comes in at once.
 
 ## Left out
 

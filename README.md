@@ -13,7 +13,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 ## What it does
 
 **It saves your limit**
-- **Switches the model for you.** On Sol, a hard job gets Astra for the thinking. On Astra, a big ordinary job goes to Sol. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol. After a few right picks of your own it goes quiet.
+- **Switches the model for you.** On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, a big ordinary job goes to Sol. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol. After a few right picks of your own it goes quiet.
 - **Pauses easy tasks on Astra.** When a new chat starts on Astra with an easy task, it stops once before Astra starts and tells you to pick Sol, which costs about a quarter. Send it again to stay on Astra. It never pauses hard work, a message that says "use Astra", or a very short one (under 40 characters), because those are not checked.
 - **Stops costly old chats.** Before a big chat that has gone cold is re-read at full price, it pauses once, shows the cost, and gives you a summary to go on with in a new chat.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
@@ -106,7 +106,7 @@ Three small practice jobs on 24 December 2026, in real Codex, at list prices. Ev
 - **Picking Sol saves the most**, about 70% on these jobs. That is what WisePick teaches, and what its pause is for.
 - **If you already start on Sol, WisePick saved nothing on these jobs**, not even on the big log, because Sol searched it well by itself. Each first message costs well under a cent extra for the check.
 - **Lower effort made no clear difference on the easy job**: $0.06 on Light, $0.07 on Medium, $0.04 to $0.07 on High.
-- **Bringing in Astra costs more, not less.** It is there for quality on hard jobs. On this one job Sol did not need it, which is not proof for all hard jobs. To keep Sol on its own, add "do it yourself, without helpers" to your message.
+- **Bringing in Astra costs more, not less.** On this one job Sol did not need it, so since 2.3.0 Sol tries hard jobs first. One job is not proof for all hard jobs, so Astra is still there when Sol gets stuck. To rule Astra out, add "do it yourself, without helpers" to your message.
 - WisePick's short rules in `AGENTS.md` stayed on in every run, so these are not perfectly clean "without WisePick" numbers.
 - **Old, big chats are the other big saving.** One real chat of 195,000 tokens would have cost about $1.56 just to open again on Astra. WisePick stopped it first.
 
@@ -119,7 +119,7 @@ To check your own use: the Today tab shows today's tokens for each model and you
 - It only looks at messages you type. Other programs that use Codex are left alone.
 - It cannot promise a number for how much you save. That depends on how you work.
 - Luna can be wrong. Codex is told to open the exact lines before it edits.
-- After the first message, checks happen on your computer without AI. They are instant, but they bring in Astra only on clear signs, such as "it crashes sometimes". For more, turn on **Check every message** in Settings. Each message then waits about 5 seconds.
+- After the first message, checks happen on your computer without AI. They are instant, but they notice a hard job only by clear signs, such as "it crashes sometimes". For more, turn on **Check every message** in Settings. Each message then waits about 5 seconds.
 
 ## Something wrong, or an idea?
 

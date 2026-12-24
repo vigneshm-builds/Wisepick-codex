@@ -19,7 +19,7 @@ INSTALL (about 2 minutes)
 
 IT SWITCHES THE MODEL FOR YOU
 
-Start your chats on Sol. If a job is hard, Astra does the thinking by itself. If you are on Astra
+Start your chats on Sol. If Sol gets stuck on a hard job, it calls Astra by itself. If you are on Astra
 and send a big ordinary job, Sol does it. A line starting with "Switching" tells you each time. The model
 name under the message box does not move, because WisePick cannot change it.
 If a new chat starts on Astra with an easy task, WisePick pauses it once. Pick Sol under the
@@ -44,7 +44,7 @@ dots next to "Open", then WisePick. If another tab is open there, click + first.
 THREE HABITS THAT SAVE THE MOST
 
 1. Start a new chat for each task.
-2. Use Sol unless the job is really hard. Use Astra for hard bugs and big decisions.
+2. Start on Sol, even for a hard job. Use Astra when two fixes in a row have failed.
 3. Say what you want, where, and how to check it.
 
 

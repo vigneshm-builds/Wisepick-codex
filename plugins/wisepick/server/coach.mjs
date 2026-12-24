@@ -16,11 +16,11 @@ export function save(c) {
   const tmp = `${FILE}.${process.pid}`; fs.writeFileSync(tmp, JSON.stringify(c)); fs.renameSync(tmp, FILE);
 }
 
-// Hard work goes to Astra, everything else to Sol. Luna is fine for one small, clear step.
-export const bestFor = j => (j.work === 'hard' ? 'Astra' : 'Sol');
+// Every job starts on Sol, also a hard one: it calls Astra when it gets stuck. Starting a hard job on Astra is fine too. Luna is fine for one small, clear step.
+export const bestFor = (j, me) => (j.work === 'hard' && me === 'Astra' ? 'Astra' : 'Sol');
 const ANY = ['learn', 'video', 'slides', 'diagram', 'research', 'write', 'skills']; // jobs where a skill helps even when the work is easy
 export function verdict(j, model) {
-  const me = nameOf(model), best = bestFor(j);
+  const me = nameOf(model), best = bestFor(j, me);
   if (!['Astra', 'Sol', 'Luna'].includes(me)) return null;
   if (me === best || (me === 'Luna' && j.work === 'basic' && j.steps === 'one')) return 'right';
   return me === 'Astra' ? 'over' : 'under';
@@ -28,27 +28,27 @@ export function verdict(j, model) {
 export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
 
 // Said every time a job goes to another model, so it is never a surprise.
-export const switched = (sw, me, why) => `${sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();
+export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();
 
 // Returns { lines, context } for one prompt. At most two lines, and a right pick goes quiet after three in a row.
 export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, kept = prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
   const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
   let context = '';
   if (first) { // later prompts sit in a chat whose model is already chosen, so only the first one counts as a pick
-    const v = sw?.part && me === 'Sol' ? 'right' : verdict(j, model), best = bestFor(j); // starting on Sol is right even for a hard job when Astra is brought in for it
+    const v = verdict(j, model), best = bestFor(j, me);
     if (v) {
       c.picks = [...c.picks, { at: now, v, me, best, work: j.work, why, prompt: kept.slice(0, 90) }].slice(-20);
       c.streak = v === 'right' ? c.streak + 1 : 0;
       if (v === 'right' && c.streak <= 3 && !sw) lines.push(`Good pick: ${me} suits this. ${why}`);
-      if (v === 'over' && !sw) lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When a job is hard, WisePick brings in Astra by itself.`);
+      if (v === 'over' && !sw) lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
       if (v === 'under' && !sw) lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
     }
   }
-  if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
+  if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part && !sw.self ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
   const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
-  if (has !== undefined && !told.effort && !sw) { // a helper brings its own effort
+  if (has !== undefined && !told.effort && (!sw || sw.self)) { // a helper brings its own effort
     if (has >= 3 && has > want) { lines.push(`${EFFORT[j.effort]} effort is enough here, and yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
-    else if (j.work === 'hard' && has < 3) { lines.push(`This one is hard, so High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
+    else if (j.work === 'hard' && has < 3) { lines.push(`${sw ? '' : 'This one is hard, so '}High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
   }
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
   const s = j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;

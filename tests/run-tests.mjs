@@ -400,6 +400,16 @@ const tests = {
     fs.writeFileSync(f, 'model_auto_compact_token_limit = 9\n'); assert.match(cfg.setCompact(true), /left alone/); assert.equal(cfg.compactState(), 'own');
     if (was) fs.writeFileSync(f, was); else fs.rmSync(f);
   },
+  'update: our own older helper files are replaced, a helper the person wrote is kept and stops the install before anything changes'() {
+    const now = fs.readFileSync(path.join(SERVER, '..', '..', '..', 'agents', 'deep_thinker.toml'), 'utf8');
+    const old = now.replace('Runs on Astra, which costs several times more than Sol. Only for when Sol is stuck: two fixes in a row failed, the cause cannot be found, or a risky change cannot be checked. Read-only', 'Runs on Astra. The hard thinking only: finding an unknown cause, design, security, risky changes. Read-only');
+    assert.notEqual(old, now); assert.equal(cfg.ourAgent('deep_thinker.toml', old), true); assert.equal(cfg.ourAgent('deep_thinker.toml', old.replace(/\n/g, '\r\n')), true);
+    assert.equal(cfg.ourAgent('deep_thinker.toml', old + '# mine\n'), false); assert.equal(cfg.ourAgent('scout.toml', old), false);
+    const home = path.join(T, 'update-home'), mine = path.join(home, 'agents', 'deep_thinker.toml'), kept = path.join(home, 'wisepick-app', 'plugins', 'wisepick', 'old.txt');
+    for (const f of [mine, kept]) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, 'mine'); }
+    const r = spawnSync(process.execPath, [path.join(SERVER, '..', '..', '..', 'setup.mjs'), 'install', '--copy'], { env: { ...process.env, CODEX_HOME: home, WISEPICK_DATA: path.join(home, 'data') }, encoding: 'utf8' });
+    assert.equal(r.status, 1); assert.equal(fs.readFileSync(mine, 'utf8'), 'mine'); assert.ok(fs.existsSync(kept), 'the app folder was replaced although nothing should change');
+  },
   'launcher: works from a folder with spaces, from cmd and PowerShell, with no Node installed'() {
     const at = path.join(T, 'a folder', 'wisepick'); fs.cpSync(path.join(SERVER, '..'), at, { recursive: true });
     const line = JSON.parse(fs.readFileSync(path.join(at, 'hooks', 'hooks.json'), 'utf8')).hooks.UserPromptSubmit[0].hooks[0].command.replaceAll('${PLUGIN_ROOT}', at);

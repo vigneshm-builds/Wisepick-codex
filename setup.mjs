@@ -8,7 +8,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
-import { MARK, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
+import { MARK, ourAgent, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
 import { rulesState, setRules, withoutRules } from './plugins/wisepick/server/rules.mjs';
 import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
 
@@ -63,6 +63,8 @@ function removeOld() {
   return true;
 }
 if (!codex && cmd !== 'uninstall') { console.error('Codex was not found on this computer. Install the ChatGPT app from the Microsoft Store, open it and sign in once, then run this again.'); process.exit(1); }
+// Before anything is changed: a helper file the person wrote themself stops us. Our own older files do not.
+if (cmd === 'preview' || cmd === 'install') for (const a of AGENTS) { const cur = read(path.join(HOME, 'agents', a)); if (cur !== null && cur !== read(path.join(HERE, 'agents', a)) && !ourAgent(a, cur) && !process.argv.includes('--replace-agents')) { console.error(`You already have a different ${path.join(HOME, 'agents', a)}. Nothing was changed. Add --replace-agents to replace it (a backup is kept).`); process.exit(1); } }
 if (cmd === 'install' && process.argv.includes('--copy')) {
   const to = APP;
   if (path.resolve(to).toLowerCase() !== path.resolve(HERE).toLowerCase()) {
@@ -75,7 +77,6 @@ if (cmd === 'install' && process.argv.includes('--copy')) {
 if (cmd === 'preview' || cmd === 'install') {
   const old = read(hooksFile); let cleaned = null;
   if (old) try { cleaned = withoutOldHook(old); } catch { console.error(`${hooksFile} is not valid JSON, so nothing was changed.`); process.exit(1); }
-  for (const a of AGENTS) { const cur = read(path.join(HOME, 'agents', a)); if (cur !== null && cur !== read(path.join(HERE, 'agents', a)) && !process.argv.includes('--replace-agents')) { console.error(`You already have a different ${path.join(HOME, 'agents', a)}. Nothing was changed. Add --replace-agents to replace it (a backup is kept).`); process.exit(1); } }
   console.log(`${cmd === 'preview' ? 'This would' : 'Now'}:
 - add the WisePick plugin to Codex, from ${HERE}
 - add four helpers in ${path.join(HOME, 'agents')}: basic_worker and sol_worker (Sol), scout (Luna) and deep_thinker (Astra)
@@ -119,7 +120,7 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
 } else if (cmd === 'uninstall') {
   if (!codex) console.log('The ChatGPT app was not found, so only the files WisePick added are removed.');
   run('plugin', 'remove', ID); run('plugin', 'marketplace', 'remove', 'wisepick-local');
-  for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); if (read(f) === read(path.join(HERE, 'agents', a))) fs.rmSync(f); }
+  for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); const cur = read(f); if (cur !== null && (cur === read(path.join(HERE, 'agents', a)) || ourAgent(a, cur))) fs.rmSync(f); }
   adoptMarks(); if (hasOld()) removeOld();
   setHelper(false); setCompact(false);
   const t = read(rules); if (t && withoutRules(strip(t)) !== t) write(rules, withoutRules(strip(t)));

@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA } from './core.mjs';
 import { nameOf } from './chat.mjs';
-import { forNeed, hint, where } from './skills.mjs';
-import { EXPLORE, tip } from './tips.mjs';
+import { find, forNeed, hint, where } from './skills.mjs';
+import { EXPLORE, projectRoot, tip } from './tips.mjs';
+import { isSetUp } from './scenes.mjs';
 
 const FILE = path.join(DATA, 'coach.json'), DAY = 86_400_000;
 export const EFFORT = { minimal: 'Minimal', low: 'Light', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
@@ -34,23 +35,28 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, k
   const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
   let context = '';
   if (first) { // later prompts sit in a chat whose model is already chosen, so only the first one counts as a pick
-    const v = verdict(j, model), best = bestFor(j);
+    const v = sw?.part && me === 'Sol' ? 'right' : verdict(j, model), best = bestFor(j); // starting on Sol is right even for a hard job when Astra is brought in for it
     if (v) {
       c.picks = [...c.picks, { at: now, v, me, best, work: j.work, why, prompt: kept.slice(0, 90) }].slice(-20);
       c.streak = v === 'right' ? c.streak + 1 : 0;
-      if (v === 'right' && c.streak <= 3) lines.push(`Good pick: ${me} suits this. ${why}`);
+      if (v === 'right' && c.streak <= 3 && !sw) lines.push(`Good pick: ${me} suits this. ${why}`);
       if (v === 'over' && !sw) lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When a job is hard, WisePick brings in Astra by itself.`);
       if (v === 'under' && !sw) lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
     }
   }
-  if (sw) lines.push(switched(sw, me, j.why) + (first ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
+  if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
   const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
   if (has !== undefined && !told.effort && !sw) { // a helper brings its own effort
     if (has >= 3 && has > want) { lines.push(`${EFFORT[j.effort]} effort is enough here, and yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
     else if (j.work === 'hard' && has < 3) { lines.push(`This one is hard, so High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
   }
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
-  const s = j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
+  const s = j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
+  if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
+    c.asked[`use:${s.id}`] = now + DAY;
+    lines.push(`Try the skill "${s.title}" here: type $ in the message box and pick ${s.id}.${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
+    if (lines.length > 2 && lines[0].startsWith('Good pick')) lines.shift();
+  }
   if (s && !where(s.id) && !(now < (c.asked[s.id] || 0))) {
     c.asked[s.id] = now + DAY; // one offer a day; a "no" makes it longer
     context = `WisePick: the "${s.id}" skill fits this request and is not installed. Before you start, call the wisepick tool offer_skill once with id "${s.id}". It asks the person, and only they can say yes. Then follow what it returns.`;

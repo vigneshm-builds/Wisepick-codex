@@ -10,7 +10,7 @@ import { link } from '../plugins/wisepick/server/skills.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..'), DIR = path.join(ROOT, 'plugins', 'wisepick', 'server');
 const json = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
 const LIST = json('skills.json'), FILES = json('skill-files.json'), all = [...LIST.skills, ...LIST.parts];
-const GOALS = { plan: 'Plan', build: 'Build', design: 'Design', debug: 'Debug and test', secure: 'Review and security', ship: 'Save and publish', video: 'Video', write: 'Research and write', learn: 'Learn and extras' };
+const GOALS = { plan: 'Plan', matt: "Matt Pocock's way, step by step", build: 'Build', design: 'Design', debug: 'Debug and test', secure: 'Review and security', ship: 'Save and publish', video: 'Video', write: 'Research and write', learn: 'Learn and extras' };
 
 if (process.argv[2] === 'credits') {
   const out = ['# Credits', '', `WisePick holds none of these skills. It knows where each one lives, and downloads it after you say yes. The skills are their makers' work, under their own licences. Thank you to everyone here.`, '', 'Star counts are from December 2026. Each link opens the exact version that was reviewed.', ''];

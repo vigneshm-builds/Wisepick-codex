@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { hintOnly, sentence, switched, teach, welcome } from './coach.mjs';
 import { secret } from './tips.mjs';
+import { asksForSkills, scene } from './scenes.mjs';
+import { advice } from './skills.mjs';
 import { codeMap } from './map.mjs';
 import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from './chat.mjs';
 
@@ -27,7 +29,7 @@ const log = o => { try { fs.mkdirSync(DATA, { recursive: true }); fs.appendFileS
 
 export function shouldStop(st, model, now, allowed) {
   if (!st || st.ctx < BIG || (allowed && now - allowed < AGAIN)) return null;
-  const idle = now - st.at, switched = !!model && model !== st.model;
+  const idle = now - st.at, switched = !!model && !!st.was && model !== st.was; // Codex has already written the new model down by now, so compare with the last answer's
   if (idle < COLD_MS && !switched) return null;
   const price = priceOf(model || st.model); if (!price) return null;
   const cost = st.ctx / 1e6 * price.in;
@@ -82,12 +84,12 @@ const SIGNS = [
   ['ui', /\b(redesign|landing page|make (it|this|the \w+) (look|prettier|nicer))\b/],
 ];
 // Clear signs of hard work, for messages that Luna does not read. Anything else stays with the chat's own model.
-const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then))\b/;
+const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|paid|billed|sent|saved) twice|(people|users|customers|orders|requests)\b.{0,50}\b(at once|at the same time)|without (losing|breaking|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|work|handled|safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
 const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|luna)\b|\b(do|write|fix|build) (it|this|that) yourself\b|\b(no|without|don'?t use) (any )?(helpers?|sub-?agents?|agents?)\b/i; // the person chose who does it
 export function quick(prompt) {
   const need = prompt.length > 600 ? null : SIGNS.find(([, sign]) => sign.test(prompt.toLowerCase().replace(/\s+/g, ' ')))?.[0] || null;
   const p = prompt.length > 600 ? '' : prompt.toLowerCase().replace(/\s+/g, ' ').trim(), hard = HARD.test(p);
-  return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard };
+  return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard, scene: scene(prompt) };
 }
 
 const TALK = ['plan', 'learn', 'skills', 'write', 'research', 'video', 'slides', 'diagram']; // the answer is the talk itself, or needs a skill of its own
@@ -146,15 +148,16 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const kept = secret(prompt) ? '(not kept: it may hold a password or key)' : prompt; // what our own files on this computer may remember
   if (prompt.trim().startsWith('/')) return null;
   if (set.map && !st?.ctx && prompt.trim()) extra.map = codeMap(e.cwd);
+  if (set.coach && asksForSkills(prompt)) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice() } };
   const short = prompt.trim().length < 40, fast = quick(prompt); // too little for Luna to judge, but a clear sign still counts
-  if (!set.router || (short && !fast.need && !fast.hard)) {
+  if (!set.router || (short && !fast.need && !fast.hard && !(fast.scene && set.coach))) {
     const line = set.tips && prompt.trim() ? hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }) : '';
     return line ? { systemMessage: `WisePick: ${line}` } : null;
   }
   // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
   const mayPause = set.pause && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !OWN.test(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
   if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
-  const t = Date.now(), first = !st?.ctx, full = !short && (first || set.every), { luna, ...j } = full ? await judge(prompt, ask) : fast, model = e.model || st?.model || '', a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
+  const t = Date.now(), first = !st?.ctx, full = !short && (first || set.every), { luna, ...j } = full ? { ...await judge(prompt, ask), scene: fast.scene } : fast, model = e.model || st?.model || '', a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
   if (mayPause && full && j.work !== 'hard' && !a.sw) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';

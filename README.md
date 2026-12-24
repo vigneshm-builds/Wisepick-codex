@@ -7,7 +7,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 <p>
 <img src="docs/today.png" width="32%" alt="The Today tab: how your model picks are going, your limits, and the chats that used the most">
 <img src="docs/explore.png" width="32%" alt="The Explore tab: short cards that explain Codex">
-<img src="docs/skills.png" width="32%" alt="The Skills tab: 50 skills sorted by goal">
+<img src="docs/skills.png" width="32%" alt="The Skills tab: 64 skills sorted by goal">
 </p>
 
 ## What it does
@@ -20,12 +20,13 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
 
 **It makes the work better**
-- **Offers a skill when one fits.** 50 reviewed skills, such as Taste for page design or HyperFrames for video. It always asks you first.
+- **Offers a skill when one fits.** 64 reviewed skills, such as Taste for page design or HyperFrames for video. It always asks you first. If you already have the skill, it tells you when to try it and how to start it, at most once a day for each skill.
+- **Answers "what skills do I need?"** Ask that in any project, and Codex picks at most three from the reviewed list and says why.
 - **Gives Codex six good habits.** Plan first, small changes, tests, save points, no passwords in code, and proof before it says done. A project's own `AGENTS.md` wins.
 - **Tells Codex what your project already has.** The first message of a chat brings a short list of the functions in your project, so Codex uses them again instead of writing new ones. It costs about 400 tokens.
 
 **It teaches you**
-- **32 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
+- **33 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it always warns you.
 
 Every part has its own switch in the panel, under Settings.
@@ -76,7 +77,38 @@ Files that look like passwords or keys (`.env`, `auth.json`, `*.pem` and similar
 
 Each skill has at least 10,000 stars on GitHub or comes from the maker of the tool. Each is fixed to one reviewed version, and every file is checked against its fingerprint before it is saved. Ten need extra programs, and say so first.
 
+### Building something real: Matt Pocock's steps
+
+Matt Pocock's skills take you from an idea to finished code. In the panel: **Skills > Matt Pocock's way, step by step**. To start one, type `$` in the message box and pick its name.
+
+| Step | Skill | What happens |
+|---|---|---|
+| 1, once per project | `$setup-matt-pocock-skills` | Codex asks where to keep your tickets. Pick local files if you do not use GitHub Issues |
+| 2 | `$grill-with-docs` | Codex asks about every gap in your idea and writes down what you decide |
+| 3 | `$to-spec` | Your talk becomes one clear page |
+| 4 | `$to-tickets` | The page becomes small tickets, in order |
+| 5, a new chat each time | `$implement` | Codex builds one ticket, tests it, reviews it and commits it |
+
+Stay in one chat for steps 2 to 4, then start a new chat for each ticket. Small chats cost less. For a small change, skip all of this and just ask. Not sure where you are? Use `$ask-matt`.
+
 Reviewed does not mean risk-free. A skill gives Codex instructions, so look at its page if you are unsure. The skills belong to their makers: see [CREDITS.md](CREDITS.md).
+
+## Does it save anything? What we measured
+
+Three small practice jobs on 24 December 2026, in real Codex, at list prices. Every run gave a correct result. Only 1 to 4 runs each, so read them as a rough guide.
+
+| Job | Astra, High | Sol, High | Sol with Astra's help |
+|---|---|---|---|
+| Change a heading and keep the tests passing | $0.22 | $0.07 | not used |
+| Find the cause of an outage in a 440 KB log | $0.22 | $0.07 | not used |
+| Fix a bug where two people buy the last ticket | $0.39 | $0.10 to $0.15 | $0.44 to $0.52 |
+
+- **Picking Sol saves the most**, about 70% on these jobs. That is what WisePick teaches, and what its pause is for.
+- **If you already start on Sol, WisePick saves nothing on small jobs.** Each first message costs well under a cent extra for the check.
+- **Bringing in Astra costs more, not less.** It is there for quality on hard jobs. On this hard job Sol did not need it. To keep Sol on its own, turn off **Switch the model for me** in Settings.
+- **Old, big chats are the other big saving.** One real chat of 195,000 tokens would have cost about $1.56 just to open again on Astra. WisePick stopped it first.
+
+To check your own use: the Today tab shows today's tokens for each model and your most costly chats.
 
 ## What it cannot do
 

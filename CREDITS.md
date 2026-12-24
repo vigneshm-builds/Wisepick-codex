@@ -13,6 +13,25 @@ Star counts are from December 2026. Each link opens the exact version that was r
 | [Split a big job into small steps](https://github.com/addyosmani/agent-skills/tree/702dac3bb2282d8c88c003acb15070e21331cd08/skills/planning-and-task-breakdown) | Addy Osmani (MIT licence, 126k stars on GitHub) |
 | [Try an idea with a quick prototype](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/prototype) | Matt Pocock (MIT licence, 356k stars on GitHub) |
 
+## Matt Pocock's way, step by step
+
+| Skill | Made by |
+|---|---|
+| [Step 1: Get your project ready](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/setup-matt-pocock-skills) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Step 2: Talk your idea through](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/grill-with-docs) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Step 3: Write it down as a spec](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/to-spec) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Step 4: Split it into small tickets](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/to-tickets) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Step 5: Build one ticket](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/implement) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Not sure which step? Ask](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/ask-matt) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Build all the tickets with helpers](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/implement-spec) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Plan something really big](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/wayfinder) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Sort bug reports and wishes](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/triage) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Read the official docs first](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/research) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Write a clear pull request](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/pr) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Learn from a finished chat](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/engineering/retro) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Ask someone else the right questions](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/productivity/to-questionnaire) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+| [Explain that again, simply](https://github.com/mattpocock/skills/tree/9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280/skills/productivity/wait-what) | Matt Pocock (MIT licence, 356k stars on GitHub) |
+
 ## Build
 
 | Skill | Made by |

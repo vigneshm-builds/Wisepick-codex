@@ -229,7 +229,7 @@ function explore(d){for(const x of d.coach.done)marks.add(x);const q=$('exq').va
   count()}
 $('exq').oninput=()=>{if(data){explore(data);size()}};
 let busy='';
-const GOALS={plan:['Plan','Decide what to build before you build it'],build:['Build','Apps, games, databases and payments'],design:['Design','Make pages look good and feel right'],debug:['Debug and test','Find what is broken and prove it is fixed'],secure:['Review and secure','Catch mistakes and close security holes'],ship:['Save and publish','Git, README files and going online'],video:['Video','Make videos from code'],write:['Research and write','Reports, slides, diagrams and fresh opinions'],learn:['Learn and extras','Study a topic, find more skills, shorter answers']};
+const GOALS={plan:['Plan','Decide what to build before you build it'],matt:['Matt Pocock\'s way, step by step','From an idea to finished code in a real project'],build:['Build','Apps, games, databases and payments'],design:['Design','Make pages look good and feel right'],debug:['Debug and test','Find what is broken and prove it is fixed'],secure:['Review and secure','Catch mistakes and close security holes'],ship:['Save and publish','Git, README files and going online'],video:['Video','Make videos from code'],write:['Research and write','Reports, slides, diagrams and fresh opinions'],learn:['Learn and extras','Study a topic, find more skills, shorter answers']};
 const opened=new Set(),info=new Set();let mine=false;
 function skill(s){const r=el('div','sk'),yours=s.state==='yours',on=s.state==='ours';r.append(el('h3','',s.title),el('p','dim',s.what));
   if(yours)r.append(el('span','act have','You have it'));
@@ -254,7 +254,7 @@ $('skq').oninput=()=>{if(data){skills(data);size()}};$('skmine').onclick=()=>{mi
 async function set(k,on){last='';try{draw(await call('wisepick_settings',{[k]:on}))}catch{draw(data)}}
 quiz();
 $('full').onclick=async()=>{try{const r=await rpc('ui/request-display-mode',{mode:'fullscreen'});host({displayMode:r.mode})}catch{}};
-(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.2.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
+(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.3.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
   const tick=()=>load().catch(()=>{if(!data)$('head').textContent='Could not load the data'});
   setTimeout(tick,inApp?600:0);setInterval(()=>{if(!document.hidden)tick()},4000)})();
 </script>

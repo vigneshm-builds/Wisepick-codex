@@ -214,8 +214,61 @@ const tests = {
     const was = process.env.PATH; process.env.PATH = ''; const h = sk.hint(sk.find(id)); process.env.PATH = was; assert.ok(h.includes(process.execPath)); assert.equal(sk.hint(sk.find('teach')), '');
     assert.equal(sk.forNeed('ui').id, id); if (sk.where('teach') === null) assert.match(k.teach({ work: 'basic', steps: 'many', effort: 'low', need: 'learn', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'y', prompt: 'p' }).context, /with id "teach"/); if (sk.where(id) === null) assert.match(k.teach({ work: 'normal', steps: 'many', effort: 'medium', need: 'ui', why: '' }, { model: 'gpt-6.2-sol', first: true, ctx: 0, chat: 'z', prompt: 'p' }).context, /offer_skill once with id "design-taste-frontend"/);
   },
-  async 'skill list: 50 complete entries, one automatic pick per job, and every job Luna can name has one'() {
-    const sk = await import('../plugins/wisepick/server/skills.mjs'), all = sk.catalog(); assert.equal(all.length, 50); assert.equal(new Set(all.map(s => s.id)).size, 50);
+  async 'effort: known on the first message, so advice appears in both directions and once per chat'() {
+    const turn = (n, model, effort) => { const f = newChat(n, 'Codex Desktop'); fs.appendFileSync(f, JSON.stringify({ timestamp: new Date().toISOString(), type: 'turn_context', payload: { model, effort } }) + '\n'); return f; };
+    const say = async (n, effort, work, want, prompt) => (await h.onPrompt({ session_id: n, transcript_path: turn(n + '.jsonl', 'gpt-6.2-sol', effort), model: 'gpt-6.2-sol', prompt }, { ask: async () => ({ text: JSON.stringify({ work, steps: 'one', size: 'small', effort: want, need: 'none', why: 'x' }) }) }))?.systemMessage || '';
+    assert.match(await say('eff1', 'high', 'basic', 'low', 'Change the title on the home page to My study timer'), /Light effort is enough here, and yours is High/);
+    assert.doesNotMatch(await say('eff2', 'medium', 'basic', 'low', 'Change the title on the start page to My study timer'), /effort is enough/);
+    assert.equal(m2.chatState(turn('eff3.jsonl', 'gpt-6.2-sol', 'low')).effort, 'low'); assert.equal(m2.chatState(turn('eff4.jsonl', 'gpt-6.2-sol', 'low')).ctx, 0);
+    assert.equal(m2.chatState(newChat('eff5.jsonl', 'Codex Desktop')), null);
+  },
+  async 'a big chat pauses when its model is changed, as Codex really records it: the new model is already written down'() {
+    const at = Date.now(), turn = model => JSON.stringify({ timestamp: new Date(at).toISOString(), type: 'turn_context', payload: { model, effort: 'high' } }) + '\n';
+    const f = chat('switch.jsonl', { ctx: 200_000, at, model: 'gpt-6.2-sol' }), g = chat('same.jsonl', { ctx: 200_000, at, model: 'gpt-6.3-astra' }); fs.appendFileSync(f, turn('gpt-6.3-astra')); fs.appendFileSync(g, turn('gpt-6.3-astra'));
+    assert.match(h.shouldStop(m2.chatState(f), 'gpt-6.3-astra', at + 1000)?.switched + '', /true/); assert.equal(h.shouldStop(m2.chatState(g), 'gpt-6.3-astra', at + 1000), null);
+  },
+  async 'later messages: clear signs of hard work are seen for free, and ordinary ones are left alone'() {
+    for (const p of ['It still happens: orders sometimes get charged twice when many people pay at once', 'Now design how the payments and refunds should be stored so that no money is ever lost', 'The tests fail randomly on the build server but always pass on my computer', 'Move the whole app from one database to another without losing any user data', 'two users can book the same seat at the same time', 'the login bug came back even after your last fix']) assert.equal(h.quick(p).hard, true, p);
+    for (const p of ['Now make the button blue and move it to the right side of the header', 'add a payments page with a card form', 'show two charts at the same time', 'it still says the old title', 'store the theme choice in local storage', 'design a nicer refunds page', 'add a button that saves the data', 'pick a random color for each card', 'move the button without changing its size', 'send the email again after I press save']) assert.equal(h.quick(p).hard, false, p);
+  },
+  async 'a hard job on Sol is a right start when WisePick brings in Astra itself'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'), j = { work: 'hard', steps: 'many', need: null, why: 'x', effort: 'high' };
+    const r = k.teach(j, { model: 'gpt-6.2-sol', effort: 'medium', sw: { to: 'Astra', effort: 'High', part: true }, first: true, ctx: 0, chat: 'solhard', prompt: 'x' });
+    assert.match(r.lines.join(' '), /Astra at High effort does the thinking/); assert.doesNotMatch(r.lines.join(' '), /For a new chat like this/); assert.equal(k.coach().picks.at(-1).v, 'right');
+    k.teach(j, { model: 'gpt-6.2-sol', effort: 'medium', first: true, ctx: 0, chat: 'solhard2', prompt: 'x' }); assert.equal(k.coach().picks.at(-1).v, 'under');
+  },
+  async 'suggestions: a clear sign points to one skill, on any message, and ordinary messages stay quiet'() {
+    const { scene } = await import('../plugins/wisepick/server/scenes.mjs');
+    for (const [p, id] of [['write the tests first and then build the login check', 'tdd'], ['review my changes before I commit', 'code-review'], ['turn this plan into a spec', 'to-spec'], ['split this into small tickets', 'to-tickets'], ['break this feature down into tasks', 'to-tickets'], ['build the next ticket', 'implement'], ['go through my open github issues and sort them', 'triage'], ['this code is so messy, every change breaks something', 'improve-codebase-architecture'], ['I will continue this tomorrow in a new chat', 'handoff'], ['what went wrong in this session and what can we learn', 'retro'], ['write the pull request description', 'pr'], ['I need to ask my teacher some questions about this project', 'to-questionnaire'], ["i don't understand what you just said", 'wait-what'], ['read the official docs of stripe and note how refunds work', 'research'], ['this project is too big for one chat', 'wayfinder'], ['not sure if this idea will work, try a quick prototype', 'prototype'], ['the bug is back again after two fixes', 'diagnosing-bugs'], ['which of the matt pocock skills should i use here', 'ask-matt']]) assert.equal(scene(p), id, p);
+    for (const p of ['run the tests', 'fix the review page', 'add a ticket price field', 'the spec file is missing', 'open the issue page', 'make a list of tasks page', 'add a feedback form with questions', 'show the docs link in the footer', 'rename the handoff folder', 'write a test for the total', 'Now make the button blue', 'make a pull to refresh button', "the user doesn't understand this error text, make it clearer", 'x '.repeat(400) + 'split this into tickets']) assert.equal(scene(p), null, p);
+    for (const p of ['build the next ticket', 'split this into small tickets']) assert.ok(sk0.find(scene(p)), p);
+  },
+  async 'suggestions: an installed skill is named with how to start it, a missing one is offered, once a day'() {
+    const put = id => { const d = path.join(process.env.CODEX_HOME, 'skills', id); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'SKILL.md'), 'x'); return () => fs.rmSync(d, { recursive: true }); };
+    const at = Date.now(), f = chat('scene.jsonl', { ctx: 30_000, at, model: 'gpt-6.2-sol' }), say = (id, prompt, now = at + 1000, cwd) => h.onPrompt({ session_id: id, transcript_path: f, model: 'gpt-6.2-sol', prompt, cwd }, { ask: async () => { throw new Error('Luna must not be asked'); }, now });
+    if (sk0.where('to-tickets') === null) { const r = await say('sc1', 'split this into tickets'); assert.match(r.hookSpecificOutput.additionalContext, /offer_skill once with id "to-tickets"/); assert.equal((await say('sc1', 'split this into tickets'))?.hookSpecificOutput, undefined); }
+    const undo = put('triage'), repo = path.join(T, 'scene-repo'); fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+    try {
+      const m = (await say('sc2', 'sort my open issues please', at + 1000, repo)).systemMessage; assert.match(m, /Try the skill "[^"]+" here: type \$ in the message box and pick triage/); assert.match(m, /setup-matt-pocock-skills/);
+      assert.equal(await say('sc3', 'sort my open issues please', at + 2000, repo), null); // once a day
+      fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true }); fs.writeFileSync(path.join(repo, 'docs', 'agents', 'issue-tracker.md'), 'x');
+      assert.doesNotMatch((await say('sc4', 'sort my open issues please', at + 25 * 3_600_000, repo)).systemMessage, /setup-matt-pocock-skills/);
+      assert.equal(await say('sc5', '$triage sort my open issues', at + 60 * 3_600_000, repo), null); // already using it
+    } finally { undo(); }
+  },
+  async 'asking which skills fit: Codex gets the reviewed list, and nothing is installed by itself'() {
+    const at = Date.now(), f = chat('advice.jsonl', { ctx: 30_000, at, model: 'gpt-6.2-sol' }), say = prompt => h.onPrompt({ session_id: 'adv', transcript_path: f, model: 'gpt-6.2-sol', prompt }, { now: at + 1000 });
+    for (const p of ['what skills we might need for this ', 'which skill should I use here?', 'suggest some skills for this project']) { const x = (await say(p)).hookSpecificOutput.additionalContext; assert.match(x, /at most three/); assert.match(x, /to-tickets/); assert.match(x, /offer_skill/); assert.ok(x.length < 9000, String(x.length)); }
+    for (const p of ['what skills should I put in my resume', 'add a skills section to the page', 'which skills do employers want for this job']) assert.equal((await say(p))?.hookSpecificOutput, undefined, p);
+  },
+  async 'Matt Pocock: his skills share one version, and what a skill calls comes along'() {
+    const J = JSON.parse(fs.readFileSync(path.join(SERVER, 'skills.json'), 'utf8')), his = [...J.skills, ...J.parts].filter(s => s.repo === 'mattpocock/skills'), ids = new Set(his.map(s => s.id));
+    assert.equal(new Set(his.map(s => s.commit)).size, 1); assert.equal(J.skills.filter(s => s.goal === 'matt').length, 14);
+    for (const [id, needs] of Object.entries({ 'grill-with-docs': ['grilling', 'domain-modeling'], implement: ['tdd', 'codebase-design', 'code-review', 'setup-matt-pocock-skills'], 'implement-spec': ['tdd', 'code-review', 'setup-matt-pocock-skills'], triage: ['grilling', 'domain-modeling', 'setup-matt-pocock-skills'], wayfinder: ['research', 'prototype', 'grilling', 'domain-modeling'], retro: ['writing-for-agents'], 'to-spec': ['setup-matt-pocock-skills'], 'to-tickets': ['setup-matt-pocock-skills'] })) for (const n of needs) { assert.ok(ids.has(n), n); assert.ok(J.skills.find(s => s.id === id).with.includes(n), `${id} needs ${n}`); }
+    if (sk0.where('grill-with-docs') === null && sk0.where('grilling') === null) { await sk0.install('grill-with-docs'); const has = id => fs.existsSync(path.join(process.env.CODEX_HOME, 'skills', id, 'SKILL.md')); assert.ok(has('grill-with-docs') && has('grilling') && has('domain-modeling')); sk0.remove('grill-with-docs'); sk0.remove('grilling'); assert.equal(has('domain-modeling'), false); }
+  },
+  async 'skill list: 64 complete entries, one automatic pick per job, and every job Luna can name has one'() {
+    const sk = await import('../plugins/wisepick/server/skills.mjs'), all = sk.catalog(); assert.equal(all.length, 64); assert.equal(new Set(all.map(s => s.id)).size, 64);
     for (const s of all) { for (const k of ['title', 'what', 'when', 'by', 'goal']) assert.ok(s[k], `${s.id} has no ${k}`); assert.ok(s.files > 0); assert.match(s.link, /^https:\/\/github\.com\/.+[0-9a-f]{40}|\/v\d/); }
     const src = fs.readFileSync(path.join(SERVER, 'prompt-hook.mjs'), 'utf8'), needs = JSON.parse(src.match(/const NEEDS = (\[.*?\]);/)[1].replaceAll("'", '"')); for (const n of needs) assert.ok(sk.forNeed(n), n); assert.equal(all.filter(s => s.auto).length, needs.length);
     assert.match(sk.setup(sk.find('hyperframes')), /FFmpeg.*never ask for one in this chat/); assert.equal(sk.setup(sk.find('grilling')), '');

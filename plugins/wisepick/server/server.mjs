@@ -10,7 +10,7 @@ import { EXPLORE } from './tips.mjs';
 import { compactState, setCompact } from './config.mjs';
 import { rulesState, setRules } from './rules.mjs';
 import { check, help, update } from './update.mjs';
-import { catalog, count, find, hint, install, remove, setup, where } from './skills.mjs';
+import { brings, catalog, count, find, hint, install, remove, setup, where } from './skills.mjs';
 import { starter, writeHandoff } from './chat.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -86,7 +86,7 @@ async function call(name, args, signal) {
     const s = find(args.id); if (!s) throw new Error('That skill is not on the checked list. Carry on without it.');
     if (where(s.id)) return text(`The ${s.id} skill is already installed. Use it.`);
     if (!canAsk) return text(`This app cannot ask from here. Tell the person in one line that the "${s.title}" skill could help and can be added in the WisePick panel, under Skills. Then carry on without it.`);
-    const said = await ask(`Add the skill "${s.title}"? ${s.what} It comes from ${s.by}: ${count(s)} file${count(s) === 1 ? '' : 's'}, downloaded from GitHub and checked.${s.setup ? ` It needs setup: ${s.setup} Codex will help you.` : ''} You can remove it in the WisePick panel.`, signal);
+    const said = await ask(`Add the skill "${s.title}"? ${s.what} It comes from ${s.by}: ${count(s)} file${count(s) === 1 ? '' : 's'}, downloaded from GitHub and checked.${brings(s) ? ` It uses these skills, so they come along: ${brings(s)}.` : ''}${s.setup ? ` It needs setup: ${s.setup} Codex will help you.` : ''} You can remove it in the WisePick panel.`, signal);
     if (said !== 'accept') { if (said === 'decline') declined(s.id); return text('The person did not add it. Carry on without it and do not ask again.'); }
     return text(`Installed. Read ${path.join(await install(s.id), 'SKILL.md')} now and follow it for this request. ${[setup(s), hint(s), s.note].filter(Boolean).join(' ')} In your reply, say in one line what the skill changed about how you worked.`);
   }

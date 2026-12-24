@@ -1,8 +1,8 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "news": [
-    "An easy task on Astra now pauses once before it costs anything, so you can pick Sol.",
-    "Only messages you type are checked. Other programs that use Codex are left alone.",
-    "Removing WisePick and installing it again from the link works."
+    "Matt Pocock's steps for real projects: 14 more skills, from talking an idea through to building it ticket by ticket.",
+    "WisePick now tells you when your effort is higher than the job needs, from the first message.",
+    "Ask \"what skills do I need?\" in any project, and get at most three that fit."
   ]
 }

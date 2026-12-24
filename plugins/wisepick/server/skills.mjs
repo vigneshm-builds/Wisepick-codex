@@ -49,7 +49,11 @@ export function setup(s) { // what Codex must do after adding a skill that needs
   const missing = (s.tools || []).map(lacks).filter(Boolean), node = (s.tools || []).some(t => t.startsWith('node'));
   return `This skill needs setup: ${s.setup} ${missing.length ? `Missing on this computer: ${missing.join(', ')}.` : s.tools ? 'The programs it needs were found.' : ''} Tell the person in plain words what is missing, help them one step at a time, and ask before you install each program. They sign in and type passwords or keys themselves: never ask for one in this chat.${node ? ' If PowerShell says that running scripts is disabled, use npx.cmd and npm.cmd instead of npx and npm; do not change the Windows setting.' : ''} If they would rather not set it up, carry on without the skill.`;
 }
-export const count = s => (s.count || s.files.length) + (s.with || []).filter(id => !find(id)).reduce((n, id) => n + entry(id).files.length, 0);
+const extra = s => (s.with || []).filter(id => !where(id)); // skills it calls that are not here yet
+export const count = s => (s.count || s.files.length) + extra(s).reduce((n, id) => n + entry(id).files.length, 0);
+export const brings = s => extra(s).filter(find).map(id => `"${find(id).title}"`).join(', ');
+// For "what skills do I need?": the reviewed list, short enough to send once.
+export const advice = () => `WisePick: the person asks which skills would help. These are the skills WisePick has reviewed (* = already installed):\n${LIST.skills.map(s => `${s.id}${where(s.id) ? '*' : ''}: ${s.when}`).join('\n')}\nLook at what this project is and what the person is doing, then name at most three that fit, each with one plain sentence on why. To start an installed one, they type $ in the message box and pick its name. For one that is not installed, ask which they want, then call the wisepick tool offer_skill with its id. If none fits, say so. Install nothing by yourself.`;
 export const link = s => s.page || `https://github.com/${from(s).repo}/tree/${from(s).commit}/${s.base}`;
 export const catalog = () => LIST.skills.map(s => ({ id: s.id, title: s.title, what: s.what, when: s.when, by: s.by, goal: s.goal, setup: s.setup || '', auto: !!s.need, link: link(s), files: count(s), state: where(s.id), start: s.start || '', command: `$skill-installer install ${link(s)}` }));
 

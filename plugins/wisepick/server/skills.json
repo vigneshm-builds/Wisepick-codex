@@ -1282,6 +1282,225 @@
    "tools": [
     "node 22.23.4 24.22.1 26.12.1"
    ]
+  },
+  {
+   "id": "setup-matt-pocock-skills",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/setup-matt-pocock-skills",
+   "goal": "matt",
+   "title": "Step 1: Get your project ready",
+   "what": "Codex asks where your tickets should live (GitHub or plain files) and writes that down for the other steps.",
+   "when": "You want to use the steps below in a project for the first time.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$setup-matt-pocock-skills"
+  },
+  {
+   "id": "grill-with-docs",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/grill-with-docs",
+   "goal": "matt",
+   "title": "Step 2: Talk your idea through",
+   "what": "Codex asks about every gap in your idea, and writes the decisions and the words you use into your project.",
+   "when": "You have an idea for a feature in a project you already have.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$grill-with-docs",
+   "with": [
+    "grilling",
+    "domain-modeling"
+   ]
+  },
+  {
+   "id": "to-spec",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/to-spec",
+   "goal": "matt",
+   "title": "Step 3: Write it down as a spec",
+   "what": "Codex turns what you just talked about into one clear page: the problem, the solution and what is left out.",
+   "when": "You and Codex have agreed on what to build, and it is more than one sitting.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$to-spec",
+   "eachRepo": true,
+   "with": [
+    "setup-matt-pocock-skills"
+   ],
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues."
+  },
+  {
+   "id": "to-tickets",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/to-tickets",
+   "goal": "matt",
+   "title": "Step 4: Split it into small tickets",
+   "what": "Codex cuts the plan into small pieces that each work on their own, and says which must come first.",
+   "when": "The plan is too big to build in one go.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$to-tickets",
+   "eachRepo": true,
+   "with": [
+    "setup-matt-pocock-skills"
+   ],
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues."
+  },
+  {
+   "id": "implement",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/implement",
+   "goal": "matt",
+   "title": "Step 5: Build one ticket",
+   "what": "Codex builds one ticket with tests, reviews its own work and commits it. Start a new chat for each ticket: small chats cost less.",
+   "when": "You have a spec or tickets and want to build the next piece.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$implement",
+   "eachRepo": true,
+   "with": [
+    "setup-matt-pocock-skills",
+    "tdd",
+    "codebase-design",
+    "code-review"
+   ],
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. It commits to the current branch, so say which branch that is before you start."
+  },
+  {
+   "id": "ask-matt",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/ask-matt",
+   "goal": "matt",
+   "title": "Not sure which step? Ask",
+   "what": "Describe where you are, and Codex tells you which of Matt's skills fits and what comes after it.",
+   "when": "You want to use Matt Pocock's skills but do not know where to start.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$ask-matt",
+   "note": "If it names a skill that is not installed, call the wisepick tool offer_skill with that id."
+  },
+  {
+   "id": "implement-spec",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/implement-spec",
+   "goal": "matt",
+   "title": "Build all the tickets with helpers",
+   "what": "Codex gives each ticket to a helper and joins the results. This uses much more of your limit than one ticket at a time.",
+   "when": "Your tickets are ready and you want them all built without watching.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$implement-spec",
+   "eachRepo": true,
+   "with": [
+    "setup-matt-pocock-skills",
+    "tdd",
+    "codebase-design",
+    "code-review"
+   ],
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. Before you start, tell the person how many helpers it plans and that this can use a large part of their limit, and wait for a yes."
+  },
+  {
+   "id": "wayfinder",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/wayfinder",
+   "goal": "matt",
+   "title": "Plan something really big",
+   "what": "Codex makes a map of the open questions and settles them with you one at a time, over several chats.",
+   "when": "An idea is too big or too unclear for one chat.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$wayfinder",
+   "eachRepo": true,
+   "with": [
+    "setup-matt-pocock-skills",
+    "research",
+    "prototype",
+    "grilling",
+    "domain-modeling"
+   ],
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues."
+  },
+  {
+   "id": "triage",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/triage",
+   "goal": "matt",
+   "title": "Sort bug reports and wishes",
+   "what": "Codex goes through new issues, checks which are real, and writes clear notes for the ones worth doing.",
+   "when": "People send you bug reports or ideas and they pile up.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$triage",
+   "eachRepo": true,
+   "with": [
+    "setup-matt-pocock-skills",
+    "grilling",
+    "domain-modeling"
+   ],
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. It can post comments and labels on GitHub that other people see, so show each one and wait for a yes before posting."
+  },
+  {
+   "id": "research",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/research",
+   "goal": "matt",
+   "title": "Read the official docs first",
+   "what": "A helper reads the official pages and saves what it found, with links, as a file in your project.",
+   "when": "You need facts about a tool or service before you build with it.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$research"
+  },
+  {
+   "id": "pr",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/pr",
+   "goal": "matt",
+   "title": "Write a clear pull request",
+   "what": "Codex explains your change so that someone else can review it quickly, with proof that it works.",
+   "when": "You are about to open a pull request on GitHub.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$pr",
+   "note": "Show the text to the person before you post it."
+  },
+  {
+   "id": "retro",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/engineering/retro",
+   "goal": "matt",
+   "title": "Learn from a finished chat",
+   "what": "Codex looks back at the chat and suggests what to change so that the next one goes better.",
+   "when": "A task took longer than it should have.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$retro",
+   "with": [
+    "writing-for-agents"
+   ]
+  },
+  {
+   "id": "to-questionnaire",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/productivity/to-questionnaire",
+   "goal": "matt",
+   "title": "Ask someone else the right questions",
+   "what": "Codex turns a decision you cannot make alone into a short list of questions you can send.",
+   "when": "Your teacher, client or teammate knows the answer, not you.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$to-questionnaire"
+  },
+  {
+   "id": "wait-what",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/productivity/wait-what",
+   "goal": "matt",
+   "title": "Explain that again, simply",
+   "what": "Codex says its last message again in simple words, with the background you were missing.",
+   "when": "You did not understand what Codex just said.",
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "start": "$wait-what"
   }
  ],
  "parts": [
@@ -1314,6 +1533,12 @@
    "repo": "heygen-com/hyperframes",
    "commit": "3d1ae5b11451c209e8911d5693a745a4f71a93e0",
    "base": "skills/media-use"
+  },
+  {
+   "id": "writing-for-agents",
+   "repo": "mattpocock/skills",
+   "commit": "9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280",
+   "base": "skills/productivity/writing-for-agents"
   }
  ]
 }

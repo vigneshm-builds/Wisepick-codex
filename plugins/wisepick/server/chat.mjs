@@ -22,17 +22,18 @@ const parse = l => { try { return JSON.parse(l); } catch { return null; } };
 export function chatState(file) {
   for (const bytes of [2e6, 16e6, 64e6]) {
     const lines = tailLines(file, bytes);
-    let ctx = null, model = null, effort = null, at = 0, compacted = false;
-    for (let i = lines.length - 1; i >= 0 && (ctx === null || !model); i--) {
+    let ctx = null, model = null, was = null, effort = null, at = 0, compacted = false; // model: the one about to answer. was: the one that gave the last answer
+    for (let i = lines.length - 1; i >= 0 && (ctx === null || !model || !was); i--) {
       const head = lines[i].slice(0, 400);
       if (ctx === null && head.includes('"compacted"')) compacted = true;
       if (!/"token_count"|"turn_context"/.test(head)) continue;
       const r = parse(lines[i]), p = r?.payload; if (!p) continue;
       if (p.type === 'token_count' && ctx === null && p.info?.last_token_usage) { ctx = p.info.last_token_usage.input_tokens + (p.info.last_token_usage.output_tokens || 0); at = Date.parse(r.timestamp); }
+      if (r.type === 'turn_context' && ctx !== null && !was) was = p.model;
       if (r.type === 'turn_context' && !model) { model = p.model; effort = p.effort || null; }
     }
-    if (ctx !== null && model) return { ctx: compacted ? Math.min(ctx, 25_000) : ctx, model, effort, at, compacted };
-    if (fs.statSync(file).size <= bytes) break;
+    if (ctx !== null && model) return { ctx: compacted ? Math.min(ctx, 25_000) : ctx, model, was, effort, at, compacted };
+    if (fs.statSync(file).size <= bytes) { if (model) return { ctx: 0, model, effort, at: 0, compacted: false }; break; } // the first message: nothing answered yet, but the model and effort are known
   }
   return null; // a new chat, or a format this version does not know
 }

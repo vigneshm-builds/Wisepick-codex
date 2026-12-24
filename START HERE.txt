@@ -24,6 +24,7 @@ and send a big ordinary job, Sol does it. A line starting with "Switching" tells
 name under the message box does not move, because WisePick cannot change it.
 If a new chat starts on Astra with an easy task, WisePick pauses it once. Pick Sol under the
 message box and send it again. To stay on Astra, just send it again.
+Very short messages (under 40 characters) are not checked, so they are not paused.
 To decide yourself, write "use Astra" or "do it yourself", or switch it off in Settings.
 
 

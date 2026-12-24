@@ -14,7 +14,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 
 **It saves your limit**
 - **Switches the model for you.** On Sol, a hard job gets Astra for the thinking. On Astra, a big ordinary job goes to Sol. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol. After a few right picks of your own it goes quiet.
-- **Pauses easy tasks on Astra.** When a new chat starts on Astra with an easy task, it stops once before Astra starts and tells you to pick Sol, which costs about a quarter. Send it again to stay on Astra. It never pauses hard work, or a message that says "use Astra".
+- **Pauses easy tasks on Astra.** When a new chat starts on Astra with an easy task, it stops once before Astra starts and tells you to pick Sol, which costs about a quarter. Send it again to stay on Astra. It never pauses hard work, a message that says "use Astra", or a very short one (under 40 characters), because those are not checked.
 - **Stops costly old chats.** Before a big chat that has gone cold is re-read at full price, it pauses once, shows the cost, and gives you a summary to go on with in a new chat.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.

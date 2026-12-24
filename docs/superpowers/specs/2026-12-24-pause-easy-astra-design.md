@@ -11,11 +11,11 @@ Status: approved 2026-12-24.
 
 ## How a typed message is recognised
 
-Measured with a throwaway Codex folder. The hook gets `transcript_path`. It is `null` when a program asked Codex not to save the chat. Otherwise the first line of that file names the program (`originator`): the desktop app says "Codex Desktop". A name without "codex" or "chatgpt" is another program. No name at all (older Codex) still counts as a person.
+Measured with a throwaway Codex folder. The hook gets `transcript_path`. It is `null` when the chat is not saved, which is what such programs ask for; unsaved chats are skipped. Otherwise the first line of that file names the program (`originator`): the desktop app says "Codex Desktop". A name without "codex" or "chatgpt" is another program. No name at all (older Codex) still counts as a person.
 
 ## When it pauses
 
-All of these: first message of the chat, model is Astra, Luna judged it and it is not hard, no big job that WisePick already moves to Sol by itself, no wish such as "use Astra", the switch "Pause easy tasks on Astra" is on.
+All of these: first message of the chat, 40 characters or longer (shorter ones are not sent to Luna, to avoid the wait), model is Astra, Luna judged it and it is not hard, no big job that WisePick already moves to Sol by itself, no wish such as "use Astra", the switch "Pause easy tasks on Astra" is on.
 Sending again within 30 minutes goes through, in the same chat (also when edited) or in a new one with the same text. That message is not judged again.
 
 ## Approaches

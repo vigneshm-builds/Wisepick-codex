@@ -123,7 +123,7 @@ export async function onPrompt(e, opts = {}) {
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const set = settings(), prompt = String(e.prompt || ''), id = String(e.session_id || 'chat').replace(/[^\w-]/g, '').slice(0, 60);
-  if (e.transcript_path === null) return null; // a program asked Codex not to save this chat, so nobody typed it
+  if (e.transcript_path === null) return null; // a chat Codex does not save, as other programs ask for: left alone
   const file = e.transcript_path && fs.existsSync(e.transcript_path) ? e.transcript_path : null;
   if (file) { // helpers and scripts must never be stopped: nobody is there to answer
     const fd = fs.openSync(file, 'r'), b = Buffer.alloc(2500), n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);

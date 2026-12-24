@@ -157,6 +157,8 @@ const tests = {
     assert.equal(k.coach().picks.length, picks); // not a pick yet: the person has not chosen
     const again = [await go('q1', text), await go('q1', text + ' now'), await go('q2', text)]; for (const o of again) assert.notEqual(o?.decision, 'block');
     assert.equal(n, 1); assert.equal(k.coach().picks.length, picks); // their choice: no second check, no nagging, no score
+    const f = path.join(c.DATA, 'coach.json'), s = k.coach(); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); const other = 'Change the heading of the about page to Who we are';
+    assert.equal((await go('q5', other)).decision, 'block'); assert.match((await go('q5', other)).hookSpecificOutput.additionalContext, /open_wisepick once/); // a pause does not use up the welcome
     const sol = await go('q3', text, 'gpt-6.2-sol'); assert.notEqual(sol?.decision, 'block'); assert.equal(k.coach().picks.at(-1).v, 'right');
     assert.equal((await go('q4', text, 'gpt-6.3-astra', at + 1_900_000)).decision, 'block'); // a new day, a new chat: asks again
   },
@@ -169,6 +171,7 @@ const tests = {
     await free('Use Astra to change the heading of the contact page');
     await free('Rename the old brand to the new one in all of our pages', { size: 'big' });
     await free('Change the heading of the prices page to Our prices', {}, j({}), chat('later.jsonl', { ctx: 9000, at: Date.now() }));
+    await free('Fix the typo in the footer', {}, async () => { throw new Error('Luna must not be asked'); }); // under 40 characters: not checked, so no wait and no pause
     c.saveSettings({ pause: false }); await free('Change the heading of the help page to How can we help'); c.saveSettings({ pause: true });
     assert.equal(c.settings().pause, true);
     await assert.rejects(go('Change the heading of the team page to Our people', {}, async () => { throw new Error('offline'); })); // the program catches this and lets the message through

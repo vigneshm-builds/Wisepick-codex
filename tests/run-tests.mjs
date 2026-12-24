@@ -153,7 +153,7 @@ const tests = {
     const luna = async () => { n++; return { text: '{"work":"basic","steps":"many","size":"small","effort":"low","need":null,"why":"it is a small change"}' }; };
     const go = (id, prompt, model = 'gpt-6.3-astra', now = at) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), prompt, model }, { ask: luna, now });
     const text = 'Change the heading of the start page to Welcome back', picks = k.coach().picks.length, out = await go('q1', text);
-    assert.equal(out.decision, 'block'); assert.match(out.reason, /Sol can do this for about a quarter of the price\. It is a small change\./); assert.match(out.reason, /pick Sol, Medium effort, under the message box/); assert.match(out.reason, /TO STAY ON ASTRA: send it again/); assert.ok(out.reason.endsWith(text)); assert.equal(out.hookSpecificOutput, undefined);
+    assert.equal(out.decision, 'block'); assert.match(out.reason, /Sol can do this for about a quarter of the price\. It is a small change\./); assert.match(out.reason, /pick GPT-6\.2 Sol, Medium effort, under the message box/); assert.match(out.reason, /TO STAY ON ASTRA: send it again/); assert.ok(out.reason.endsWith(text)); assert.equal(out.hookSpecificOutput, undefined);
     assert.equal(k.coach().picks.length, picks); // not a pick yet: the person has not chosen
     const again = [await go('q1', text), await go('q1', text + ' now'), await go('q2', text)]; for (const o of again) assert.notEqual(o?.decision, 'block');
     assert.equal(n, 1); assert.equal(k.coach().picks.length, picks); // their choice: no second check, no nagging, no score

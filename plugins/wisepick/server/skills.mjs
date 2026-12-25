@@ -19,12 +19,14 @@ const entry = id => find(id) || LIST.parts.find(s => s.id === id); // parts are 
 export const forNeed = need => LIST.skills.find(s => s.need === need);
 const blob = b => crypto.createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex'); // how git names a file's content
 
+export function hasPlugin(name) { // a whole plugin that is installed and on
+  try { return new RegExp(`^\\[plugins\\."${name}@[^\\]]*\\]\\s*\\n\\s*enabled\\s*=\\s*true`, 'm').test(fs.readFileSync(path.join(CODEX_HOME, 'config.toml'), 'utf8')); } catch { return false; } // no config yet
+}
 export function where(id) { // 'ours' (added here), 'yours' (already on this computer) or null
   const s = entry(id); if (!s) return null;
   if ([OURS, OLD.skillMark].some(m => fs.existsSync(path.join(ROOT, id, m)))) return 'ours';
   for (const r of [ROOT, path.join(os.homedir(), '.agents', 'skills')]) if (fs.existsSync(path.join(r, id, 'SKILL.md'))) return 'yours';
-  try { if (new RegExp(`^\\[plugins\\."${s.plugin}@[^\\]]*\\]\\s*\\n\\s*enabled\\s*=\\s*true`, 'm').test(fs.readFileSync(path.join(CODEX_HOME, 'config.toml'), 'utf8'))) return 'yours'; } catch { /* no config yet */ }
-  return null;
+  return s.plugin && hasPlugin(s.plugin) ? 'yours' : null;
 }
 const from = s => ({ repo: s.repo || LIST.repo, commit: s.commit || LIST.commit });
 export function hint(s) { // what Codex must know to use the skill on this computer; Node may exist only inside the ChatGPT app

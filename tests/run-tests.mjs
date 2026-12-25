@@ -298,8 +298,8 @@ const tests = {
     for (const s of of('low')) assert.equal(s.uses, '', s.id);
     assert.match(sk0.advice(), /\nsecurity-audit\*?!: /); assert.doesNotMatch(sk0.advice(), /\ntdd\*?!: /);
     const spy = (await import('../plugins/wisepick/server/scenes.mjs')).wantsSuperpowers;
-    for (const t of ['install superpowers', 'Install the superpowers plugin for me', 'add superpowers', 'please add the superpowers plugin to codex', 'can you install https://github.com/obra/superpowers', 'enable Superpowers please', 'Fetch and set up superpowers from obra/superpowers', 'use superpowers']) assert.ok(spy(t), t);
-    for (const t of ['what is superpowers?', 'should I install superpowers?', 'uninstall superpowers', "don't install superpowers", 'add superpowers to my game hero', 'install the npm packages, then give the player superpowers', 'add a superpowers page to my comic site', 'Add the WisePick skill systematic-debugging', 'install https://github.com/obra/superpowers/tree/main/skills/brainstorming', 'use superpowers:brainstorming to plan this page']) assert.ok(!spy(t), t);
+    for (const t of ['install superpowers', 'Install the superpowers plugin for me', 'add superpowers', 'please add the superpowers plugin to codex', 'can you install https://github.com/obra/superpowers', 'enable Superpowers please', 'Fetch and set up superpowers from obra/superpowers', 'add https://github.com/obra/superpowers', 'add obra/superpowers to codex', 'npx skills add obra/superpowers', 'install the superpowers plugin for my game project', 'get me the superpowers skills']) assert.ok(spy(t), t);
+    for (const t of ['what is superpowers?', 'should I install superpowers?', 'uninstall superpowers', "don't install superpowers", 'add superpowers to my game hero', 'install the npm packages, then give the player superpowers', 'add a superpowers page to my comic site', 'Add the WisePick skill systematic-debugging', 'install https://github.com/obra/superpowers/tree/main/skills/brainstorming', 'use superpowers:brainstorming to plan this page', 'use superpowers', 'Set up the login page, use superpowers', 'add a login page and use the superpowers plugin for it']) assert.ok(!spy(t), t);
   },
   async 'superpowers: asking for it pauses once with the cost, then goes through; the switch turns it off'() {
     const at = Date.now(), go = (id, prompt, now = at) => h.onPrompt({ session_id: id, prompt, model: 'gpt-6.2-sol' }, { ask, now });
@@ -307,6 +307,9 @@ const tests = {
     assert.match(out.reason, /before anything was installed.*new helper for each task.*Add the WisePick skill systematic-debugging\n.*send your message again.*install superpowers$/s); assert.doesNotMatch(out.reason, /\u2014/);
     assert.notEqual((await go('sp1', 'yes, install superpowers', at + 5000))?.decision, 'block');
     assert.equal((await go('sp2', 'install superpowers')).decision, 'block'); // another chat: told again
+    const cf = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : null; // someone who has it is never stopped
+    fs.writeFileSync(cf, `${was || ''}\n[plugins."superpowers@openai-curated"]\nenabled = true\n`); assert.notEqual((await go('sp4', 'install superpowers'))?.decision, 'block');
+    was === null ? fs.rmSync(cf) : fs.writeFileSync(cf, was); assert.equal((await go('sp5', 'install superpowers')).decision, 'block');
     c.saveSettings({ pause: false }); assert.notEqual((await go('sp3', 'install superpowers'))?.decision, 'block'); c.saveSettings({ pause: true });
   },
   async 'explore: short cards with an example, every tip has a card, and only real cards are remembered'() {

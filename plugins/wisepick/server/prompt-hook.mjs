@@ -11,7 +11,7 @@ import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { hintOnly, sentence, switched, teach, welcome } from './coach.mjs';
 import { secret } from './tips.mjs';
 import { asksForSkills, scene, wantsSuperpowers } from './scenes.mjs';
-import { find, advice } from './skills.mjs';
+import { find, advice, hasPlugin } from './skills.mjs';
 import { codeMap } from './map.mjs';
 import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from './chat.mjs';
 
@@ -155,7 +155,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   if (set.map && !st?.ctx && prompt.trim()) extra.map = codeMap(e.cwd);
   const wants = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick skill \W?([a-z0-9-]+)/i.exec(prompt), asked = wants && find(wants[1].toLowerCase());
   if (asked) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns.` } };
-  if (set.pause && wantsSuperpowers(prompt) && !(now - state[`superpowers:${id}`] < AGAIN)) { // before the install, and once: a line would only show up after it
+  if (set.pause && wantsSuperpowers(prompt) && !hasPlugin('superpowers') && !(now - state[`superpowers:${id}`] < AGAIN)) { // before the install, and once: a line would only show up after it
     state[`superpowers:${id}`] = now; saveState(state, now); extra.map = '';
     return { decision: 'block', reason: `WisePick paused this before anything was installed.\n\nSuperpowers works carefully, but it uses much more of your limit than normal. It tells Codex to use its skills in every chat, even for small questions. For a bigger job it can start a new helper for each task, another to review each one, and up to five rounds of fixes.\n\nLIGHTER: add only the two small parts of it that WisePick has checked. Send one of these:\nAdd the WisePick skill systematic-debugging\nAdd the WisePick skill verification-before-completion\n\nTO INSTALL ALL OF IT ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
   }

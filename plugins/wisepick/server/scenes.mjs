@@ -37,6 +37,11 @@ export const asksForSkills = prompt => prompt.length <= 600 && ASKS.test(prompt)
 export const isSetUp = root => !root || fs.existsSync(path.join(root, 'docs', 'agents', 'issue-tracker.md'));
 
 // Superpowers is a careful but costly set of skills that WisePick does not hold. Codex can install it, so a clear request to do that pauses once with what it costs.
-const GET_IT = /\b(install|enable|download|set ?up|turn on|activate|clone)\b[^?!\n]{0,60}(\bsuperpowers\b|\bobra\/superpowers\b)|\b(add|get|use)\b( me)?( the| obra'?s?)?( full| whole)? superpowers( (plugins?|skills?|pack))?( (to|for|in|on|from) (codex|chatgpt|here|this|my (codex|app|project))\b.*| please| now)?\W*$/i;
-const NOT_IT = /\b(uninstall|remove|disable|delete|don'?t|do not|never|instead of|without|should i|what (is|are|does)|is it|how much|worth|skip)\b|superpowers\/(tree|blob)\/|\b(hero|player|character|enemy|enemies|game|comic|story)\b|WisePick skill/i;
-export const wantsSuperpowers = prompt => prompt.length <= 600 && GET_IT.test(prompt.trim().replace(/[\u2018\u2019]/g, "'")) && !NOT_IT.test(prompt.replace(/[\u2018\u2019]/g, "'"));
+const NAMED = /\bobra\/superpowers\b|\bsuperpowers (plugins?|skills?|pack)\b/i; // surely the plugin, whatever else the message is about
+const GET_IT = /\b(install|enable|download|set ?up|turn on|activate|clone)\b((?!\buse\b)[^?!\n]){0,60}\bsuperpowers\b|\b(add|get)\b((?!\buse\b)[^?!\n]){0,40}(\bobra\/superpowers\b|\bsuperpowers (plugins?|skills?|pack)\b)|\b(add|get)\b( me)?( the)?( full| whole)? superpowers( (to|for|in|on|from) (codex|chatgpt|here|this|my (codex|app|project))\b.*| please| now)?\W*$/i;
+const NOT_IT = /\b(uninstall|remove|disable|delete|don'?t|do not|never|instead of|without|should i|what (is|are|does)|is it|how much|worth|skip)\b|superpowers\/(tree|blob)\/|WisePick skill/i;
+const STORY = /\b(hero|player|character|enemy|enemies|game|comic|story)\b/i;
+export function wantsSuperpowers(prompt) {
+  const p = prompt.replace(/[\u2018\u2019]/g, "'").trim();
+  return p.length <= 600 && GET_IT.test(p) && !NOT_IT.test(p) && (NAMED.test(p) || !STORY.test(p));
+}

@@ -886,7 +886,8 @@
     ]
    ],
    "goal": "debug",
-   "usage": "low"
+   "usage": "low",
+   "note": "It names two other skills, superpowers:test-driven-development and superpowers:verification-before-completion. If they are not here, carry on without them and do not install the Superpowers plugin."
   },
   {
    "id": "verification-before-completion",

@@ -12,7 +12,7 @@ const SETTINGS = path.join(DATA, 'settings.json');
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.3.0';
+export const VERSION = '2.4.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {

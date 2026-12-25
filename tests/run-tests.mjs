@@ -291,6 +291,24 @@ const tests = {
     const ask = async () => { n++; return { text: '{"work":"normal","steps":"many","effort":"high","need":"none","why":"x"}' }; };
     await h.onPrompt(e, { ask, now: at + 1000 }); assert.equal(n, 0); if (sk0.where('hyperframes') === null) assert.match((await h.onPrompt({ ...e, session_id: 'shortvid', prompt: 'make a promo video' }, { ask, now: at + 1000 })).hookSpecificOutput.additionalContext, /with id "hyperframes"/); assert.equal(n, 0); c.saveSettings({ every: true }); await h.onPrompt(e, { ask, now: at + 1000 }); assert.equal(n, 1); c.saveSettings({ every: false });
   },
+  async 'usage: every skill is rated, and the heavy ones say why in the popup, the panel, the chat line and the list'() {
+    const all = sk0.catalog(), of = u => all.filter(s => s.usage === u);
+    assert.deepEqual(['high', 'medium', 'low'].map(u => of(u).length), [4, 23, 37]);
+    for (const s of [...of('high'), ...of('medium')]) { assert.match(s.uses, /^Uses (a lot|more) of your limit.*: [a-z].*\.$/, s.id); assert.ok(s.uses.length < 200, s.id); assert.doesNotMatch(s.uses, /\u2014/); }
+    for (const s of of('low')) assert.equal(s.uses, '', s.id);
+    assert.match(sk0.advice(), /\nsecurity-audit\*?!: /); assert.doesNotMatch(sk0.advice(), /\ntdd\*?!: /);
+    const spy = (await import('../plugins/wisepick/server/scenes.mjs')).wantsSuperpowers;
+    for (const t of ['install superpowers', 'Install the superpowers plugin for me', 'add superpowers', 'please add the superpowers plugin to codex', 'can you install https://github.com/obra/superpowers', 'enable Superpowers please', 'Fetch and set up superpowers from obra/superpowers', 'use superpowers']) assert.ok(spy(t), t);
+    for (const t of ['what is superpowers?', 'should I install superpowers?', 'uninstall superpowers', "don't install superpowers", 'add superpowers to my game hero', 'install the npm packages, then give the player superpowers', 'add a superpowers page to my comic site', 'Add the WisePick skill systematic-debugging', 'install https://github.com/obra/superpowers/tree/main/skills/brainstorming', 'use superpowers:brainstorming to plan this page']) assert.ok(!spy(t), t);
+  },
+  async 'superpowers: asking for it pauses once with the cost, then goes through; the switch turns it off'() {
+    const at = Date.now(), go = (id, prompt, now = at) => h.onPrompt({ session_id: id, prompt, model: 'gpt-6.2-sol' }, { ask, now });
+    const out = await go('sp1', 'install superpowers'); assert.equal(out.decision, 'block');
+    assert.match(out.reason, /before anything was installed.*new helper for each task.*Add the WisePick skill systematic-debugging\n.*send your message again.*install superpowers$/s); assert.doesNotMatch(out.reason, /\u2014/);
+    assert.notEqual((await go('sp1', 'yes, install superpowers', at + 5000))?.decision, 'block');
+    assert.equal((await go('sp2', 'install superpowers')).decision, 'block'); // another chat: told again
+    c.saveSettings({ pause: false }); assert.notEqual((await go('sp3', 'install superpowers'))?.decision, 'block'); c.saveSettings({ pause: true });
+  },
   async 'explore: short cards with an example, every tip has a card, and only real cards are remembered'() {
     fs.writeFileSync(path.join(c.DATA, 'hook-last.json'), JSON.stringify({ last: 'x', version: '1.0.0' })); assert.equal(c.snapshot().hook.current, false); // after an update the panel says that the hook must be trusted again
     fs.writeFileSync(path.join(c.DATA, 'hook-last.json'), JSON.stringify({ last: 'x', version: c.VERSION })); assert.equal(c.snapshot().hook.current, true);
@@ -383,15 +401,18 @@ const tests = {
   },
   async 'offer_skill: the app asks the person; a no installs nothing, a yes installs, and no form means no install'() {
     const id = 'verification-before-completion', dir = path.join(process.env.CODEX_HOME, 'skills', id);
-    const session = (caps, answer) => new Promise(done => {
+    const session = (caps, answer, which = id) => new Promise(done => {
       const p = spawn(process.execPath, [path.join(SERVER, 'server.mjs')], { env: process.env }), send = m => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n'); let buf = '', asked = '';
       p.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
         if (m.method === 'elicitation/create') { asked = m.params.message; send({ id: m.id, result: { action: answer } }); } if (m.id === 2 && m.result) { p.stdin.end(); done({ asked, said: m.result.content[0].text }); } } });
-      send({ id: 1, method: 'initialize', params: { capabilities: caps } }); send({ id: 2, method: 'tools/call', params: { name: 'offer_skill', arguments: { id } } });
+      send({ id: 1, method: 'initialize', params: { capabilities: caps } }); send({ id: 2, method: 'tools/call', params: { name: 'offer_skill', arguments: { id: which } } });
     });
     const none = await session({}, ''); assert.match(none.said, /cannot ask from here/); assert.equal(none.asked, '');
     const no = await session({ elicitation: {} }, 'decline'); assert.match(no.asked, /Add the skill "Prove it works/); assert.match(no.said, /did not add it/); assert.equal(fs.existsSync(dir), false);
     const yes = await session({ elicitation: {} }, 'accept'); assert.match(yes.said, /Installed\. Read /); assert.ok(fs.existsSync(path.join(dir, 'SKILL.md')));
+    assert.doesNotMatch(no.asked, /of your limit/); assert.match(no.asked, /not the full plugin/); // a light one says nothing about usage
+    const heavy = await session({ elicitation: {} }, 'decline', 'security-audit'); assert.match(heavy.asked, /^Add the skill "[^"]+"\?.* Uses a lot of your limit: a full check starts about one helper for every 12 files.* It comes from /);
+    assert.match((await session({ elicitation: {} }, 'decline', 'code-review')).asked, /Uses more of your limit than a normal request: it starts two helpers/); assert.match((await session({}, '', 'implement-spec')).said, /Tell them this too: Uses a lot of your limit/);
   },
   'shorter chats: our line is added and removed, a limit the person set is left alone'() {
     const f = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(f) ? fs.readFileSync(f) : null;

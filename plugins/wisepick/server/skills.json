@@ -24,7 +24,9 @@
      113
     ]
    ],
-   "goal": "plan"
+   "goal": "plan",
+   "usage": "medium",
+   "uses": "it asks many rounds of questions, so the chat gets long, and it may send a helper to look up facts."
   },
   {
    "id": "spec-driven-development",
@@ -35,7 +37,8 @@
    "title": "Write a spec before coding",
    "what": "Codex writes down what you are building and how you will know it works, then builds from that.",
    "when": "A feature is big enough that you could forget what you agreed.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "planning-and-task-breakdown",
@@ -46,7 +49,8 @@
    "title": "Split a big job into small steps",
    "what": "Codex turns a large goal into a short list of tasks you can finish and check one at a time.",
    "when": "A job feels too big to start.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "prototype",
@@ -57,7 +61,9 @@
    "title": "Try an idea with a quick prototype",
    "what": "Codex builds a rough version to answer one question, which you then throw away.",
    "when": "You are not sure an idea will work or feel right.",
-   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)"
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "usage": "medium",
+   "uses": "for a page, it builds about three different versions so you can compare."
   },
   {
    "id": "ponytail",
@@ -76,7 +82,8 @@
      3496
     ]
    ],
-   "goal": "build"
+   "goal": "build",
+   "usage": "low"
   },
   {
    "id": "react-best-practices",
@@ -434,7 +441,8 @@
      996
     ]
    ],
-   "goal": "build"
+   "goal": "build",
+   "usage": "low"
   },
   {
    "id": "supabase-best-practices",
@@ -627,7 +635,8 @@
      1493
     ]
    ],
-   "goal": "build"
+   "goal": "build",
+   "usage": "low"
   },
   {
    "id": "improve-codebase-architecture",
@@ -644,7 +653,9 @@
     "domain-modeling",
     "grilling"
    ],
-   "start": "$improve-codebase-architecture"
+   "start": "$improve-codebase-architecture",
+   "usage": "medium",
+   "uses": "a helper reads through your whole project, then you talk over the ideas one by one."
   },
   {
    "id": "api-and-interface-design",
@@ -655,7 +666,8 @@
    "title": "Design a clear API",
    "what": "Codex plans what your backend accepts and returns, so other code can rely on it.",
    "when": "Two parts of your app need to talk to each other.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "expo-native-ui",
@@ -666,7 +678,8 @@
    "title": "Build phone apps with Expo",
    "what": "How to make screens that feel right on iPhone and Android with Expo and React Native.",
    "when": "You are building a phone app with React Native.",
-   "by": "Official, by Expo (MIT licence)"
+   "by": "Official, by Expo (MIT licence)",
+   "usage": "low"
   },
   {
    "id": "flutter-apply-architecture-best-practices",
@@ -677,7 +690,8 @@
    "title": "Organise a Flutter app",
    "what": "The Flutter team's advice for splitting an app into clear parts.",
    "when": "You are building an app with Flutter.",
-   "by": "Official, by the Flutter team (BSD licence)"
+   "by": "Official, by the Flutter team (BSD licence)",
+   "usage": "low"
   },
   {
    "id": "stripe-best-practices",
@@ -688,7 +702,8 @@
    "title": "Take payments with Stripe",
    "what": "Which Stripe product to use, and how to connect it without leaking your keys.",
    "when": "Your app needs payments or subscriptions.",
-   "by": "Official, by Stripe (MIT licence)"
+   "by": "Official, by Stripe (MIT licence)",
+   "usage": "low"
   },
   {
    "id": "mcp-builder",
@@ -699,7 +714,9 @@
    "title": "Build your own MCP server",
    "what": "Codex helps you connect a service or tool of yours to AI apps.",
    "when": "You want Codex to use something it cannot reach today.",
-   "by": "Anthropic (Apache licence, 211k stars on GitHub)"
+   "by": "Anthropic (Apache licence, 211k stars on GitHub)",
+   "usage": "medium",
+   "uses": "it reads long pages of documentation before it writes any code."
   },
   {
    "id": "phaser-core",
@@ -710,7 +727,8 @@
    "title": "Make a 2D browser game",
    "what": "How to set up scenes, sprites and the game loop in Phaser.",
    "when": "You are making a 2D game that runs in a browser.",
-   "by": "Gamedev Skills (Apache licence, 18k stars on GitHub)"
+   "by": "Gamedev Skills (Apache licence, 18k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "design-taste-frontend",
@@ -727,7 +745,9 @@
     "root": "design-taste-frontend/"
    },
    "node": 22,
-   "goal": "design"
+   "goal": "design",
+   "usage": "medium",
+   "uses": "it looks at other sites, then checks pictures of your page at several sizes and fixes what it sees."
   },
   {
    "id": "impeccable",
@@ -739,7 +759,9 @@
    "what": "Impeccable. More than 20 design commands, such as critique, layout and polish.",
    "when": "A page works but does not look finished.",
    "by": "Paul Bakaus (Apache licence, 130k stars on GitHub)",
-   "setup": "It downloads its own program (one file) the first time it runs, and checks it against the fingerprint in its files."
+   "setup": "It downloads its own program (one file) the first time it runs, and checks it against the fingerprint in its files.",
+   "usage": "medium",
+   "uses": "it opens long guides and checks pictures of your page, and a full critique starts two helpers."
   },
   {
    "id": "ui-ux-pro-max",
@@ -754,7 +776,8 @@
    "setup": "It needs Python 3, a free program from python.org. Nothing else to download.",
    "tools": [
     "python"
-   ]
+   ],
+   "usage": "low"
   },
   {
    "id": "frontend-design",
@@ -765,7 +788,8 @@
    "title": "Give a page its own style",
    "what": "Anthropic's short guide to picking a bold direction instead of a template look.",
    "when": "You want a lighter guide than Taste.",
-   "by": "Anthropic (Apache licence, 211k stars on GitHub)"
+   "by": "Anthropic (Apache licence, 211k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "web-design-guidelines",
@@ -776,7 +800,8 @@
    "title": "Check a page against design rules",
    "what": "Codex reads your page's code and lists what breaks Vercel's interface rules.",
    "when": "You have a page and want to know what to fix.",
-   "by": "Vercel (MIT licence, 36k stars on GitHub)"
+   "by": "Vercel (MIT licence, 36k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "gsap-core",
@@ -787,7 +812,8 @@
    "title": "Animate with GSAP",
    "what": "The makers' own guide to GSAP, a popular animation library.",
    "when": "You want timed or detailed animation on a page.",
-   "by": "Official, by GreenSock (MIT licence, 20k stars on GitHub)"
+   "by": "Official, by GreenSock (MIT licence, 20k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "animate",
@@ -798,7 +824,8 @@
    "title": "Make small animations feel right",
    "what": "Emil Kowalski's rules for buttons, menus and pop-ups: how fast, how far, and when not to animate.",
    "when": "Your page feels stiff, or its animations feel slow.",
-   "by": "Emil Kowalski (MIT licence, 68k stars on GitHub)"
+   "by": "Emil Kowalski (MIT licence, 68k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "accessibility-engineering",
@@ -809,14 +836,15 @@
    "title": "Make a page everyone can use",
    "what": "Codex checks your page for keyboard use, screen readers and readable colours.",
    "when": "Real people will use your page, or your course asks for accessibility.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "systematic-debugging",
    "need": "debug",
    "base": "plugins/superpowers/skills/systematic-debugging",
    "title": "Find the real cause of a bug",
-   "what": "Codex investigates before it changes anything, so you do not pay for guess after guess.",
+   "what": "Codex investigates before it changes anything, so you do not pay for guess after guess. This is one small part of Superpowers, not the full plugin.",
    "when": "Something is broken and you do not know why.",
    "by": "Superpowers (MIT licence)",
    "plugin": "superpowers",
@@ -857,14 +885,15 @@
      5316
     ]
    ],
-   "goal": "debug"
+   "goal": "debug",
+   "usage": "low"
   },
   {
    "id": "verification-before-completion",
    "need": "check",
    "base": "plugins/superpowers/skills/verification-before-completion",
    "title": "Prove it works before saying done",
-   "what": "Codex must run the test or command and read the result before it tells you it is finished.",
+   "what": "Codex must run the test or command and read the result before it tells you it is finished. This is one small part of Superpowers, not the full plugin.",
    "when": "You are finishing a feature, or about to commit or hand in work.",
    "by": "Superpowers (MIT licence)",
    "plugin": "superpowers",
@@ -880,7 +909,8 @@
      147
     ]
    ],
-   "goal": "debug"
+   "goal": "debug",
+   "usage": "low"
   },
   {
    "id": "frontend-testing-debugging",
@@ -903,7 +933,9 @@
      154
     ]
    ],
-   "goal": "debug"
+   "goal": "debug",
+   "usage": "medium",
+   "uses": "it opens your page in a browser and looks at it after every step."
   },
   {
    "id": "diagnosing-bugs",
@@ -914,7 +946,9 @@
    "title": "Hunt down a stubborn bug",
    "what": "Matt Pocock's step-by-step loop: first make the bug repeat, then narrow it down.",
    "when": "A bug survived your first fixes.",
-   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)"
+   "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
+   "usage": "medium",
+   "uses": "it runs many small experiments until it finds the cause."
   },
   {
    "id": "tdd",
@@ -928,7 +962,9 @@
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
    "with": [
     "codebase-design"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "it works in many small steps and runs your tests after each one."
   },
   {
    "id": "performance-optimization",
@@ -939,7 +975,8 @@
    "title": "Make a slow app faster",
    "what": "Codex measures first, then fixes the part that is really slow.",
    "when": "Your app or page feels slow.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "agent-browser",
@@ -954,7 +991,9 @@
    "setup": "It needs Node.js, a free program from nodejs.org, and then its own program. It uses your Chrome if you have it, in a separate window without your logins. Its full instructions come from that program, so WisePick cannot check them.",
    "tools": [
     "node 22"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "every page it looks at is added to the chat."
   },
   {
    "id": "playwright-cli",
@@ -969,7 +1008,9 @@
    "setup": "It needs Node.js, a free program from nodejs.org, and then Playwright's own program. It uses your Chrome if you have it, in a separate window without your logins.",
    "tools": [
     "node 20"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "every page it looks at is added to the chat."
   },
   {
    "id": "security-and-hardening",
@@ -998,7 +1039,8 @@
      15224
     ]
    ],
-   "goal": "secure"
+   "goal": "secure",
+   "usage": "low"
   },
   {
    "id": "code-review",
@@ -1010,7 +1052,9 @@
    "what": "Codex checks your latest changes twice: is the code clean, and does it do what was asked?",
    "when": "You finished a feature, or a teammate sent you code.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
-   "note": "If no issue tracker is set up, skip that step and compare the changes with what the person asked for. Do not ask them to run another setup skill."
+   "note": "If no issue tracker is set up, skip that step and compare the changes with what the person asked for. Do not ask them to run another setup skill.",
+   "usage": "medium",
+   "uses": "it starts two helpers, and each one reads all your changes."
   },
   {
    "id": "security-audit",
@@ -1019,14 +1063,16 @@
    "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
    "base": "skills/security-audit",
    "title": "Run a full security check",
-   "what": "Cloudflare's step-by-step audit. It is thorough and uses a lot of tokens.",
+   "what": "Cloudflare's step-by-step audit. It is very thorough.",
    "when": "You are about to put an app with real users online.",
    "by": "Cloudflare (MIT licence, 90k stars on GitHub)",
    "setup": "It needs Node.js, a free program from nodejs.org. A full check starts many helpers (about 7 even for a tiny project) and can use a large part of your limit.",
    "tools": [
     "node"
    ],
-   "note": "Before you start the audit, tell the person how many helpers it plans and that this can use a large part of their limit, and wait for a yes."
+   "note": "Before you start the audit, tell the person how many helpers it plans and that this can use a large part of their limit, and wait for a yes.",
+   "usage": "high",
+   "uses": "a full check starts about one helper for every 12 files in your project, and more to double-check what they find."
   },
   {
    "id": "git-workflow-and-versioning",
@@ -1038,7 +1084,8 @@
    "title": "Save your work well with Git",
    "what": "Small, clear commits and branches, so you can always go back.",
    "when": "You use Git, or your team shares a project.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "create-readme",
@@ -1049,7 +1096,8 @@
    "title": "Write a README",
    "what": "Codex reads your project and writes the page people see first on GitHub.",
    "when": "You are sharing or handing in a project.",
-   "by": "GitHub, Awesome Copilot (MIT licence, 42k stars on GitHub)"
+   "by": "GitHub, Awesome Copilot (MIT licence, 42k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "ci-cd-and-automation",
@@ -1060,7 +1108,8 @@
    "title": "Test every change automatically",
    "what": "Sets up GitHub to run your tests each time you push code.",
    "when": "You forget to run tests, or work in a team.",
-   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)"
+   "by": "Addy Osmani (MIT licence, 126k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "deploy-to-vercel",
@@ -1076,7 +1125,8 @@
    "tools": [
     "node 22"
    ],
-   "note": "Before every deploy, even a temporary one, tell the person that anyone with the link can open the project, check that no passwords or keys are in the files, and wait for a yes."
+   "note": "Before every deploy, even a temporary one, tell the person that anyone with the link can open the project, check that no passwords or keys are in the files, and wait for a yes.",
+   "usage": "low"
   },
   {
    "id": "hyperframes",
@@ -1098,7 +1148,9 @@
    "tools": [
     "node 22.19.0",
     "ffmpeg"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "making a video takes many rounds of building, checking and looking at pictures of it."
   },
   {
    "id": "remotion-best-practices",
@@ -1113,7 +1165,9 @@
    "setup": "It needs Node.js, a free program from nodejs.org. The first video downloads a browser of about 130 MB. Remotion has its own licence: larger companies must pay.",
    "tools": [
     "node 18"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "making a video takes many rounds of building, checking and looking at pictures of it."
   },
   {
    "id": "last30days",
@@ -1131,7 +1185,9 @@
     "python 3.12",
     "node"
    ],
-   "note": "On Windows run its script with python directly, not through bash. Set LAST30DAYS_ENGINE=python first, so that it does not download an extra program. Add --no-browser-cookies unless the person clearly said yes to browser logins. If this computer is signed in to GitHub, it uses that login when it searches GitHub: say so first."
+   "note": "On Windows run its script with python directly, not through bash. Set LAST30DAYS_ENGINE=python first, so that it does not download an extra program. Add --no-browser-cookies unless the person clearly said yes to browser logins. If this computer is signed in to GitHub, it uses that login when it searches GitHub: say so first.",
+   "usage": "medium",
+   "uses": "it searches many sites and reads what people wrote there."
   },
   {
    "id": "humanizer",
@@ -1143,7 +1199,8 @@
    "title": "Make writing sound human",
    "what": "Removes the phrases and habits that make text sound AI-written.",
    "when": "You are editing a report, post or email.",
-   "by": "blader (MIT licence, 84k stars on GitHub)"
+   "by": "blader (MIT licence, 84k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "diagram-design",
@@ -1155,7 +1212,8 @@
    "title": "Draw a clear diagram",
    "what": "Codex draws clean diagrams of how something works, as a web page you can open.",
    "when": "You need a picture of a system, flow or database.",
-   "by": "Cathryn Lavery (MIT licence, 84k stars on GitHub)"
+   "by": "Cathryn Lavery (MIT licence, 84k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "frontend-slides",
@@ -1167,7 +1225,9 @@
    "title": "Make presentation slides",
    "what": "Codex builds slides that open in your browser. You pick a style by looking at examples.",
    "when": "You have a talk, demo or class presentation.",
-   "by": "Zara Zhang (MIT licence, 35k stars on GitHub)"
+   "by": "Zara Zhang (MIT licence, 35k stars on GitHub)",
+   "usage": "medium",
+   "uses": "it makes three sample designs first, then builds the slides and checks pictures of them."
   },
   {
    "id": "seo-audit",
@@ -1178,7 +1238,8 @@
    "title": "Help people find your site",
    "what": "Checks why a site is hard to find on Google and lists what to fix first.",
    "when": "Your site is online but nobody finds it.",
-   "by": "Corey Haines (MIT licence, 68k stars on GitHub)"
+   "by": "Corey Haines (MIT licence, 68k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "teach",
@@ -1219,7 +1280,9 @@
    ],
    "start": "$teach",
    "note": "Before you write any file, agree with the person on a separate empty folder for learning, outside this project. Tell them to type $teach to use it again: it never starts by itself.",
-   "goal": "learn"
+   "goal": "learn",
+   "usage": "medium",
+   "uses": "it builds a small web page for each lesson."
   },
   {
    "id": "find-skills",
@@ -1232,7 +1295,8 @@
    "what": "Searches Vercel's big skill directory for a job that is not covered here.",
    "when": "You need a skill that is not on this list.",
    "by": "Vercel (MIT licence, 45k stars on GitHub)",
-   "note": "Skills found this way are not checked by WisePick. Say so, show the source, and wait for a clear yes before you install one. If npx is missing, look at https://skills.sh instead."
+   "note": "Skills found this way are not checked by WisePick. Say so, show the source, and wait for a clear yes before you install one. If npx is missing, look at https://skills.sh instead.",
+   "usage": "low"
   },
   {
    "id": "handoff",
@@ -1244,7 +1308,8 @@
    "what": "Codex writes a short summary of this chat, so a new one can continue from it.",
    "when": "A chat has become long and expensive.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
-   "start": "$handoff"
+   "start": "$handoff",
+   "usage": "low"
   },
   {
    "id": "caveman",
@@ -1255,7 +1320,8 @@
    "title": "Get very short answers",
    "what": "Codex drops the filler and keeps the facts, so answers use fewer tokens.",
    "when": "You prefer short answers over explanations.",
-   "by": "Julius Brussee (Apache licence, 128k stars on GitHub)"
+   "by": "Julius Brussee (Apache licence, 128k stars on GitHub)",
+   "usage": "low"
   },
   {
    "id": "skill-creator",
@@ -1266,7 +1332,10 @@
    "title": "Make your own skill",
    "what": "Codex helps you turn something you do often into a skill, then tests it.",
    "when": "You keep explaining the same thing to Codex.",
-   "by": "Anthropic (Apache licence, 211k stars on GitHub)"
+   "by": "Anthropic (Apache licence, 211k stars on GitHub)",
+   "usage": "high",
+   "uses": "it tests your skill by starting two helpers for every test, and repeats that after each change.",
+   "note": "Before you start, tell the person how many helpers or chats it plans and that this can use a large part of their limit, and wait for a yes."
   },
   {
    "id": "reverse-engineer-anything",
@@ -1281,7 +1350,9 @@
    "setup": "It needs Node.js, a free program from nodejs.org, in a recent version, and then its own program. The first start can take over a minute. Only use it on apps you are allowed to inspect.",
    "tools": [
     "node 22.23.4 24.22.1 26.12.1"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "taking an app apart takes many steps, and each one adds long results to the chat."
   },
   {
    "id": "setup-matt-pocock-skills",
@@ -1293,7 +1364,8 @@
    "what": "Codex asks where your tickets should live (GitHub or plain files) and writes that down for the other steps.",
    "when": "You want to use the steps below in a project for the first time.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
-   "start": "$setup-matt-pocock-skills"
+   "start": "$setup-matt-pocock-skills",
+   "usage": "low"
   },
   {
    "id": "grill-with-docs",
@@ -1309,7 +1381,9 @@
    "with": [
     "grilling",
     "domain-modeling"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "it asks many rounds of questions, so the chat gets long, and it writes notes as you go."
   },
   {
    "id": "to-spec",
@@ -1326,7 +1400,8 @@
    "with": [
     "setup-matt-pocock-skills"
    ],
-   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues."
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues.",
+   "usage": "low"
   },
   {
    "id": "to-tickets",
@@ -1343,7 +1418,8 @@
    "with": [
     "setup-matt-pocock-skills"
    ],
-   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues."
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues.",
+   "usage": "low"
   },
   {
    "id": "implement",
@@ -1363,7 +1439,9 @@
     "codebase-design",
     "code-review"
    ],
-   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. It commits to the current branch, so say which branch that is before you start."
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. It commits to the current branch, so say which branch that is before you start.",
+   "usage": "medium",
+   "uses": "it runs tests after each small step, then starts two helpers to review the result."
   },
   {
    "id": "ask-matt",
@@ -1376,7 +1454,8 @@
    "when": "You want to use Matt Pocock's skills but do not know where to start.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
    "start": "$ask-matt",
-   "note": "If it names a skill that is not installed, call the wisepick tool offer_skill with that id."
+   "note": "If it names a skill that is not installed, call the wisepick tool offer_skill with that id.",
+   "usage": "low"
   },
   {
    "id": "implement-spec",
@@ -1385,7 +1464,7 @@
    "base": "skills/engineering/implement-spec",
    "goal": "matt",
    "title": "Build all the tickets with helpers",
-   "what": "Codex gives each ticket to a helper and joins the results. This uses much more of your limit than one ticket at a time.",
+   "what": "Codex gives each ticket to a helper and joins the results.",
    "when": "Your tickets are ready and you want them all built without watching.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
    "start": "$implement-spec",
@@ -1396,7 +1475,9 @@
     "codebase-design",
     "code-review"
    ],
-   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. Before you start, tell the person how many helpers it plans and that this can use a large part of their limit, and wait for a yes."
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. Before you start, tell the person how many helpers it plans and that this can use a large part of their limit, and wait for a yes.",
+   "usage": "high",
+   "uses": "it starts a new helper for every ticket, more to join their work, and two to review it all at the end."
   },
   {
    "id": "wayfinder",
@@ -1417,7 +1498,9 @@
     "grilling",
     "domain-modeling"
    ],
-   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues."
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. Before you start, tell the person how many helpers or chats it plans and that this can use a large part of their limit, and wait for a yes.",
+   "usage": "high",
+   "uses": "it plans over many chats, one for each open question, and starts helpers to look things up."
   },
   {
    "id": "triage",
@@ -1436,7 +1519,9 @@
     "grilling",
     "domain-modeling"
    ],
-   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. It can post comments and labels on GitHub that other people see, so show each one and wait for a yes before posting."
+   "note": "Before you use it, look for docs/agents/issue-tracker.md in the project. If it is missing, tell the person that this needs one short setup per project, and follow the setup-matt-pocock-skills skill first. Suggest local files for the tickets unless they already use GitHub Issues. It can post comments and labels on GitHub that other people see, so show each one and wait for a yes before posting.",
+   "usage": "medium",
+   "uses": "it reads your code for every report it sorts."
   },
   {
    "id": "research",
@@ -1448,7 +1533,9 @@
    "what": "A helper reads the official pages and saves what it found, with links, as a file in your project.",
    "when": "You need facts about a tool or service before you build with it.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
-   "start": "$research"
+   "start": "$research",
+   "usage": "medium",
+   "uses": "it starts a helper that reads long pages of documentation."
   },
   {
    "id": "pr",
@@ -1461,7 +1548,8 @@
    "when": "You are about to open a pull request on GitHub.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
    "start": "$pr",
-   "note": "Show the text to the person before you post it."
+   "note": "Show the text to the person before you post it.",
+   "usage": "low"
   },
   {
    "id": "retro",
@@ -1476,7 +1564,9 @@
    "start": "$retro",
    "with": [
     "writing-for-agents"
-   ]
+   ],
+   "usage": "medium",
+   "uses": "it reads a whole finished chat again."
   },
   {
    "id": "to-questionnaire",
@@ -1488,7 +1578,8 @@
    "what": "Codex turns a decision you cannot make alone into a short list of questions you can send.",
    "when": "Your teacher, client or teammate knows the answer, not you.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
-   "start": "$to-questionnaire"
+   "start": "$to-questionnaire",
+   "usage": "low"
   },
   {
    "id": "wait-what",
@@ -1500,7 +1591,8 @@
    "what": "Codex says its last message again in simple words, with the background you were missing.",
    "when": "You did not understand what Codex just said.",
    "by": "Matt Pocock (MIT licence, 356k stars on GitHub)",
-   "start": "$wait-what"
+   "start": "$wait-what",
+   "usage": "low"
   }
  ],
  "parts": [

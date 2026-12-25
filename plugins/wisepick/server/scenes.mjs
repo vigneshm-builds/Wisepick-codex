@@ -35,3 +35,8 @@ export const asksForSkills = prompt => prompt.length <= 600 && ASKS.test(prompt)
 
 // Matt Pocock's ticket skills need one setup in each project. This is the file that setup writes.
 export const isSetUp = root => !root || fs.existsSync(path.join(root, 'docs', 'agents', 'issue-tracker.md'));
+
+// Superpowers is a careful but costly set of skills that WisePick does not hold. Codex can install it, so a clear request to do that pauses once with what it costs.
+const GET_IT = /\b(install|enable|download|set ?up|turn on|activate|clone)\b[^?!\n]{0,60}(\bsuperpowers\b|\bobra\/superpowers\b)|\b(add|get|use)\b( me)?( the| obra'?s?)?( full| whole)? superpowers( (plugins?|skills?|pack))?( (to|for|in|on|from) (codex|chatgpt|here|this|my (codex|app|project))\b.*| please| now)?\W*$/i;
+const NOT_IT = /\b(uninstall|remove|disable|delete|don'?t|do not|never|instead of|without|should i|what (is|are|does)|is it|how much|worth|skip)\b|superpowers\/(tree|blob)\/|\b(hero|player|character|enemy|enemies|game|comic|story)\b|WisePick skill/i;
+export const wantsSuperpowers = prompt => prompt.length <= 600 && GET_IT.test(prompt.trim().replace(/[\u2018\u2019]/g, "'")) && !NOT_IT.test(prompt.replace(/[\u2018\u2019]/g, "'"));

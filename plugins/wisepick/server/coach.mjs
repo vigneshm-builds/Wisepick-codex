@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DATA } from './core.mjs';
 import { nameOf } from './chat.mjs';
 import { find, forNeed, hint, where } from './skills.mjs';
+const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
 import { isSetUp } from './scenes.mjs';
 
@@ -55,14 +56,14 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, k
   const s = j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
   if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
     c.asked[`use:${s.id}`] = now + DAY;
-    lines.push(`Try the skill "${s.title}" here: type $ in the message box and pick ${s.id}.${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
+    lines.push(`Try the skill "${s.title}" here: type $ in the message box and pick ${s.id}.${heavy(s)}${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
     if (lines.length > 2 && lines[0].startsWith('Good pick')) lines.shift();
   }
   if (s && !where(s.id) && !(now < (c.asked[s.id] || 0))) {
     // Codex must not offer it unasked: with "Approve for me", its reviewer stops that and the person never sees the question. So the person asks. This line can show up after the job, hence "jobs like this".
     c.asked[s.id] = now + 7 * DAY; offer = 1; // a "no" makes it longer
     if (lines.length > 1 && lines[0].startsWith('Good pick')) lines.shift();
-    lines.push(`There is a skill for jobs like this: "${s.title}". To add it, send: Add the WisePick skill ${s.id}`);
+    lines.push(`There is a skill for jobs like this: "${s.title}".${heavy(s)} To add it, send: Add the WisePick skill ${s.id}`);
   } else if (s?.node && where(s.id)) { const h = hint(s); if (h) context = `WisePick: if you use the ${s.id} skill: ${h}`; }
   if (tips) { const t = tip(c, told, { prompt, hard: j.work === 'hard', first, compacted, quiet: lines.length > 0 || !!context, ctx, cwd, now }); if (t) lines.unshift(t); }
   for (const k of Object.keys(c.told)) if (now - c.told[k].at > 14 * DAY) delete c.told[k];

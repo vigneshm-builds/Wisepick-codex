@@ -1,8 +1,7 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "news": [
-    "Matt Pocock's steps for real projects: 14 more skills, from talking an idea through to building it ticket by ticket.",
-    "Hard jobs stay on Sol, which calls Astra only when it gets stuck. And you now see when your effort is higher than the job needs.",
-    "Ask \"what skills do I need?\" in any project, and get at most three that fit."
+    "Every skill now shows how much of your limit it uses, before you add it. Four use a lot, and say why.",
+    "Asking Codex to install the full Superpowers plugin pauses once and tells you what it costs, with a lighter choice."
   ]
 }

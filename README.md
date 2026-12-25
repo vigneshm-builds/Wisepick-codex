@@ -26,7 +26,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **Tells Codex what your project already has.** The first message of a chat brings a short list of the functions in your project, so Codex uses them again instead of writing new ones. It costs about 400 tokens.
 
 **It teaches you**
-- **33 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
+- **34 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it always warns you.
 
 Every part has its own switch in the panel, under Settings.
@@ -76,6 +76,12 @@ Files that look like passwords or keys (`.env`, `auth.json`, `*.pem` and similar
 ## The skills
 
 Each skill has at least 10,000 stars on GitHub or comes from the maker of the tool. Each is fixed to one reviewed version, and every file is checked against its fingerprint before it is saved. Ten need extra programs, and say so first.
+
+### How much of your limit they use
+
+Each skill was read and rated: 4 use a lot, 23 use more than a normal request, and 37 are light. You see the rating and the reason before you add one. Helpers and repeated rounds cost the most, not the length of the skill. The ratings come from reading the skills, not from measuring each one.
+
+The full [Superpowers](https://github.com/obra/superpowers) plugin is not in the list. It works carefully, but it can start a new helper for every task and another to review it. If you ask Codex to install it, WisePick stops once and says so. It cannot see an install from the app's Plugins page. Two small parts of Superpowers are in the list, and both are light.
 
 ### Building something real: Matt Pocock's steps
 

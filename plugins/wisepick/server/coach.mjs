@@ -40,7 +40,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   if (first && !sw && !chosen) { // "use Astra" is a decision, so it gets no advice. Later prompts sit in a chat whose model is already chosen, so only the first one is about the choice
     const v = verdict(j, model), best = bestFor(j, me);
     if (v === 'over') { // the reasons once a week, then only the point
-      lines.push(now < (c.asked.over || 0) ? `Sol can do this, for a quarter of Astra's price for the same amount of text. ${why}` : `Sol can handle this. ${why} Astra costs 4 times as much for the same amount of text, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
+      lines.push(now < (c.asked.over || 0) ? `Sol can do this. For the same amount of text, it costs a quarter of Astra's price. ${why}` : `Sol can handle this. ${why} Astra costs 4 times as much for the same amount of text, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
       if (!(now < (c.asked.over || 0))) c.asked.over = now + 7 * DAY;
     }
     if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);

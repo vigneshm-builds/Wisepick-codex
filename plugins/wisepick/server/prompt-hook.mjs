@@ -231,7 +231,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';
     log({ ts: new Date(now).toISOString(), kind: 'pause', title: titleOf(j), ...kept(j), from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
-    return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this, for a quarter of Astra's price for the same amount of text. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
+    return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this. For the same amount of text, it costs a quarter of Astra's price. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
   }
   const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: own, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd }) : { lines: [set.tips && line(), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
   if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', title: titleOf(j), ...kept(j), from: nameOf(model), to: a.to, tip: without(t2.lines.join(' '), j.why), ms: Date.now() - t, luna });

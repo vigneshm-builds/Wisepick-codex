@@ -3,6 +3,6 @@
   "news": [
     "Better lessons about tests, effort and new chats, and WisePick now sees the difference between what goes wrong and what should happen.",
     "Astra is no longer called after one failed fix, or for \"it crashes after 5 minutes, fix it\".",
-    "Safer: any settings file that WisePick did not write counts as damaged, so nothing is switched back on."
+    "Safer: more kinds of damaged settings files are noticed, so Luna is not switched back on by mistake."
   ]
 }

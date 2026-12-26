@@ -1,8 +1,8 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "news": [
-    "What you say about models counts more: \"do not delegate\" and \"handle this yourself\" now work too, and a small job stays where it is.",
-    "WisePick no longer stops a request to install Superpowers. Codex tells you what it costs, then asks.",
-    "It no longer writes down your messages, and it recognises more kinds of passwords and keys."
+    "Astra is called for fixes that failed, not when you only tried twice to log in or upload.",
+    "Safer: a damaged settings file no longer switches things back on, and an update that fails brings the old version back.",
+    "More of the words people use, such as \"I cannot log in\" and \"keeps loading\", now get a lesson. \"Do not edit files\" is respected."
   ]
 }

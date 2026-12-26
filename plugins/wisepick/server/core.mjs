@@ -9,11 +9,11 @@ import { redact } from './secrets.mjs';
 export const CODEX_HOME = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
 export const DATA = process.env.WISEPICK_DATA || path.join(CODEX_HOME, 'wisepick-data');
 const LEDGER = path.join(DATA, 'activity.jsonl');
-const SETTINGS = path.join(DATA, 'settings.json');
+const SETTINGS = path.join(DATA, 'settings.json'), SAFE = path.join(DATA, 'settings.last.json'); // the copy is for when the first one gets damaged
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.6.0';
+export const VERSION = '2.6.1';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -31,14 +31,16 @@ const ensure = d => fs.mkdirSync(d, { recursive: true });
 export const est = s => Math.round((typeof s === 'number' ? s : s.length) / 4);
 
 export function settings() {
-  try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS, 'utf8')) }; } catch { return { ...DEFAULTS }; }
+  if (!fs.existsSync(SETTINGS)) return { ...DEFAULTS };
+  for (const f of [SETTINGS, SAFE]) try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (s && typeof s === 'object') return { ...DEFAULTS, ...s }; } catch { /* damaged: the copy, then the careful choice */ }
+  return { ...DEFAULTS, reader: false, router: false, auto: false, every: false, updates: false }; // what the person had switched off is unknown, so nothing goes to Luna or to GitHub
 }
 export function saveSettings(patch) {
   const next = settings();
   for (const key of ['reader', 'router', 'coach', 'tips', 'lesson', 'ask', 'every', 'auto', 'rules', 'map', 'updates']) if (typeof patch[key] === 'boolean') next[key] = patch[key];
   if (Number.isInteger(patch.minTokens) && patch.minTokens >= 1000 && patch.minTokens <= 50_000) next.minTokens = patch.minTokens;
   ensure(DATA);
-  fs.writeFileSync(SETTINGS, JSON.stringify(next, null, 2));
+  for (const f of [SAFE, SETTINGS]) { const t = `${f}.${process.pid}`; fs.writeFileSync(t, JSON.stringify(next, null, 2)); fs.renameSync(t, f); } // never half a file
   return next;
 }
 
@@ -214,7 +216,8 @@ export async function smartRead({ path: input, question }, { ask = askLuna, sign
   const exact = number(lines).join('\n'), rows = pieces(lines);
   const cfg = settings();
   const before = est(exact); // of the full text: a file can be one very long line
-  const whole = why => ({ text: `[WisePick] Exact text of ${file} (${why}).\n\n${exact}`, mode: 'exact' });
+  const safe = redact(text), hid = safe !== text ? ' What looks like a password or key is replaced by [hidden]. The real value is still in the file: never write [hidden] into it, and never repeat the value.' : '';
+  const whole = why => ({ text: `[WisePick] Exact text of ${file} (${why}).${hid}\n\n${hid ? number(safe.split('\n')).join('\n') : exact}`, mode: 'exact' });
   if (EXACT.test(file)) return whole('instruction files are always given word for word');
   if (before < cfg.minTokens) return whole('small file, no helper needed');
   if (!cfg.reader) return { mode: 'off', text: `[WisePick] The reader is switched off, so nothing was read. ${file} has ${lines.length} lines (about ${before} tokens). Search it, then read only the lines you need.` };
@@ -245,9 +248,9 @@ export async function smartRead({ path: input, question }, { ask = askLuna, sign
   const ms = Date.now() - t0;
   const bad = got.find(g => g.status === 'rejected');
   if (bad) {
-    const body = fallback(rows);
+    const body = fallback(hid ? pieces(safe.split('\n')) : rows);
     record({ id: base.id, status: 'failed', error: String(bad.reason?.message || bad.reason).slice(0, 300), luna, ms, after: est(body) });
-    return { mode: 'fallback', text: `[WisePick] Luna could not read ${file}, so this is a plain cut: the start, the end, and lines that look like errors. Most lines are missing. Read the lines you need directly.\n\n${body}` };
+    return { mode: 'fallback', text: `[WisePick] Luna could not read ${file}, so this is a plain cut: the start, the end, and lines that look like errors. Most lines are missing. Read the lines you need directly.${hid}\n\n${body}` };
   }
   const body = got.length === 1 ? got[0].value.text : got.map((g, i) => `Part ${i + 1} of ${got.length}\n${g.value.text}`).join('\n\n');
   const out = wrap(body, '', gap);
@@ -342,6 +345,7 @@ function take(c, line, dayStart) {
 }
 
 // ---- the prompt hook: has it run, and what did it decide ----
+export const noteRoute = row => { try { ensure(DATA); fs.appendFileSync(path.join(DATA, 'routes.jsonl'), JSON.stringify(row) + '\n'); } catch { /* the log is optional */ } };
 function hookState() {
   const read = f => { try { return fs.readFileSync(path.join(DATA, f), 'utf8'); } catch { return ''; } };
   let last = null, current = false; try { const h = JSON.parse(read('hook-last.json')); last = h.last; current = h.version === VERSION; } catch { /* never ran */ }

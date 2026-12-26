@@ -17,11 +17,11 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **The end of the answer teaches you.** Codex adds "Learn from this": what was wrong, how to find it yourself, and how to ask better next time, all from the job it just did. It comes once per chat and at most three times a day, and less often once you know it. It needs no extra model call, only a few more lines in the answer.
 - **The Today tab shows how you ask.** Four things help Codex guess less: what should happen, where it is, what must not change, and how to check it.
 - **34 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
-- **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it always warns you.
+- **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it warns you every time.
 
 **It saves your limit**
-- **Switches the model for you.** On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the job or the project is small. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
-- **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat had to be re-read at full price, a line says so with the price. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
+- **Lets another model help.** The model under your message stays the same, but Codex can give a job to another one. On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the job or the project is small. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
+- **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat probably had to be re-read at full price, a line says so with an estimate. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
 - **Asks first, if you want that.** Switch on "Ask me before costly messages", and WisePick stops those two once before they run.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
@@ -54,7 +54,7 @@ Codex asks you to allow one command. Then it shows you three short steps that on
 2. Double-click **Install WisePick**. Windows may warn you, because the file is not signed. You can read what it does in [`setup.mjs`](setup.mjs) first.
 3. Quit the ChatGPT app completely, also from the icon near the clock, and open it again.
 4. Go to **Settings > Hooks > WisePick**, read the hook, and click **Trust**. Without this there is no advice.
-5. Start a new Codex chat and send a request of a sentence or two. A line starting with "WisePick" appears above the message box.
+5. Start a new Codex chat and type: Open the WisePick panel. If the Today tab does not ask you to trust the hook, WisePick is working. It stays quiet when it has nothing useful to say.
 
 **To open the panel:** in a chat, click **Show tabs** (top right), then the **three dots** next to "Open", then **WisePick**. If another tab is already open there, click **+** first.
 
@@ -68,13 +68,13 @@ There is no WisePick server, no account and no tracking.
 
 | What | Where it goes |
 |---|---|
-| The first message of each chat, if it is longer than 40 characters and WisePick cannot tell by itself what kind of job it is | To Luna, an OpenAI model, through your own ChatGPT account. It takes about 5 seconds and uses a little of your limit. A message that seems to hold a password or key is not sent |
+| The first message of each chat, if it is longer than 40 characters. On Sol this is skipped when the message is clear or a general question. On any model it is skipped when you say who should do the job. If you switch on checking every message, later ones go too | To Luna, an OpenAI model, through your own ChatGPT account. It takes about 5 seconds and uses a little of your limit. A message that seems to hold a password or key is not sent |
 | Big files Codex asks about, and a chat when you ask for a summary | Also to Luna, in the same way. What looks like a password or key is replaced by [hidden] first |
 | Your progress, settings, notes and log | They stay on your computer, in `.codex\wisepick-data`. Notes can quote your files |
 | Once a day while you use the panel: "what is the newest version?" | To GitHub. Like opening any web page, it shows GitHub your internet address, and nothing about you or your work |
 | A skill you said yes to | Downloaded from GitHub, or from its public copy, jsDelivr |
 
-Files that look like passwords or keys (`.env`, `auth.json`, `*.pem` and similar) are never read. In other files and chats, WisePick hides what clearly looks like a password or key, but it cannot notice every one.
+Files that look like passwords or keys (`.env`, `auth.json`, `*.pem` and similar) are never read. In other files and chats, WisePick hides what clearly looks like a password or key in what it reads, but Codex can still open a file itself, and it cannot notice every one.
 
 ## The skills
 
@@ -157,11 +157,11 @@ No dependencies. From this folder, in PowerShell:
     node setup.mjs preview       # shows what installing would change, and changes nothing
     node setup.mjs install
     node setup.mjs check         # asks Luna one question
-    node tests/run-tests.mjs     # uses no tokens, downloads a few small skills
+    node tests/run-tests.mjs     # uses no tokens, downloads a few small skills. Add 1/3, 2/3 or 3/3 to run a part
     node tools/skills.mjs check  # which skills changed since they were reviewed
     node tools/pack.mjs          # builds the zip
 
-For a new version, change the number in `core.mjs`, `plugin.json`, `panel.html` and `latest.json`. A test checks that they agree. Setup keeps a backup of every file it changes.
+For a new version, change the number in `core.mjs`, `plugin.json`, `panel.html` and `latest.json`. A test checks that they agree. Setup keeps a backup of your own files that it changes: `AGENTS.md`, `config.toml`, `hooks.json` and the helper files.
 
 ## Licence
 

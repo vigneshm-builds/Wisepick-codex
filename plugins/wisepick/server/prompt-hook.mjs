@@ -70,7 +70,7 @@ why: one plain sentence for a student, about the job and not about models. Examp
 export function parseJudge(text) {
   const j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
   if (!['basic', 'normal', 'hard'].includes(j.work) || !['low', 'medium', 'high'].includes(j.effort)) throw new Error('Unexpected answer');
-  return { work: j.work, steps: j.steps === 'one' ? 'one' : 'many', big: j.size === 'big', effort: j.work === 'hard' && j.effort === 'low' ? 'high' : j.effort, need: NEEDS.includes(j.need) ? j.need : null, why: String(j.why || '').replace(/\s+/g, ' ').slice(0, 140) };
+  return { work: j.work, steps: j.steps === 'one' ? 'one' : 'many', big: j.size === 'big', effort: j.work === 'hard' ? 'high' : j.effort, need: NEEDS.includes(j.need) ? j.need : null, why: String(j.why || '').replace(/\s+/g, ' ').slice(0, 140) };
 }
 export const judge = async (prompt, ask = askLuna) => { const r = await ask('Sort this request.', prompt.slice(0, 6000), AbortSignal.timeout(15_000), { system: JUDGE, name: 'judge' }); return { ...parseJudge(r.text), luna: r.luna }; };
 
@@ -83,30 +83,46 @@ const SIGNS = [
   ['skills', /\b(find|install|is there|get)\b.{0,20}\bskills?\b/],
   ['git', /\b(merge conflict|pull request|new branch|undo (my|the) (last )?commit)/],
   ['write', /\b(essay|cover letter|blog post|sound(s)? (more )?human)\b/],
-  ['security', /\b(add|build|make|create|secure)\b.{0,30}\b(log ?in|sign ?in|sign ?up|authentication|password)\b/],
+  ['security', /^(?!.*\b(blue|red|green|yellow|orange|purple|pink|black|white|gr[ae]y|dark(er)?|light(er)?|colou?rs?|bigger|smaller|larger|wider|font|round(ed)?|cent(er|re)(ed)?|align\w*|padding|margin|prettier|nicer|looks?)\b).*\b(add|build|make|create|secure)\b.{0,30}\b(log ?in|sign ?in|sign ?up|authentication|password)\b/],
   ['ui', /\b(redesign|landing page|make (it|this|the \w+) (look|prettier|nicer))\b/],
   // "still" and "again" are about an earlier fix, and the tips have better words for that
   ['debug', /^(?!.*\b(still|again)\b).*(\b(fix|debug|solve|repair)\b.{0,60}\b(bugs?|issues?|errors?|problems?|crash\w*|broken|fail\w*)\b|(\b(not|stopped|stops)|n'?t) (work|load|open|respond|sav)(ing|s)?\b|\bkeeps? (crashing|failing)\b)/],
 ];
 // Clear signs of hard work, for messages that Luna does not read. Anything else stays with the chat's own model.
-const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|billed) twice|(people|users|customers)\b.{0,20}\b(buy|book|pay|order|reserve|edit|change|update|join|claim)\b.{0,30}\b(at once|at the same time)|without (losing|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|handled|kept safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
+const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|billed|paid|pay) twice|(people|users|customers)\b.{0,20}\b(buy|book|pay|order|reserve|edit|change|update|join|claim)\b.{0,30}\b(at once|at the same time)|without (losing|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|handled|kept safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
 const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|luna)\b|\b(do|write|fix|build|handle|review|check|finish|solve|make|change|update|test|read) (it|this|that|these|everything|the [\w ]{1,30}) yourself\b(?!-)|\b(no|without|(don'?t|do not|never) use) (any |an )?(other |another )?(helpers?|sub-?agents?|agents?)\b|\b(no|without|(don'?t|do not|never) use) (any )?(other|another) models?\b|\b(don'?t|do not|never|without) (delegat\w+|(hand|giv|pass)\w* (this|it|that|the (job|work))\b)|\b(give|hand|pass|leave)\b[^.!?\n]{0,30}\bto (gpt[-\d. ]*)?(astra|sol|luna)\b|\bstay on (this|the current) model\b/i; // the person chose who does it
-// Fixes that already failed, more than one: Sol had its try, so Astra comes in at once.
-const STUCK = /\b(still|again|back|keeps?)\b.{0,60}\bafter\b.{0,12}\b(two|three|four|five|many|several|earlier|previous|\d+)\b.{0,12}\b(fixes|tries|attempts)\b|\b(two|three|four|many|several|earlier|previous|both|all)\b.{0,20}\bfixes\b.{0,12}\b(did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\b|\btried\b.{0,15}\b(twice|(two|three|four|five|many|several|[2-9]) (\w+ )?(times|fixes|things|ways|attempts))\b.{0,60}\b(still|not|fails?|keeps?|again|neither|\w+n't|didnt|doesnt|dont|wont|cant|isnt)\b/;
+// Fixes that already failed, more than one: Sol had its try, so Astra comes in at once. Logging in or uploading twice is not a fix.
+const N = '(?:two|three|four|five|many|several|earlier|previous|both|all|[2-9])', FIXES = '(?:fix(?:es)?|patch(?:es)?|repairs?)', BAD = "(?:still|again|back|returned|not|fails?|failed|keeps?|neither|none|nothing|\\w+n't|didnt|doesnt|dont|wont|cant|isnt)";
+const TRIES = '(?:\\w+ )?(?:times|things|ideas|approaches|attempts|solutions|ways(?! to\\b))';
+const STUCK = new RegExp([
+  `\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d+)\\b.{0,12}\\b${FIXES}\\b`,
+  `\\b${N}\\b.{0,20}\\b${FIXES}\\b.{0,12}\\b(?:did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\\b`,
+  `\\btried\\b.{0,15}\\b${N} (?:\\w+ )?${FIXES}\\b.{0,60}\\b${BAD}\\b`,
+  `\\b(?:fix(?:ed|ing)?|patch(?:ed|ing)?|repair(?:ed|ing)?|solv(?:ed?|ing)|debug(?:ged|ging)?)\\b.{0,30}\\b(?:twice|${N} times)\\b.{0,60}\\b${BAD}\\b`,
+  `\\btried\\b.{0,15}\\b(?:twice|${N} times)\\b.{0,10}\\bto (?:fix|patch|repair|solve|debug)\\b.{0,60}\\b${BAD}\\b`,
+  "\\b(?:sol|codex|you) (?:could ?n'?t|could not|cannot|can'?t|did ?n'?t|did not) find (?:the|its|a) (?:real )?cause\\b",
+].join('|'));
+// These words are also used for ordinary attempts, so they count only when nothing says it was one.
+const TRIED = new RegExp(`\\btried\\b.{0,15}\\b${N} ${TRIES}\\b.{0,60}\\b${BAD}\\b|\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d+)\\b.{0,12}\\b(?:tries|attempts)\\b`), ACTION = /\b(log(ging|ged)? ?(in|on|out)|sign(ing|ed)? ?(in|on|up)|upload\w*|download\w*|submit\w*|sav(e|ed|ing)|send\w*|refresh\w*|reload\w*|pay(ing|ment)?|order\w*|book\w*|regist\w*|connect\w*|open\w*|password|install\w*|times)\b/;
+const isStuck = t => STUCK.test(t) || (TRIED.test(t) && !ACTION.test(t));
 // What the person typed around a long paste is at its start or its end.
 const ends = p => (p.length > 600 ? `${p.slice(0, 300)} . ${p.slice(-300)}` : p);
 // "What is a loop?" is not about this project, so it gets no list of what the project has.
-const GENERAL = /^\W*(what('?s| is| are| does| do)|explain|how (do|does|can|to)|why (is|are|do|does)|(tell|teach) me)\b/i, HERE_TOO = /\b(this|these|my|our|here|we)\b|\bthe (app|project|code|repo|page|file|site|test|button|form|screen|error|bug)\w*\b|[\w-]+\.[a-z]{2,4}\b/i;
+const GENERAL = /^\W*(?:(?:please|hi|hey|hello|ok|okay|can you|could you)\W+)*(what('?s| is| are| does| do)|explain|how (do|does|can|to)|why (is|are|do|does)|(tell|teach) me)\b/i, HERE_TOO = /\b(this|these|my|our|here|we)\b|\bthe (app|project|code|repo|page|file|site|test|button|form|screen|error|bug)\w*\b|[\w-]+\.[a-z]{2,4}\b/i;
 export const general = p => p.length <= 600 && GENERAL.test(p) && !HERE_TOO.test(p);
+// "Hi" and "Open the WisePick panel" need nothing from the project. What the project has is sent with the next message instead.
+const IDLE = /^\W*(hi|hey|hello|yo|good (morning|afternoon|evening)|thanks?( you)?|ok(ay)?|test(ing)?)( (there|codex|again))?\W*$|^\W*(please )?(open|show)( me)? (the )?wisepick( panel)?\W*$/i;
+export const idle = p => IDLE.test(p) || general(p);
 export function quick(prompt) {
   const need = prompt.length > 600 ? null : SIGNS.find(([, sign]) => sign.test(prompt.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ')))?.[0] || null;
-  const low = t => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim(), p = prompt.length > 600 ? '' : low(prompt), stuck = STUCK.test(low(ends(prompt))), hard = stuck || HARD.test(p);
+  const low = t => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim(), p = prompt.length > 600 ? '' : low(prompt), stuck = isStuck(low(ends(prompt))), hard = stuck || HARD.test(p);
   return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard, stuck, scene: scene(prompt) };
 }
 
-// Read the way people type it, also with curly quotes, and not inside a long paste.
-export const decided = prompt => OWN.test(ends(prompt).replace(/[\u2018\u2019]/g, "'"));
+// Read the way people type it, also with curly quotes. A wish can stand anywhere in a message, but in a very long one the middle is a paste.
+export const decided = prompt => OWN.test((prompt.length > 2000 ? ends(prompt) : prompt).replace(/[\u2018\u2019]/g, "'"));
 const TITLES = { debug: 'Something to fix', security: 'A security job', video: 'A video', slides: 'A presentation', diagram: 'A diagram', research: 'Something to look up', write: 'Something to write', skills: 'A question about skills', git: 'A Git job', ui: 'A page or its look', plan: 'A plan', learn: 'Something to learn', web: 'A web page job', react: 'A React job', database: 'A database job', check: 'A last check', code: 'A code job' };
+export const without = (tip, why) => { const s = sentence(why); return s ? String(tip || '').replace(s, () => '').replace(/ {2,}/g, ' ').trim() : tip; };
 export const titleOf = j => TITLES[j.need] || 'A request'; // for the panel. The message itself is never written down
 const TALK = ['plan', 'learn', 'skills', 'write', 'research', 'video', 'slides', 'diagram']; // the answer is the talk itself, or needs a skill of its own
 const RANK = { none: 0, minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 };
@@ -116,8 +132,8 @@ export function advise(j, model, effort, files = 0) {
   // WisePick does not move the model picker (hooks have no way to), so the job goes to a helper with the right model and effort. A helper starts from zero, so handing over a small job costs more
   // (measured in a toy project: $0.37 instead of $0.26). In a real project one fix takes 20 to 40 steps, and then it pays (measured: $0.90 and $1.01 instead of $1.90, but 15 minutes instead of 9).
   const give = (agent, name, eff, how) => { to = name; sw = { to: name, effort: eff, part: agent === 'deep_thinker' }; context = `WisePick: ${how} The person switched on automatic model choice in WisePick, but what their own message says about models or helpers comes first. In your answer, say in one line which model did the work.`; };
-  const whole = agent => `Give the whole job to the ${agent} agent in one call, with the person's request, the paths and any decision from this chat it needs. Before that call, tell the person in one line that Sol does this job and that it can take several minutes. If a skill applies, name the path of its SKILL.md. Wait for it with one long timeout. While it works, read nothing and run nothing: every step of yours costs more than its. When it reports, read the diff once. Run only the checks that it did not run, that failed, or that you have a reason to doubt. If it left a problem that touches what the person asked for, send it back once to fix that. Tell the person in plain words about every problem that is still there.`;
-  const small = j.work === 'basic' && j.big, normal = j.work === 'normal' && (j.big || (j.steps === 'many' && j.effort !== 'low' && files >= REAL)) && !TALK.includes(j.need);
+  const whole = agent => `Give the whole job to the ${agent} agent in one call, with the person's request, the paths and any decision from this chat it needs. Before that call, tell the person in one line that Sol does this job and that it can take several minutes. If a skill applies, name the path of its SKILL.md. Wait for it with one long timeout. While it works, read nothing and run nothing: every step of yours costs more than its. When it reports, read the diff once. Run only the checks that it did not run, that failed, or that you have a reason to doubt. If it left a problem that touches what the person asked for, send it back once to fix that. In your answer, name every cause that was fixed, and tell the person in plain words what the helper did not check and every problem that is still there.${j.need === 'security' ? ' This is about security: tell the helper that it may do the job, but must stop and report if a choice could give somebody access to data or money.' : ''}`;
+  const small = j.work === 'basic' && j.big, normal = j.work === 'normal' && (j.big || (j.steps === 'many' && j.effort !== 'low' && files >= REAL)) && !TALK.includes(j.need) && j.need !== 'security'; // who may see what is worth Astra's eyes, when it is already here
   if (me === 'Astra' && small) give('basic_worker', 'Sol', 'Medium', `this looks like a lot of basic work. ${whole('basic_worker')} If it turns out to be harder than that, do it yourself.`);
   else if ((me === 'Astra' ? normal : me === 'Luna' && j.work === 'normal' && j.steps === 'many' && !TALK.includes(j.need))) give('sol_worker', 'Sol', 'High', `this is ordinary work with many steps, which Sol does well. ${whole('sol_worker')} If it reports that the job is harder than that, ${me === 'Astra' ? 'take over yourself' : 'ask the deep_thinker agent'}.`);
   // Measured on one hard bug: Sol alone $0.10 to $0.15, with Astra's help $0.44 to $0.52, both right. So Sol tries first.
@@ -161,7 +177,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   if (SUMMARY.test(prompt)) {
     const h = file && await writeHandoff(file, id, { ask, now }).catch(() => null);
     if (!h) return { decision: 'block', reason: 'WisePick could not write a summary, because this chat has no messages yet.' };
-    log({ ts: new Date(now).toISOString(), kind: 'summary', prompt: 'WisePick summary', tip: 'Luna wrote a summary of a chat, because you asked for it.', handoff: h.file, luna: h.luna });
+    log({ ts: new Date(now).toISOString(), kind: 'summary', title: 'A chat summary', tip: h.luna ? 'Luna wrote a summary of a chat, because you asked for it.' : 'Luna was not available, so the last messages of a chat were copied as they are.', handoff: h.file, luna: h.luna });
     return { decision: 'block', reason: `WisePick: the summary is ready, written by ${h.by}. Your chat's own model did not run.\n\nStart a new chat in the same project and paste this:\n\n${starter(h.file)}` };
   }
   const cold = set.ask || set.tips ? shouldStop(st, e.model, now, state[id]) : null;
@@ -171,45 +187,52 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     const why = cold.switched ? 'you changed its model' : `it has been idle for ${ago(cold.idle)}`, size = `${Math.round(cold.ctx / 1000)}k`, usd = `$${cold.cost.toFixed(2)}`, row = { ts: new Date(now).toISOString(), ctx: cold.ctx, cost: cold.cost, model: cold.model, why };
     if (set.ask) {
       log({ ...row, kind: 'stop' });
-      return { decision: 'block', reason: `WisePick paused this before it cost anything.\n\nThis chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} would first re-read all of it at full price: about ${usd} at list prices, before doing any work.\n\nCHEAPER: start a new chat in the same project and send your message there. Does it need what was said here? Send this first, and Luna, a small model, reads this chat and sums it up:\nWisePick summary\n\nTO GO ON HERE ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
+      return { decision: 'block', reason: `WisePick paused this before it cost anything.\n\nThis chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} would probably first re-read all of it at full price: up to about ${usd} at list prices, before doing any work.\n\nCHEAPER: start a new chat in the same project and send your message there. Does it need what was said here? Send this first, and Luna, a small model, reads this chat and sums it up:\nWisePick summary\n\nTO GO ON HERE ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
     }
-    extra.note = `This chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} had to re-read all of it: about ${usd} at list prices. Start a new chat for your next task. To take along what matters, send here: WisePick summary`;
+    extra.note = `This chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} probably had to re-read all of it: up to about ${usd} at list prices. Start a new chat for your next task. To take along what matters, send here: WisePick summary`;
     log({ ...row, kind: 'cold', title: `A chat of ${size} tokens`, tip: extra.note });
   }
   if (prompt.trim().startsWith('/')) return null;
   const files = () => extra.files ??= sourceFiles(projectRoot(e.cwd)); // asked for at most once
-  if (set.map && !st?.ctx && prompt.trim() && !general(prompt) && !asksForSkills(prompt)) extra.map = codeMap(e.cwd, Date.now, files());
+  const rest = idle(prompt), later = `map:${id}`; // nothing to do in the project yet
+  if (set.map && prompt.trim() && !asksForSkills(prompt)) {
+    if (rest && !st?.ctx) { state[later] = now; saveState(state, now); }
+    else if (!rest && (!st?.ctx || state[later])) { extra.map = codeMap(e.cwd, Date.now, files()); if (state[later]) { delete state[later]; saveState(state, now); } }
+  }
+  const cwd = rest ? '' : e.cwd, line = () => hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd, ctx: st?.ctx || 0, now });
+  const warn = () => { const w = set.tips && secret(prompt) ? line() : ''; return w ? { systemMessage: `WisePick: ${w}` } : {}; }; // for the answers below that end here
   if (extra.person) extra.careful = careful(prompt);
   const wants = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick skill \W?([a-z0-9-]+)/i.exec(prompt), asked = wants && find(wants[1].toLowerCase());
-  if (asked) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns.` } };
+  if (asked) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns.` } };
   if (wantsSuperpowers(prompt) && !hasPlugin('superpowers') && !(now - state[`superpowers:${id}`] < AGAIN)) { // once per chat, and in Codex's own answer: a line from here would only show up after the install
     state[`superpowers:${id}`] = now; saveState(state, now); extra.map = '';
-    return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: this is about the full Superpowers plugin, and the person has not heard yet what it costs. Do not install it in this answer. If they only ask how, answer that too. Tell them in a few plain sentences: it works carefully, but it uses much more of their limit than normal. It tells Codex to use its skills in every chat, even for small questions, and for a bigger job it can start a new helper for each task, another to review each one, and up to five rounds of fixes. Lighter: only two small parts of it that WisePick has checked, by sending "Add the WisePick skill systematic-debugging" or "Add the WisePick skill verification-before-completion". Then ask which they want, and install all of it only after their yes. Do any other work in their message as usual.` } };
+    return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: this is about the full Superpowers plugin, and the person has not heard yet what it costs. Do not install it in this answer. If they only ask how, answer that too. Tell them in a few plain sentences: it works carefully, but it uses much more of their limit than normal. It tells Codex to use its skills in every chat, even for small questions, and for a bigger job it can start a new helper for each task, another to review each one, and up to five rounds of fixes. Lighter: only two small parts of it that WisePick has checked, by sending "Add the WisePick skill systematic-debugging" or "Add the WisePick skill verification-before-completion". Then ask which they want, and install all of it only after their yes. Do any other work in their message as usual.` } };
   }
-  if (set.coach && asksForSkills(prompt)) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
+  if (set.coach && asksForSkills(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
   if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt, chat: id, first: !st?.ctx, now };
   if (!set.router || (short && !fast.need && !fast.hard && !(fast.scene && set.coach))) {
-    const line = set.tips && prompt.trim() ? hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }) : '';
-    return line ? { systemMessage: `WisePick: ${line}` } : null;
+    const said = set.tips && prompt.trim() ? line() : '';
+    return said ? { systemMessage: `WisePick: ${said}` } : null;
   }
   // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
   const mayPause = set.ask && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !decided(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
   if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
   const t = Date.now(), first = !st?.ctx, model = e.model || st?.model || '';
   // Luna's answer takes about 5 seconds, so it is skipped when the message itself is clear enough and Sol, who starts every job, is already here. A message with a password or key in it is never sent.
-  const clear = nameOf(model) === 'Sol' && !!(fast.need || fast.hard || fast.scene) && !set.every;
+  const clear = nameOf(model) === 'Sol' && !!(fast.need || fast.hard || fast.scene || rest) && !set.every;
   const own = decided(prompt), useful = !own && (set.coach || set.auto || set.tips); // no waiting for an answer that cannot change anything
   const seen = useful && !short && !hidden && !clear && (first || set.every) ? await judge(prompt, ask).catch(() => null) : null, full = !!seen;
   const { luna, ...j } = full ? { ...seen, ...(fast.stuck ? { work: 'hard', effort: 'high' } : {}), scene: fast.scene, stuck: fast.stuck } : fast, a = (full || fast.hard) && !own && set.auto ? advise(j, model, st?.effort, nameOf(model) === 'Astra' && j.work === 'normal' && !j.big ? files().length : 0) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
-  if (mayPause && full && j.work !== 'hard' && !a.sw) {
+  const kept = ({ why, ...x }) => x; // Luna's reason can repeat something private, so it is shown once and not written down
+  if (mayPause && full && j.work !== 'hard' && j.need !== 'security' && !a.sw) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';
-    log({ ts: new Date(now).toISOString(), kind: 'pause', title: titleOf(j), ...j, from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
+    log({ ts: new Date(now).toISOString(), kind: 'pause', title: titleOf(j), ...kept(j), from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
     return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this for about a quarter of the price. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
   }
-  const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: own, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd: e.cwd }) : { lines: [set.tips && hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
-  if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', title: titleOf(j), ...j, from: nameOf(model), to: a.to, tip: t2.lines.join(' '), ms: Date.now() - t, luna });
+  const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: own, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd }) : { lines: [set.tips && line(), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
+  if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', title: titleOf(j), ...kept(j), from: nameOf(model), to: a.to, tip: without(t2.lines.join(' '), j.why), ms: Date.now() - t, luna });
   const out = {};
   const context = [t2.context, a.context].filter(Boolean).join('\n');
   if (context) out.hookSpecificOutput = { hookEventName: 'UserPromptSubmit', additionalContext: context };

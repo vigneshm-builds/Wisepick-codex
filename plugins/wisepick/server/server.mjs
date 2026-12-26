@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { VERSION, saveSettings, smartRead, snapshot as base, usageToday } from './core.mjs';
+import { VERSION, noteRoute, saveSettings, smartRead, snapshot as base, usageToday } from './core.mjs';
 import { coach, declined, learned } from './coach.mjs';
 import { EXPLORE } from './tips.mjs';
 import { HABITS } from './lesson.mjs';
@@ -103,6 +103,7 @@ async function call(name, args, signal) {
   if (name === 'wisepick_handoff') {
     const chat = usageToday().chats.find(c => c.id === args.id); if (!chat) throw new Error('That chat was not used today.');
     const h = await writeHandoff(chat.file, chat.id);
+    noteRoute({ ts: new Date().toISOString(), kind: 'summary', title: 'A chat summary', tip: h.luna ? 'Luna wrote a summary of a chat, because you asked for it.' : 'Luna was not available, so the last messages of a chat were copied as they are.', luna: h.luna });
     return { ...text('ok'), structuredContent: { starter: starter(h.file), by: h.by } };
   }
   throw Object.assign(new Error(`Unknown tool: ${name}`), { code: -32602 });

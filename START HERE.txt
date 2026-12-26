@@ -24,9 +24,8 @@ IT LETS THE RIGHT MODEL DO THE JOB
 
 Start your chats on Sol. If Sol gets stuck on a hard job, it calls Astra by itself. If you are on Astra
 and send an ordinary job with many steps, Sol does it. Small jobs, and most jobs in small projects,
-stay with Astra. A line starting with
-"Switching" tells you each time. The model name under the message box does not move, because WisePick
-cannot change it.
+stay with Astra, and so do jobs about security. A line starting with "Switching" tells you each time.
+The model name under the message box does not move, because WisePick cannot change it.
 WisePick never stops your work, unless you switch on "Ask me before costly messages" in Settings.
 To decide yourself, write "use Astra", "do it yourself" or "do not delegate", or switch it
 off in Settings.
@@ -56,14 +55,15 @@ WHAT IT DOES WITH YOUR DATA
 
 Luna, a small OpenAI model, may read these, through your own ChatGPT account:
   - the first message of a chat, to judge the model and the skill. That takes about 5 seconds.
-    It is skipped when the message is short or clear, or when you name the model yourself
+    It is skipped when the message is short, when you say who should do the job, and on Sol
+    also when the message is clear or a general question
   - big files that Codex needs. Luna writes short notes about them
   - an old chat, only when you ask WisePick to sum it up
 Passwords and keys that WisePick recognises are kept out. It cannot recognise all of them, so never
 put a real one in a chat.
 
 On this computer it keeps, in %USERPROFILE%\.codex\wisepick-data: what kind of job it
-was, a short reason from Luna, token counts, the notes about files with the question Codex asked, chat summaries, and your
+was, token counts, the notes about files with the question Codex asked, chat summaries, and your
 progress. It does not keep your messages, except in a chat summary you asked for. You can delete that
 folder at any time. You can switch any of this off in the Settings tab.
 

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
 import { MARK, ourAgent, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
 import { helpersOn, rulesState, setHelpers, setRules, withoutHelpers, withoutRules } from './plugins/wisepick/server/rules.mjs';
-import { titleOf } from './plugins/wisepick/server/prompt-hook.mjs';
+import { titleOf, without } from './plugins/wisepick/server/prompt-hook.mjs';
 import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -43,11 +43,11 @@ function withoutOldHook(text) {
   }
   return n ? JSON.stringify(doc, null, 2) + '\n' : null;
 }
-// Versions before 2.6 wrote down the first 120 characters of a message. An update takes them out.
+// Versions before 2.6 wrote down the first 120 characters of a message, and 2.6.0 still wrote down Luna's reason, which can repeat some of it. An update takes both out.
 function forgetMessages() {
-  const f = path.join(DATA, 'routes.jsonl'), t = read(f); if (!t || !t.includes('"prompt"')) return;
-  const out = t.split('\n').flatMap(l => { try { const { prompt, ...r } = JSON.parse(l); return [JSON.stringify(prompt === undefined || r.title ? r : { ...r, title: r.kind === 'cold' ? prompt : titleOf(r) })]; } catch { return []; } });
-  fs.writeFileSync(f, out.join('\n') + '\n');
+  const f = path.join(DATA, 'routes.jsonl'), t = read(f); if (!t) return;
+  const out = t.split('\n').flatMap(l => { try { const { prompt, ...r } = JSON.parse(l); if (r.work && r.why) { r.tip = without(r.tip, r.why); delete r.why; } return [JSON.stringify(prompt === undefined || r.title ? r : { ...r, title: r.kind === 'cold' ? prompt : titleOf(r) })]; } catch { return []; } });
+  if (out.join('\n').trim() !== t.trim()) fs.writeFileSync(f, out.join('\n') + '\n');
 }
 // Settings in config.toml that this script owns are marked, so uninstall removes only its own.
 const config = path.join(HOME, 'config.toml');
@@ -73,6 +73,7 @@ function removeOld() {
 if (!codex && cmd !== 'uninstall') { console.error('Codex was not found on this computer. Install the ChatGPT app from the Microsoft Store, open it and sign in once, then run this again.'); process.exit(1); }
 // Before anything is changed: a helper file the person wrote themself stops us. Our own older files do not.
 if (cmd === 'preview' || cmd === 'install') for (const a of AGENTS) { const cur = read(path.join(HOME, 'agents', a)); if (cur !== null && cur !== read(path.join(HERE, 'agents', a)) && !ourAgent(a, cur) && !process.argv.includes('--replace-agents')) { console.error(`You already have a different ${path.join(HOME, 'agents', a)}. Nothing was changed. Add --replace-agents to replace it (a backup is kept).`); process.exit(1); } }
+if (cmd === 'preview' || cmd === 'install') { const old = read(hooksFile); if (old) try { withoutOldHook(old); } catch { console.error(`${hooksFile} is not valid JSON, so nothing was changed.`); process.exit(1); } }
 if (cmd === 'install' && process.argv.includes('--copy')) {
   const to = APP;
   if (path.resolve(to).toLowerCase() !== path.resolve(HERE).toLowerCase()) {
@@ -81,10 +82,21 @@ if (cmd === 'install' && process.argv.includes('--copy')) {
     const next = `${to}.new`, before = `${to}.old`, drop = d => { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* tried again at the next update */ } };
     drop(next); drop(before);
     try { for (const f of ['.agents', 'agents', 'plugins', 'setup.mjs', 'LICENSE', 'CREDITS.md', 'START HERE.txt', 'Uninstall WisePick.cmd']) if (fs.existsSync(path.join(HERE, f))) fs.cpSync(path.join(HERE, f), path.join(next, f), { recursive: true }); } catch (e) { drop(next); console.error(`The new files could not be copied, so nothing was changed: ${e.message}`); process.exit(1); }
-    try { if (fs.existsSync(to)) fs.renameSync(to, before); } catch { fs.cpSync(next, to, { recursive: true, force: true }); drop(next); } // in use, for example by an open app: put the new files over the old ones
+    const had = fs.existsSync(to);
+    try { if (had) fs.renameSync(to, before); } catch { // in use, for example by an open app: keep a copy, then put the new files over the old ones
+      try { fs.cpSync(to, before, { recursive: true }); } catch (e) { drop(before); drop(next); console.error(`The old version could not be saved, so nothing was changed: ${e.message}`); process.exit(1); }
+      fs.cpSync(next, to, { recursive: true, force: true }); drop(next);
+    }
     if (fs.existsSync(next)) { try { fs.renameSync(next, to); } catch (e) { if (!fs.existsSync(to) && fs.existsSync(before)) fs.renameSync(before, to); drop(next); console.error(`The new version could not be put in place, so the old one stays: ${e.message}`); process.exit(1); } }
+    const code = spawnSync(process.execPath, [path.join(to, 'setup.mjs'), 'install', ...process.argv.slice(3).filter(a => a !== '--copy')], { stdio: 'inherit' }).status ?? 1;
+    // The old version stays until the new one is really in. Code 2: the new one is in, and only something after it failed.
+    if (code !== 0 && code !== 2 && had) {
+      let back = true; try { fs.cpSync(before, to, { recursive: true, force: true }); } catch { back = false; }
+      console.error(back ? 'The update did not finish, so the files of the old version are back. Your old version stays.' : `The update did not finish. Your old version is still in ${before}.`);
+      if (!back) process.exit(code);
+    }
     drop(before);
-    process.exit(spawnSync(process.execPath, [path.join(to, 'setup.mjs'), 'install', ...process.argv.slice(3).filter(a => a !== '--copy')], { stdio: 'inherit' }).status ?? 1);
+    process.exit(code);
   }
 }
 if (cmd === 'preview' || cmd === 'install') {
@@ -110,7 +122,7 @@ if (cmd === 'preview' || cmd === 'install') {
   setRules(settings().rules); setHelpers(settings().auto); // off stays off when the person switched them off in the panel
   if (cleaned) write(hooksFile, cleaned);
   setHelper(true);
-  if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(1); }
+  if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(2); }
   if (HERE.toLowerCase() === APP.toLowerCase() && fs.existsSync(path.join(BEFORE, 'plugins', 'wisepick'))) try { fs.rmSync(BEFORE, { recursive: true, force: true }); } catch { /* in use: harmless leftovers */ }
   console.log(`
 Installed. Three steps are left, and only you can do them:
@@ -132,12 +144,14 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
 } else if (cmd === 'compact') {
   console.log(setCompact(process.argv[3] !== 'off'));
 } else if (cmd === 'uninstall') {
-  if (!codex) console.log('The ChatGPT app was not found, so only the files WisePick added are removed.');
   run('plugin', 'remove', ID); run('plugin', 'marketplace', 'remove', 'wisepick-local');
   for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); const cur = read(f); if (cur !== null && (cur === read(path.join(HERE, 'agents', a)) || ourAgent(a, cur))) fs.rmSync(f); }
   adoptMarks(); if (hasOld()) removeOld();
   setHelper(false); setCompact(false);
   const t = read(rules); if (t && withoutHelpers(withoutRules(strip(t))) !== t) write(rules, withoutHelpers(withoutRules(strip(t))));
   try { const f = path.join(HOME, 'wisepick-data', 'coach.json'), s = JSON.parse(fs.readFileSync(f, 'utf8')); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); } catch { /* nothing saved yet */ } // installing again welcomes again
+  // Say it only when it is true: Codex itself is asked whether the plugin is gone.
+  const list = run('plugin', 'list'), left = list.out.split('\n').find(l => l.trim().startsWith(ID) && /installed/i.test(l) && !/not installed/i.test(l));
+  if (!list.ok || left) { console.error(`${codex ? 'Not finished: Codex ' + (left ? 'still has the WisePick plugin.' : 'did not say whether the WisePick plugin is gone.') : 'Not finished: the ChatGPT app was not found, so the plugin itself could not be removed.'} The helpers, rules and settings that WisePick added are gone. Quit the ChatGPT app fully, also from the icon near the clock, and run this again. Or remove WisePick in the app, under Plugins.`); process.exit(1); }
   console.log(`Removed. Two folders are left, and you can delete both: ${path.join(HOME, 'wisepick-data')} (your activity log and progress) and ${APP} (this uninstaller).`);
 } else { console.error('Use: preview, install, check or uninstall'); process.exit(1); }

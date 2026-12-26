@@ -53,7 +53,7 @@ export function setup(s) { // what Codex must do after adding a skill that needs
 }
 const extra = s => (s.with || []).filter(id => !where(id)); // skills it calls that are not here yet
 export const count = s => (s.count || s.files.length) + extra(s).reduce((n, id) => n + entry(id).files.length, 0);
-export const brings = s => extra(s).filter(find).map(id => `"${find(id).title}"`).join(', ');
+export const brings = s => extra(s).map(id => `"${find(id)?.title || id}"`).join(', '); // also the small parts that have no entry of their own
 // For "what skills do I need?": one skill for each kind of job, those already here, and those whose own words are in the message. The whole list would cost more than it helps.
 const HAVE = /\bskills? (do|did) (i|we) (already |now |currently )?have\b|\bskills? (that )?(i|we) (already |now |currently )?have\b|\bskills? (are |is )?(already |now |currently )?installed\b/i, DULL = new Set('about which what skill skills need this that have with your project help from when more them they want should would could best good here does'.split(' '));
 export function shortlist(prompt = '') {

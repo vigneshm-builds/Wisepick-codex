@@ -54,7 +54,7 @@ export function tip(c, told, { prompt, hard, first, compacted, quiet, ctx = 0, c
   for (const [id, used] of Object.entries(USED)) if (used.test(p) && !(leak && id === 'secrets')) c.known[id] ??= now;
   const fresh = id => !c.known[id] && !c.tips[id] && !c.done.includes(id);
   const say = (id, text = card(id).tip) => { c.tips[id] = now; c.suggest = id; told.tip = (told.tip || 0) + 1; return `${text} More in WisePick > Explore: "${card(id).title}"`; };
-  if (leak && !told.secret) { told.secret = 1; return say('secrets'); } // the one thing worth saying even when another tip was shown
+  if (leak) { const n = told.tip || 0, said = say('secrets'); told.tip = n; return said; } // every time, and it does not use up a tip
   if (quiet || told.tip >= PER_CHAT) return '';
   const typed = p.length <= 1500 ? p : ''; // longer than that is mostly pasted text, which says nothing about the person
   const id = compacted && fresh('compact') ? 'compact' : SIGNS.find(([k, sign, chat]) => (!chat || ctx > 0) && sign.test(typed) && fresh(k))?.[0]

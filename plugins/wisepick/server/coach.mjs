@@ -20,7 +20,7 @@ export function save(c) {
 }
 
 // Every job starts on Sol, also a hard one: it calls Astra when it gets stuck. Starting a hard job on Astra is fine too. Luna is fine for one small, clear step.
-export const bestFor = (j, me) => (j.work === 'hard' && me === 'Astra' ? 'Astra' : 'Sol');
+export const bestFor = (j, me) => ((j.work === 'hard' || (j.need === 'security' && j.work !== 'basic')) && me === 'Astra' ? 'Astra' : 'Sol');
 const ANY = ['learn', 'video', 'slides', 'diagram', 'research', 'write', 'skills']; // jobs where a skill helps even when the work is easy
 export function verdict(j, model) {
   const me = nameOf(model), best = bestFor(j, me);

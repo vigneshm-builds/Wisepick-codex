@@ -96,11 +96,11 @@ const N = '(?:two|three|four|five|many|several|earlier|previous|both|all|[2-9])'
 const TRIES = '(?:\\w+ )?(?:times|things|ideas|approaches|attempts|solutions|ways(?! to\\b))';
 const STUCK = new RegExp([
   `\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d+)\\b.{0,12}\\b${FIXES}\\b`,
-  `\\b${N}\\b.{0,20}\\b${FIXES}\\b.{0,12}\\b(?:did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\\b`,
+  `\\b${N}\\b.{0,20}\\b(?:fixes|patches|repairs)\\b.{0,12}\\b(?:did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\\b`,
   `\\btried\\b.{0,15}\\b${N} (?:\\w+ )?${FIXES}\\b.{0,60}\\b${BAD}\\b`,
-  `\\b(?:fix(?:ed|ing)?|patch(?:ed|ing)?|repair(?:ed|ing)?|solv(?:ed?|ing)|debug(?:ged|ging)?)\\b.{0,30}\\b(?:twice|${N} times)\\b.{0,60}\\b${BAD}\\b`,
+  `\\b(?:fixed|patched|repaired|tried to (?:fix|patch|repair|solve|debug)|tried (?:fixing|patching|repairing|solving|debugging))(?: (?:it|this|that|them|the \\w+(?: \\w+)?))? (?:twice|${N} times)\\b.{0,60}\\b${BAD}\\b`,
   `\\btried\\b.{0,15}\\b(?:twice|${N} times)\\b.{0,10}\\bto (?:fix|patch|repair|solve|debug)\\b.{0,60}\\b${BAD}\\b`,
-  "\\b(?:sol|codex|you) (?:could ?n'?t|could not|cannot|can'?t|did ?n'?t|did not) find (?:the|its|a) (?:real )?cause\\b",
+  "(?<!\\bif )\\b(?:sol|codex|you) (?:could ?n'?t|could not|did ?n'?t|did not) find (?:the|its|a) (?:real )?cause\\b",
 ].join('|'));
 // These words are also used for ordinary attempts, so they count only when nothing says it was one.
 const TRIED = new RegExp(`\\btried\\b.{0,15}\\b${N} ${TRIES}\\b.{0,60}\\b${BAD}\\b|\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d+)\\b.{0,12}\\b(?:tries|attempts)\\b`), ACTION = /\b(log(ging|ged)? ?(in|on|out)|sign(ing|ed)? ?(in|on|up)|upload\w*|download\w*|submit\w*|sav(e|ed|ing)|send\w*|refresh\w*|reload\w*|pay(ing|ment)?|order\w*|book\w*|regist\w*|connect\w*|open\w*|password|install\w*|times)\b/;

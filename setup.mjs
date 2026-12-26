@@ -85,7 +85,8 @@ if (cmd === 'install' && process.argv.includes('--copy')) {
     const had = fs.existsSync(to);
     try { if (had) fs.renameSync(to, before); } catch { // in use, for example by an open app: keep a copy, then put the new files over the old ones
       try { fs.cpSync(to, before, { recursive: true }); } catch (e) { drop(before); drop(next); console.error(`The old version could not be saved, so nothing was changed: ${e.message}`); process.exit(1); }
-      fs.cpSync(next, to, { recursive: true, force: true }); drop(next);
+      try { fs.cpSync(next, to, { recursive: true, force: true }); } catch (e) { let back = true; try { fs.cpSync(before, to, { recursive: true, force: true }); } catch { back = false; } drop(next); if (back) drop(before); console.error(`The new files could not be copied, so ${back ? 'the old version stays' : `only a copy of the old version is left, in ${before}`}: ${e.message}`); process.exit(1); }
+      drop(next);
     }
     if (fs.existsSync(next)) { try { fs.renameSync(next, to); } catch (e) { if (!fs.existsSync(to) && fs.existsSync(before)) fs.renameSync(before, to); drop(next); console.error(`The new version could not be put in place, so the old one stays: ${e.message}`); process.exit(1); } }
     const code = spawnSync(process.execPath, [path.join(to, 'setup.mjs'), 'install', ...process.argv.slice(3).filter(a => a !== '--copy')], { stdio: 'inherit' }).status ?? 1;
@@ -116,6 +117,8 @@ if (cmd === 'preview' || cmd === 'install') {
   if (!add.ok && !/already/i.test(add.out)) { console.error(`Codex refused the plugin source:\n${add.out}`); process.exit(1); }
   const inst = run('plugin', 'add', ID);
   if (!inst.ok) { if (hasOld()) run('plugin', 'marketplace', 'remove', 'wisepick-local'); console.error(/access is denied/i.test(inst.out) ? 'The ChatGPT app is using the current copy. Quit it fully (also from the system tray) and run this again.' : `Codex could not install the plugin:\n${inst.out}`); process.exit(1); }
+  // From here Codex has the new version, so a failure must not bring the old files back.
+  process.on('uncaughtException', e => { console.error(`The new version is in, but the setup did not finish: ${e.message}\nQuit the ChatGPT app fully (also from the system tray) and run this again.`); process.exit(2); });
   const hadOld = hasOld(); copyData(HOME, DATA); adoptMarks(); forgetMessages();
   for (const a of AGENTS) write(path.join(HOME, 'agents', a), read(path.join(HERE, 'agents', a)));
   write(rules, `${strip(read(rules) || '').trimEnd()}\n\n${BEGIN}\n${read(path.join(HERE, 'agents', 'AGENTS.block.md')).trim()}\n${END}\n`.trimStart());

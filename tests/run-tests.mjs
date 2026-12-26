@@ -436,7 +436,7 @@ const tests = {
   },
   async 'stuck: failed fixes bring Astra, trying to log in or upload twice does not'() {
     for (const p of ['I tried two fixes. The bug is back.', 'Both patches failed', 'You fixed it twice and it still crashes', 'I tried to fix this three times and it keeps failing', 'I tried twice to fix it and it still fails', 'Sol could not find the cause', 'It still crashes after two fixes']) assert.equal(h.quick(p).stuck, true, p);
-    for (const p of ['I tried twice and still can\u2019t log in', 'I tried twice to upload my homework and it still fails', 'I tried three times to sign in and it does not work', 'still cannot log in after 3 attempts', 'I refreshed the page twice and it is still blank', 'I tried two ways to pay and both did not work', 'add two fixes to the changelog']) assert.equal(h.quick(p).stuck, false, p);
+    for (const p of ['I tried twice and still can\u2019t log in', 'I tried twice to upload my homework and it still fails', 'I tried three times to sign in and it does not work', 'still cannot log in after 3 attempts', 'I refreshed the page twice and it is still blank', 'I tried two ways to pay and both did not work', 'add two fixes to the changelog', 'Fix this. I was charged twice and the refund did not arrive', "Fix the form, it submits twice and doesn't clear", "Check all buttons and fix any that don't work", "Fix the crash. If you can't find the cause, tell me", 'Fix the crash. If you did not find the cause, say so']) assert.equal(h.quick(p).stuck, false, p);
   },
   async 'one kind of job gets one effort, whatever the slider says'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), j = h.parseJudge('{"work":"hard","effort":"medium","steps":"many","need":"debug"}'); assert.equal(j.effort, 'high');
@@ -456,7 +456,7 @@ const tests = {
   async 'lessons: looking is not fixing, common words count, payment words too'() {
     const L = await import('../plugins/wisepick/server/lesson.mjs');
     for (const p of ['Look at the login screen and tell me why it fails. Do not edit files.', 'the total is wrong, only investigate', 'why does it crash', 'the page is blank, find out why', "it crashes, don't fix it yet"]) assert.equal(L.asksWhy(p), true, p);
-    for (const p of ['fix the login, do not change anything else', 'Fix it. Do not edit other files.', 'find out why it crashes and fix it', "fix the header but don't change the code style", 'fix the total without changes to the database', 'fix the bug', "don't change the files in docs, fix the menu"]) assert.equal(L.asksWhy(p), false, p);
+    for (const p of ['fix the login, do not change anything else', 'Fix it. Do not edit other files.', 'find out why it crashes and fix it', "fix the header but don't change the code style", 'fix the total without changes to the database', 'fix the bug', "don't change the files in docs, fix the menu", 'Fix the settings form. The email field must be read only.', 'Fix the header. It should just look like the old page.']) assert.equal(L.asksWhy(p), false, p);
     const c1 = { habits: [], lessons: [], told: {} }; assert.equal(L.lesson(c1, { prompt: 'make a plan for a study app, do not edit files', chat: 'a', first: true }), ''); assert.match(L.lesson(c1, { prompt: 'it crashes, tell me why. Do not edit files.', chat: 'b', first: true }), /change code only if they also asked/);
     for (const p of ['I cannot log in', 'My page keeps loading forever', 'my app dosnt wrk plz hlp', 'Why is my screen blank?', 'I paid twice', 'I got billed twice', 'plz hlp my app just keeps closing when i press submit']) assert.equal(L.kind(p), 'bug', p);
     for (const p of ['add a loading screen', 'add a rule so nobody can log in twice', 'build a blank page for notes']) assert.equal(L.kind(p), 'build', p);
@@ -474,6 +474,7 @@ const tests = {
     const key = 'access_token = abcd1234efgh5678', small = path.join(T, 'key-small.txt'), big = path.join(T, 'key-big.txt'), rules = path.join(T, 'AGENTS.md');
     fs.writeFileSync(small, 'one\n' + key + '\nthree\n'); fs.writeFileSync(rules, key + '\n'); fs.writeFileSync(big, 'a plain line of text\n'.repeat(1500) + key + '\n');
     for (const f of [small, rules, big]) { const r = await c.smartRead({ path: f, question: 'what' }, { ask: async () => { throw new Error('off'); } }); assert.doesNotMatch(r.text, /abcd1234efgh5678/, f); assert.match(r.text, /never write \[hidden\] into it/, f); } assert.match((await c.smartRead({ path: small })).text, /\n3\tthree/);
+    for (const t of ['const token = user.session2Token;', 'password: req.body.password2,']) { fs.writeFileSync(small, t); assert.ok((await c.smartRead({ path: small })).text.includes(t), t); } // ordinary code
     fs.writeFileSync(small, 'one\n'); assert.doesNotMatch((await c.smartRead({ path: small })).text, /hidden/);
     c.saveSettings({ tips: true }); const f = newChat('warn.jsonl', 'Codex Desktop'), go = async prompt => (await h.onPrompt({ session_id: 'warn', prompt, model: 'gpt-6.2-sol', transcript_path: f }, { ask }))?.systemMessage || '';
     for (const p of [`my ${key} please check the api file`, 'and client_secret = zzzz9999yyyy8888 as well please check', `which skills do I need? my ${key}`]) assert.match(await go(p), /password or key/, p);
@@ -491,6 +492,7 @@ const tests = {
     const run = (...a) => spawnSync(process.execPath, [path.join(root, 'setup.mjs'), ...a], { env: { ...process.env, CODEX_HOME: home, WISEPICK_DATA: path.join(home, 'wisepick-data'), CODEX_CLI: 'x', WISEPICK_CODEX: path.join(T, 'no-codex.exe') }, encoding: 'utf8' });
     fs.writeFileSync(path.join(home, 'hooks.json'), '{ broken'); let r = run('install', '--copy'); assert.equal(r.status, 1); assert.match(r.stderr, /nothing was changed/); assert.equal(fs.readFileSync(path.join(app, 'setup.mjs'), 'utf8'), '// old'); fs.rmSync(path.join(home, 'hooks.json'));
     fs.writeFileSync(path.join(home, 'config.toml'), 'this is [ not toml\n'); r = run('install', '--copy'); assert.notEqual(r.status, 0, r.stdout); assert.match(r.stderr, /old version stays/); assert.equal(fs.readFileSync(path.join(app, 'setup.mjs'), 'utf8'), '// old'); assert.ok(fs.existsSync(old)); assert.ok(!fs.existsSync(app + '.old') && !fs.existsSync(app + '.new'));
+    assert.match(fs.readFileSync(path.join(root, 'setup.mjs'), 'utf8'), /uncaughtException[^\n]*process\.exit\(2\)/);
     r = run('uninstall'); assert.equal(r.status, 1, r.stdout); assert.match(r.stderr, /Not finished/); assert.doesNotMatch(r.stdout, /Removed/);
   },
   async 'explore: short cards with an example, every tip has a card, and only real cards are remembered'() {
@@ -537,7 +539,7 @@ const tests = {
     put('src/gen/api.ts', '// @generated\nexport class MadeByTool {}'); put('node_modules/x/i.js', 'export class Dep {}'); put('tests/a.test.js', 'export class OnlyTest {}'); put('.gitignore', 'private\n'); put('private/s.js', 'export class Private {}');
     const map = codeMap(path.join(d, 'src'));
     for (const n of ['formatDate', 'HomePage', 'Player', 'charge_card', 'Part5']) assert.ok(map.includes(n), n); assert.doesNotMatch(map, /hidden|MadeByTool|Dep|OnlyTest|Private/); assert.ok(map.indexOf('src/utils') < map.indexOf('src/pages'));
-    for (let i = 0; i < 90; i++) put(`src/many${i}/x.js`, `export class SomeLongerName${i} {}`); assert.ok(codeMap(d).length <= 1500); assert.match(codeMap(d), /more folders not listed/);
+    for (let i = 0; i < 90; i++) put(`src/many${i}/x.js`, `export class SomeLongerName${i} {}`); { const { sourceFiles } = await import('../plugins/wisepick/server/map.mjs'); let l = []; for (let i = 0; i < 5 && !l.length; i++) l = sourceFiles(d); const m = codeMap(d, () => 0, l); assert.ok(m.length <= 1500); assert.match(m, /more folders not listed/); } // git gives up after 1.5 seconds, which a busy computer can need
     assert.equal(codeMap(os.homedir()), ''); assert.equal(codeMap(''), ''); assert.equal(codeMap('\\\\server\\share'), '');
     const ctx = async (o, on = true) => { c.saveSettings({ map: on }); const r = await h.onPrompt({ session_id: 'map', model: 'gpt-6.2-sol', cwd: d, ...o }, { ask: async () => ({ text: '{"work":"normal","steps":"many","effort":"medium","need":"none","why":"x"}' }) }); return r?.hookSpecificOutput?.additionalContext || ''; };
     const long = 'Please add a page that lists every payment of this month for the user';

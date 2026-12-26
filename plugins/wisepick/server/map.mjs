@@ -25,13 +25,19 @@ function namesIn(file, text) {
   return [...out];
 }
 
+export function sourceFiles(root) {
+  if (!root) return [];
+  try {
+    // Same care as in tips.mjs: nothing in the project gets run.
+    const r = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: HERE, encoding: 'utf8', windowsHide: true, timeout: 1500, maxBuffer: 16e6, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } });
+    if (r.status !== 0) return [];
+    return [...new Set(r.stdout.split('\0'))].filter(f => SOURCE.test(f) && !SKIP.test(f));
+  } catch { return []; }
+}
 export function codeMap(cwd, now = Date.now) {
   try {
     const root = projectRoot(cwd); if (!root) return '';
-    // Same care as in tips.mjs: nothing in the project gets run.
-    const r = spawnSync('git', ['-c', 'core.fsmonitor=false', '-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: HERE, encoding: 'utf8', windowsHide: true, timeout: 1500, maxBuffer: 16e6, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } });
-    if (r.status !== 0) return '';
-    const files = [...new Set(r.stdout.split('\0'))].filter(f => SOURCE.test(f) && !SKIP.test(f));
+    const files = sourceFiles(root);
     if (files.length < SMALL) return '';
     const dir = f => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.'), depth = d => d.split('/').length;
     files.sort((a, b) => SHARED.test(dir(b)) - SHARED.test(dir(a)) || depth(dir(a)) - depth(dir(b)) || (a < b ? -1 : 1));

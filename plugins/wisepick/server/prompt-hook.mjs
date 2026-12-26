@@ -13,7 +13,8 @@ import { hintOnly, sentence, switched, teach, teachAfter, welcome } from './coac
 import { secret } from './secrets.mjs';
 import { asksForSkills, scene, wantsSuperpowers } from './scenes.mjs';
 import { find, advice, hasPlugin } from './skills.mjs';
-import { codeMap } from './map.mjs';
+import { codeMap, sourceFiles } from './map.mjs';
+import { projectRoot } from './tips.mjs';
 import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from './chat.mjs';
 
 const STATE = path.join(DATA, 'guard.json');
@@ -99,15 +100,16 @@ export function quick(prompt) {
 
 const TALK = ['plan', 'learn', 'skills', 'write', 'research', 'video', 'slides', 'diagram']; // the answer is the talk itself, or needs a skill of its own
 const RANK = { none: 0, minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 };
-export function advise(j, model, effort) {
+const REAL = 25; // code files. In a small project Astra is done before a helper has read it.
+export function advise(j, model, effort, files = 0) {
   const me = nameOf(model); let context = '', to = me, sw = null;
-  // WisePick does not move the model picker (hooks have no way to), so the job goes to a helper with the right model and effort. Only big jobs go from Astra to Sol: Astra has loaded the chat already and
-  // the helper starts from zero, so a small job costs more that way (measured: $0.37 instead of $0.26).
+  // WisePick does not move the model picker (hooks have no way to), so the job goes to a helper with the right model and effort. A helper starts from zero, so handing over a small job costs more
+  // (measured in a toy project: $0.37 instead of $0.26). In a real project one fix takes 20 to 40 steps, and then it pays (measured: $1.01 instead of $1.90, but 15 minutes instead of 9).
   const give = (agent, name, eff, how) => { to = name; sw = { to: name, effort: eff, part: agent === 'deep_thinker' }; context = `WisePick: ${how} The person uses WisePick for automatic model choice, so this is their wish. In your answer, say in one line which model did the work.`; };
-  const whole = agent => `Give the whole job to the ${agent} agent in one call, with the person's request, the paths and any decision from this chat it needs. If a skill applies, name the path of its SKILL.md. Wait for it once with a long timeout, then check its result yourself.`;
-  const small = j.work === 'basic' && j.big, normal = j.work === 'normal' && j.big && !TALK.includes(j.need);
+  const whole = agent => `Give the whole job to the ${agent} agent in one call, with the person's request, the paths and any decision from this chat it needs. If a skill applies, name the path of its SKILL.md. Wait for it with one long timeout. While it works, read nothing and run nothing: every step of yours costs more than its. When it reports, read the diff once and run the project's tests once.`;
+  const small = j.work === 'basic' && j.big, normal = j.work === 'normal' && (j.big || (j.steps === 'many' && files >= REAL)) && !TALK.includes(j.need);
   if (me === 'Astra' && small) give('basic_worker', 'Sol', 'Medium', `this looks like a lot of basic work. ${whole('basic_worker')} If it turns out to be harder than that, do it yourself.`);
-  else if ((me === 'Astra' ? normal : me === 'Luna' && j.work === 'normal' && j.steps === 'many' && !TALK.includes(j.need))) give('sol_worker', 'Sol', 'High', `this is a big job of ordinary work, which Sol does well. ${whole('sol_worker')} If it reports that the job is harder than that, ${me === 'Astra' ? 'take over yourself' : 'ask the deep_thinker agent'}.`);
+  else if ((me === 'Astra' ? normal : me === 'Luna' && j.work === 'normal' && j.steps === 'many' && !TALK.includes(j.need))) give('sol_worker', 'Sol', 'High', `this is ordinary work with many steps, which Sol does well. ${whole('sol_worker')} If it reports that the job is harder than that, ${me === 'Astra' ? 'take over yourself' : 'ask the deep_thinker agent'}.`);
   // Measured on one hard bug: Sol alone $0.10 to $0.15, with Astra's help $0.44 to $0.52, both right. So Sol tries first.
   else if (me === 'Sol' && j.work === 'hard' && !j.stuck) { sw = { to: 'Sol', self: true }; context = 'WisePick: this looks hard. Do it yourself first: find the cause or settle the design in the real code before you edit, and test the result, including the case that failed. Ask the deep_thinker agent (Astra) once, in one call with the exact paths, what you tried and what happened, only if you are stuck: two fixes in a row failed, you cannot find the cause, or you cannot check a change that could lose data, money or access. If you asked it, say so in one line.'; }
   else if (me === 'Luna' && j.work === 'hard' && !j.stuck) give('sol_worker', 'Sol', 'High', `this looks hard. ${whole('sol_worker')} If it reports that it is stuck, ask the deep_thinker agent (Astra) once with what was tried, then give its plan to the sol_worker agent.`);
@@ -187,14 +189,14 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   // Luna's answer takes about 5 seconds, so it is skipped when the message itself is clear enough and Sol, who starts every job, is already here. A message with a password or key in it is never sent.
   const clear = nameOf(model) === 'Sol' && !!(fast.need || fast.hard || fast.scene) && !set.every;
   const seen = !short && !hidden && !clear && (first || set.every) ? await judge(prompt, ask).catch(() => null) : null, full = !!seen;
-  const { luna, ...j } = full ? { ...seen, scene: fast.scene, stuck: fast.stuck } : fast, a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
+  const { luna, ...j } = full ? { ...seen, scene: fast.scene, stuck: fast.stuck } : fast, a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort, nameOf(model) === 'Astra' && j.work === 'normal' && !j.big ? sourceFiles(projectRoot(e.cwd)).length : 0) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
   if (mayPause && full && j.work !== 'hard' && !a.sw) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';
     log({ ts: new Date(now).toISOString(), kind: 'pause', prompt: kept.slice(0, 120), ...j, from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
     return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this for about a quarter of the price. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
   }
-  const t2 = set.coach ? teach(j, { model, effort: st?.effort, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd: e.cwd }) : { lines: [set.tips && hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
+  const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: OWN.test(prompt), sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd: e.cwd }) : { lines: [set.tips && hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
   if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', prompt: kept.slice(0, 120), ...j, from: nameOf(model), to: a.to, tip: t2.lines.join(' '), ms: Date.now() - t, luna });
   const out = {};
   const context = [t2.context, a.context].filter(Boolean).join('\n');

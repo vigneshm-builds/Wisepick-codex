@@ -34,6 +34,7 @@ const NOT_ASKS = /^\s*(show|list|display|add|make|build|create|fix)\b|\b(resume|
 export const asksForSkills = prompt => prompt.length <= 600 && ASKS.test(prompt) && !NOT_ASKS.test(prompt);
 
 // Matt Pocock's ticket skills need one setup in each project. This is the file that setup writes.
+export const hasDesign = root => !!root && ['DESIGN.md', 'design.md', 'docs/DESIGN.md'].some(f => fs.existsSync(path.join(root, f)));
 export const isSetUp = root => !root || fs.existsSync(path.join(root, 'docs', 'agents', 'issue-tracker.md'));
 
 // Superpowers is a careful but costly set of skills that WisePick does not hold. Codex can install it, so a clear request to do that pauses once with what it costs.

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { CODEX_HOME } from './core.mjs';
 import { createHash } from 'node:crypto';
 // Helper files from earlier versions, so an update may replace them. When a file in agents/ changes, add the sha256 of the version that was public.
-const OLD_AGENTS = { 'deep_thinker.toml': ['697b542e66aaaa74d5c84d2f3f38ab52a7ef1d71c845891900c68e79d60aa5ba'] };
+const OLD_AGENTS = { 'deep_thinker.toml': ['697b542e66aaaa74d5c84d2f3f38ab52a7ef1d71c845891900c68e79d60aa5ba'], 'sol_worker.toml': ['15ce8120dfd7aeb8a760428ecd930a6f6c9e61504cd4f27a5c6f2c1043cf9971'] };
 export const ourAgent = (name, text) => (OLD_AGENTS[name] || []).includes(createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex'));
 export const MARK = '# added by wisepick', LIMIT = 150_000;
 const FILE = path.join(CODEX_HOME, 'config.toml'), KEY = 'model_auto_compact_token_limit';

@@ -6,7 +6,7 @@ import { nameOf } from './chat.mjs';
 import { find, forNeed, hint, where } from './skills.mjs';
 const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
-import { isSetUp } from './scenes.mjs';
+import { hasDesign, isSetUp } from './scenes.mjs';
 import { lesson } from './lesson.mjs';
 
 const FILE = path.join(DATA, 'coach.json'), DAY = 86_400_000;
@@ -34,12 +34,15 @@ export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/
 export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();
 
 // Returns { lines, context } for one prompt. At most two lines. A model that suits the job needs no words.
-export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
+export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '', chosen = false }) {
   const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
   let context = '';
-  if (first && !sw) { // later prompts sit in a chat whose model is already chosen, so only the first one is about the choice
+  if (first && !sw && !chosen) { // "use Astra" is a decision, so it gets no advice. Later prompts sit in a chat whose model is already chosen, so only the first one is about the choice
     const v = verdict(j, model), best = bestFor(j, me);
-    if (v === 'over') lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
+    if (v === 'over') { // the reasons once a week, then only the point
+      lines.push(now < (c.asked.over || 0) ? `Sol can do this for about a quarter of the price. ${why}` : `Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
+      if (!(now < (c.asked.over || 0))) c.asked.over = now + 7 * DAY;
+    }
     if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
   }
   if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part && !sw.self ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
@@ -50,10 +53,11 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   }
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
   let offer = 0;
-  const s = j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
+  const own = j.need === 'ui' && !j.scene && hasDesign(projectRoot(cwd)); // a project with its own design rules does not need a design skill for one more page
+  const s = own ? null : j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
   if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
     c.asked[`use:${s.id}`] = now + DAY;
-    lines.push(`Try the skill "${s.title}" here: type $ in the message box and pick ${s.id}.${heavy(s)}${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
+    lines.push(`You have a skill for jobs like this: "${s.title}". To use it, type $ in the message box and pick ${s.id}.${heavy(s)}${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
   }
   if (s && !where(s.id) && !(now < (c.asked[s.id] || 0))) {
     // Codex must not offer it unasked: with "Approve for me", its reviewer stops that and the person never sees the question. So the person asks. This line can show up after the job, hence "jobs like this".

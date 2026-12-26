@@ -21,8 +21,9 @@ INSTALL (about 2 minutes)
 IT SWITCHES THE MODEL FOR YOU
 
 Start your chats on Sol. If Sol gets stuck on a hard job, it calls Astra by itself. If you are on Astra
-and send a big ordinary job, Sol does it. A line starting with "Switching" tells you each time. The model
-name under the message box does not move, because WisePick cannot change it.
+and send an ordinary job with many steps, Sol does it, unless the project is small. A line starting with
+"Switching" tells you each time. The model name under the message box does not move, because WisePick
+cannot change it.
 WisePick never stops your work. If you want it to ask before costly messages, switch that on in
 Settings.
 To decide yourself, write "use Astra" or "do it yourself", or switch it off in Settings.

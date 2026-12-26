@@ -1,8 +1,8 @@
 {
-  "version": "2.5.0",
+  "version": "2.5.1",
   "news": [
     "WisePick no longer stops your work. Codex does the job, and the end of its answer teaches you something about it.",
-    "The Today tab shows how clearly you ask, instead of a score for your model.",
+    "In a real project, an ordinary job you start on Astra now goes to Sol, which cost about half in our test.",
     "Messages with a password or key in them are no longer sent to Luna, and old chats are only summed up when you ask."
   ]
 }

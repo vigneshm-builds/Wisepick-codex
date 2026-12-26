@@ -1,6 +1,6 @@
 // The lesson at the end of an answer. Nothing is held back: Codex does the job as it was asked, and only then adds a few lines about what it really found.
 // Everything here is decided on this computer, from the message alone, so it needs no extra model call.
-const WORK = /\b(fix|solve|debug|repair|add|make|build|create|change|update|remove|delete|implement|improve|write|refactor|move|connect|set ?up|finish|clean up|convert|replace|speed up|redesign|deploy)\b/;
+const WORK = /\b(fix|solve|debug|repair|add|make|build|create|change|update|remove|delete|implement|improve|write|refactor|move|connect|set ?up|finish|clean up|convert|replace|speed up|redesign|deploy|enable|disable|show (the|a|an|all|my|only))\b|\b(i|we)( also| really)?( want| need|'d like| would like)\b(?! (to (know|understand|learn|ask|see (if|how|why|what)|talk|discuss)|help|advice|(an? |some |your )?(\w+ )?(explanation|ideas?|opinions?|advice|summary|list|plan)\b))/; // "I want a history page" asks for work too
 const BUG = /\b(fix|solve|debug|repair)\b|\b(crash(es|ed|ing)?|broken|fails?|failing|failed)\b|\b(there('s| is| are)|i('m| am)? (get|got|getting|see|have)|it|gives?|shows?|throws?|has|with|an?|this) (me )?(an? |the |some )?(\w+ )?(bugs?|errors?|issues?|problems?)\b|(\b(not|stopped|stops|won'?t|can'?t|cannot)|n'?t) (work|load|open|show|respond|sav|pay|send|updat)\w*/;
 const ASKING = /^(what|how|who|which|when|where|is|are|does|do|did|was|were|should|explain|show me|tell me|list|summari[sz]e|review|describe)\b/; // wants an answer, not a change. "Why does it fail?" does want the cause.
 const TINY = /\b(typos?|spelling|rename|heading|title|colou?rs?|wording|comment)\b/;
@@ -12,7 +12,7 @@ export const HABITS = [
   { id: 'goal', title: 'What should happen', say: 'what should happen when it works', sign: /\bshould(n'?t)?\b|\bso (that|it|i|they|people|users|you)\b|\binstead of\b|\bexpect\w*\b|\berror (code )?\d|\b(when|whenever|after|if) (i|you|we|they|it|someone|people|a user|users?|customers?|students?|the \w+)\b|"[^"]{3,}"/ },
   { id: 'place', title: 'Where it is', say: 'which page or file it is about', sign: /[\w-]+\.(jsx?|tsx?|mjs|cjs|py|html|css|java|go|rs|json|md|sql|php|vue|svelte|c|cpp|cs|rb|kt|swift|ipynb)\b|\b(?!and\/or\b)[\w-]+\/[\w-]+|(^|\s)@\w|\b(page|screen|tab|form|button|menu|sidebar|header|footer|function|component|endpoint|route|table|folder|module|class|timer|panel|section|box)\b/ },
   { id: 'limits', title: 'What must not change', say: 'what must stay as it is', sign: /\b(only|don'?t|do not|never|without|keep|leave|except|must not|nothing else|no other)\b/ },
-  { id: 'check', title: 'How to check it', say: 'how to check that it works', sign: /\b(tests?|verify|check|prove|reproduce|make sure|confirm|run (it|the)|screenshot)\b/ },
+  { id: 'check', title: 'How to check it', say: 'how to check that it works', sign: /\b(verify|prove|reproduce|make sure|confirm|run (it|the)|screenshots?|(check|test) (it|this|that|them|with|by|if|in|on|the)|(run|add|write|pass|passes|with) (the |a |all |unit |your )*(tests?|checks?))\b/ },
 ];
 const clean = prompt => prompt.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').replace(/^(please|hi|hey|hello|ok|okay|so|and|now|can you|could you|can u|pls)[ ,]+/g, '').replace(/^(please|can you|could you|pls)[ ,]+/, '').trim();
 export const shown = prompt => { const p = clean(prompt); return HABITS.filter(h => h.sign.test(p)).map(h => h.id); };
@@ -40,11 +40,12 @@ export function lesson(c, { prompt, chat, first, now = Date.now() }) {
   return words(what, focus, MONEY.test(clean(prompt)));
 }
 export const words = (what, focus, money) => [
-  'WisePick lesson. First do the whole request as it is. Do not hold work back and do not ask the person to write it better: when a detail is missing, find it in the project, choose the safest reading, and say in one line what you assumed.',
-  ...(money ? ['Check payment changes in test mode only, never with a real charge.'] : []),
-  'When the work is finished, end your final answer with the heading "Learn from this" and these bullets. Each is one or two short, plain sentences for a student, about what you really found or changed here:',
-  ...(what === 'bug' ? ['- **Cause:** what was wrong and where. Only if you confirmed it.', '- **Find it yourself:** one thing to open, click or run in this project that shows the problem.']
-    : ['- **Good to know:** one technical idea behind what you built, using a name from this code.', '- **Check it yourself:** one thing to open, click or run to see that it works.']),
-  ...(focus ? [`- **Ask better next time:** their message again in at most 35 words. Theirs may not have said ${focus.say}, so make the new one say that. Use only what they could see or know before you started, such as a page, a button or what they clicked, not the cause or the code you found.`] : []),
-  'Do no extra steps for the lesson. Leave it out if you found and changed nothing. Never put a password or key in it.',
+  'WisePick lesson. First do the whole request as it is. Do not hold work back or ask for a better message: find missing details in the project and say in one line what you assumed.',
+  ...(what === 'bug' ? ['A short report can fit several problems. Think of what the person sees, also after a refresh or lost connection. Fix what fits their words, and name in one line any other cause you saw and left alone.'] : []),
+  ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
+  'End this answer with the heading "Learn from this" and these bullets, each one or two short, plain sentences about what you really did:',
+  ...(what === 'bug' ? ['- **Cause:** what was wrong and where, only if confirmed.', '- **Find it yourself:** the clicks that show the problem. Give a command only if nothing shows on screen, never a test you just wrote.']
+    : ['- **Good to know:** one technical idea behind what you built, using a name from this code.', '- **Check it yourself:** the clicks that show it works. Give a command only if nothing shows on screen.']),
+  ...(focus ? [`- **Ask better next time:** their message again in at most 35 words, now also saying ${focus.say}. Use only what they could see before you started, such as a page or a button, not the cause or the code.`] : []),
+  'Do no extra steps for the lesson. Leave it out if you changed nothing, and out of every later answer in this chat. Never include a password or key.',
 ].join('\n');

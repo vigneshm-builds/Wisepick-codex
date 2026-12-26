@@ -70,7 +70,7 @@ There is no WisePick server, no account and no tracking.
 | What | Where it goes |
 |---|---|
 | The first message of each chat, if it is longer than 40 characters. On Sol this is skipped when the message is clear or a general question. On any model it is skipped when you say who should do the job. If you switch on checking every message, later ones go too | To Luna, an OpenAI model, through your own ChatGPT account. It takes about 5 seconds and uses a little of your limit. A message that seems to hold a password or key is not sent |
-| If you switch on "Make my message clearer first": the first message of a chat, and later ones that report a problem | Also to Luna, which takes about 4 seconds. A message that seems to hold a password or key is not sent. While WisePick waits for your answer, your message is kept in a file on your computer. It is deleted when you answer. If you never do, it is deleted when you send a message more than 30 minutes later |
+| If you switch on "Make my message clearer first": the first message of a chat, and later ones that report a problem | Also to Luna, which takes about 4 seconds, or about 9 when WisePick also has to judge the model. A message that seems to hold a password or key is not sent. While WisePick waits for your answer, your message is kept in a file on your computer. It is deleted when you answer, or after a week, the next time you send something |
 | Big files Codex asks about, and a chat when you ask for a summary | Also to Luna, in the same way. What looks like a password or key is replaced by [hidden] first |
 | Your progress, settings, notes and log | They stay on your computer, in `.codex\wisepick-data`. Notes can quote your files |
 | Once a day while you use the panel: "what is the newest version?" | To GitHub. Like opening any web page, it shows GitHub your internet address, and nothing about you or your work |
@@ -145,6 +145,7 @@ To check your own use: the Today tab shows today's tokens for each model and you
 - It only looks at messages you type. Other programs that use Codex are left alone.
 - It cannot promise a number for how much you save. That depends on how you work.
 - The clearer message can miss something or ask something you find obvious. That is why your own words always go along, and count if the two differ. In a running chat, Luna sees only your new message and not what was said before.
+- Luna does not see pictures or files you add to a message. If WisePick stops such a message, add them again with your answer.
 - Luna can be wrong. Codex is told to open the exact lines before it edits.
 - The lesson is written by Codex, so it can be wrong too. WisePick decides when to ask for one by looking for clear words in your message, so sometimes it misses a job.
 - The four habits show what your messages said. They do not measure how good the results were.

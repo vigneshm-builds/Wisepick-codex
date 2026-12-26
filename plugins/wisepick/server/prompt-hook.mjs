@@ -155,7 +155,15 @@ const SUMMARY = /^\W*(please\W+)?((write|make|give me|send) (a |the )?)?wisepick
 const HOW = 'Codex will open its panel. If you do not see it: Show tabs (top right), the three dots next to "Open", then WisePick.';
 // The code map goes along with whatever else the first message brings.
 export async function onPrompt(e, opts = {}) {
-  const extra = {}; let out = await look(e, opts, extra);
+  const extra = {};
+  try { return await decide(e, opts, extra); } catch (err) { // "yes" alone means nothing to Codex, so a request that waited for an answer goes along whatever breaks
+    const back = extra.agreed || !extra.typed ? null : answered({ chat: extra.id, prompt: String(e.prompt || ''), now: opts.now || Date.now() }), add = extra.agreed || (back && agreed(back));
+    if (!add) throw err;
+    return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } };
+  }
+}
+async function decide(e, opts, extra) {
+  let out = await look(e, opts, extra);
   if (extra.person && out?.decision !== 'block' && welcome()) { // once after installing: the panel opens by itself, so nobody has to look for it
     const o = out?.hookSpecificOutput?.additionalContext;
     out = { ...out, systemMessage: [`WisePick is on. ${HOW}`, out?.systemMessage].filter(Boolean).join('\n'), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: ['WisePick was just installed. First call the wisepick tool open_wisepick once, so the person sees the panel. Then do the request.', o].filter(Boolean).join('\n') } };
@@ -170,14 +178,15 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const set = settings(), id = String(e.session_id || 'chat').replace(/[^\w-]/g, '').slice(0, 60);
   let prompt = String(e.prompt || '');
   if (e.transcript_path === null) return null; // a chat Codex does not save, as other programs ask for: left alone
+  extra.id = id; extra.typed = !!prompt.trim() && !prompt.trim().startsWith('/');
   const file = e.transcript_path && fs.existsSync(e.transcript_path) ? e.transcript_path : null;
   if (file) { // helpers and scripts must never be stopped: nobody is there to answer
     const fd = fs.openSync(file, 'r'), b = Buffer.alloc(2500), n = fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
     const head = b.toString('utf8', 0, n), by = /"originator":\s*"([^"]*)"/.exec(head)?.[1]; // the app says "Codex Desktop"
     if (/"subagent"|"source":\s*"exec"|"thread_source":\s*"(?!user")/.test(head) || (by && !/codex|chatgpt/i.test(by))) return null;
   }
-  const st = file ? chatState(file) : null, state = readState();
   extra.person = !!prompt.trim() && !prompt.trim().startsWith('/');
+  const st = file ? chatState(file) : null, state = readState();
   // Their answer to a clearer version. From here on, their first message counts, together with what they added.
   const back = extra.person && !SUMMARY.test(prompt) && !asksForSkills(prompt) ? answered({ chat: id, cwd: e.cwd, fresh: !st?.ctx, prompt, now }) : null;
   if (back) { prompt = back.prompt; extra.agreed = agreed(back); }
@@ -223,7 +232,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   if (set.improve && extra.person && !back && !cold && !(now - state[id] < AGAIN) && !(now - state[mark] < AGAIN) && worth(prompt, !!st?.ctx)) {
     const r = await improve({ chat: id, cwd: e.cwd, prompt, later: !!st?.ctx, now, ask }).catch(() => null), b = r?.better;
     if (r) log({ ts: new Date(now).toISOString(), kind: 'improve', title: b ? 'A question before sending' : 'Your message was clear', tip: b ? 'Luna made your message clearer, and you chose what to send.' : 'Luna had nothing to ask, so it went to Codex as you wrote it.', ms: r.ms, luna: r.luna });
-    if (b) return { decision: 'block', reason: question(b, prompt) };
+    if (b) { if (extra.map && st?.ctx) { state[later] = now; saveState(state, now); } return { decision: 'block', reason: question(b, prompt) }; } // the code map comes with their answer
   }
   if (!set.router || (short && !fast.need && !fast.hard && !(fast.scene && set.coach))) {
     const said = set.tips && prompt.trim() ? line() : '';

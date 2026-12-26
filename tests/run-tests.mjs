@@ -384,7 +384,7 @@ const tests = {
     was === null ? fs.rmSync(cf) : fs.writeFileSync(cf, was);
   },
   async 'nothing blocks a message while "Ask me before costly messages" is off'() {
-    assert.equal(c.settings().ask, false); const src = fs.readFileSync(path.join(SERVER, 'prompt-hook.mjs'), 'utf8'); assert.equal(src.split("decision: 'block'").length - 1, 4); // the summary the person asked for (2), and the two that the switch turns on
+    assert.equal(c.settings().ask, false); const src = fs.readFileSync(path.join(SERVER, 'prompt-hook.mjs'), 'utf8'); assert.equal(src.split("decision: 'block'").length - 1, 5); // the summary the person asked for (2), the two that this switch turns on, and the one that "Make my message clearer first" turns on
     for (const p of ['install superpowers', 'fix this payment issue', 'Add a small label to the settings page of this app please', 'hello']) assert.notEqual((await h.onPrompt({ session_id: 'nb' + p.length, prompt: p, model: 'gpt-6.3-astra', transcript_path: newChat('nb' + p.length + '.jsonl', 'Codex Desktop') }, { ask }))?.decision, 'block', p);
   },
   async 'who does the job: the person decides first, small jobs stay, and a stuck bug is seen'() {
@@ -523,7 +523,7 @@ const tests = {
     assert.equal(u.update(), null); await u.check(get, t); assert.equal(n, 1); assert.equal(u.update(), null); assert.equal(u.help(), null); // no page yet: silent
     body = JSON.stringify({ version: '99.0.0', news: ['  a\n b ', 5, 'x'.repeat(500), 'c', 'd'], page: 'https://bad.example' });
     await u.check(get, t + 1000); assert.equal(n, 1); await u.check(get, t + day); assert.equal(n, 2);
-    const s = u.update(); assert.equal(s.version, '99.0.0'); assert.match(u.help(), /issues/); assert.deepEqual(s.news.map(x => x.length), [3, 140, 1]); assert.match(s.page, /^https:\/\/github\.com\/Vignesh150606\/Wisepick-codex\//);
+    const s = u.update(); assert.equal(s.version, '99.0.0'); assert.match(u.help(), /issues/); assert.deepEqual(s.news.map(x => x.length), [3, 140, 1]); assert.match(s.page, /^https:\/\/github\.com\/vigneshm-builds\/Wisepick-codex\//);
     body = null; await u.check(get, t + 2 * day); assert.equal(u.update().version, '99.0.0'); // offline keeps what was known
     body = JSON.stringify({ version: c.VERSION }); await u.check(get, t + 3 * day); assert.equal(u.update(), null);
     for (const bad of ['nope', '{"version":"<b>1"}', '[]']) { body = bad; await u.check(get, t + 10 * day * (n + 1)); assert.equal(u.update(), null); }
@@ -669,6 +669,46 @@ const tests = {
     const html = fs.readFileSync(new URL('../plugins/wisepick/ui/panel.html', import.meta.url), 'utf8'), Q = new Function(html.match(/const QUIZ=\[[\s\S]*?\n\];/)[0] + 'return QUIZ')();
     assert.ok(Q.length >= 8); for (const [task, best, why, also = {}] of Q) { assert.ok(['Luna', 'Sol', 'Astra'].includes(best) && why, task); for (const [m, t] of Object.entries(also)) assert.ok(['Luna', 'Sol', 'Astra'].includes(m) && m !== best && t, task); }
     assert.match(Q.find(x => /40-page log/.test(x[0]))[3].Sol, /search the log/); assert.match(html, /if\(m===ans\|\|also\[m\]\)score\+\+/);
+  },
+  async 'clearer message: off at first, asks once, and any reply is sent on'() {
+    const at = Date.now(), wait = path.join(c.DATA, 'improve.json'), out = (text, a, big = false) => async (q, body, sig, o) => { seen.push({ q, body, name: o?.name }); if (o?.name !== 'improve') throw new Error('off'); return { text: JSON.stringify({ text, ask: a, big }), luna: { in: 10, cached: 0, out: 5 } }; }, seen = [];
+    const go = (id, prompt, ask, o = {}) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt, ...o }, { ask, now: o.now || at }), added = o => o?.hookSpecificOutput?.additionalContext || '';
+    const p = 'the total in my cart is wrong fix', Q = 'What total do you see, and what should it be?', luna = out('The total in my cart is wrong. Please fix it.', [Q]), asks = () => seen.filter(x => x.name === 'improve').length;
+    assert.equal(c.settings().improve, false); assert.notEqual((await go('im0', p, luna))?.decision, 'block'); assert.equal(asks(), 0);
+    c.saveSettings({ improve: true });
+    try {
+      const stop = await go('im1', p, luna); assert.equal(stop.decision, 'block'); for (const x of [Q, 'The total in my cart is wrong. Please fix it.', 'TYPE yes', 'TYPE no', 'TYPE YOUR ANSWER', p]) assert.ok(stop.reason.includes(x), x);
+      const a = await go('im1', 'it shows 490, should be 450', luna); assert.notEqual(a?.decision, 'block'); assert.match(added(a), /either the answer, or a changed request/); assert.ok(added(a).includes(p) && added(a).includes(Q)); assert.equal(fs.existsSync(wait), false); // the kept message is gone once they answered
+      await go('im2', p, luna); const y = added(await go('im2', 'Yes!', luna)); assert.match(y, /only says yes/); assert.ok(y.includes('Please fix it.') && y.includes(p)); assert.doesNotMatch(y, /Ask better next time/);
+      await go('im3', p, luna); const no = added(await go('im3', 'no', luna)); assert.match(no, /send my own words/); assert.doesNotMatch(no, /Please fix it/);
+      await go('im4', p, luna); const same = await go('im4', p, luna); assert.notEqual(same?.decision, 'block'); assert.doesNotMatch(added(same), /WisePick: (their message|a moment)/); // sent again: nothing in the way
+      await go('im5', p, luna); assert.match(added(await go('im5b', 'yes', luna)), /only says yes/); // the app may start a new chat after a stop
+      await go('im6', p, luna); assert.doesNotMatch(added(await go('im6', 'yes', luna, { now: at + 31 * 60_000 })), /only says yes/); // too old
+      await go('im7', p, luna); assert.equal(await go('im7', '/compact', luna), null); assert.match(added(await go('im7', 'yes', luna)), /only says yes/); // a command is not an answer
+      for (const broken of [async () => { throw new Error('offline'); }, async () => ({ text: 'I cannot' }), out('x', []), out(p, ['Which database does the backend use?'])]) assert.notEqual((await go('im8' + seen.length + Math.random().toString(36).slice(2), p, broken))?.decision, 'block');
+      const n = asks(); for (const q of ['fix the login, my password is hunter2secret99', 'why is the total wrong?', 'thanks', '/plan fix the cart', 'Change the heading to Notes.', 'x '.repeat(900)]) assert.notEqual((await go('im9' + q.length, q, luna))?.decision, 'block', q); assert.equal(asks(), n);
+      const script = file('im-exec.jsonl', JSON.stringify({ type: 'session_meta', payload: { id: 'x', originator: 'codex_exec', source: 'exec' } }) + '\n'); assert.equal(await h.onPrompt({ session_id: 'imx', transcript_path: script, prompt: p }, { ask: luna, now: at }), null); assert.equal(asks(), n);
+      const old = chat('im-old.jsonl', { ctx: 30_000, at, model: 'gpt-6.2-sol' }), later = q => h.onPrompt({ session_id: 'im-old', transcript_path: old, model: 'gpt-6.2-sol', prompt: q }, { ask: luna, now: at + 1000 });
+      for (const q of ['now add a search box to the products page', 'yes do it and fix the footer', 'use option 2 but with rounded corners']) assert.notEqual((await later(q))?.decision, 'block', q); assert.equal(asks(), n); // in a running chat only a report of a problem waits for Luna
+      assert.equal((await later('it still doesnt work')).decision, 'block'); assert.match(seen.at(-1).q, /middle of a chat/);
+      const rows = fs.readFileSync(path.join(c.DATA, 'routes.jsonl'), 'utf8'); assert.match(rows, /"kind":"improve"/); assert.ok(!rows.includes(p)); // the message itself is never logged
+      c.saveSettings({ ask: true }); const one = await go('im10', p, luna, { model: 'gpt-6.3-astra' }); assert.match(one.reason, /not sent yet/); assert.notEqual((await go('im10', 'yes', luna, { model: 'gpt-6.3-astra' }))?.decision, 'block'); // never two stops for one message
+    } finally { c.saveSettings({ improve: false, ask: false }); fs.rmSync(wait, { force: true }); }
+    const f = path.join(c.DATA, 'settings.json'), keep = [f, f.replace('.json', '.last.json')].filter(x => fs.existsSync(x)).map(x => [x, fs.readFileSync(x)]); for (const [x] of keep) fs.writeFileSync(x, '{"improve":'); assert.equal(c.settings().improve, false); for (const [x, b] of keep) fs.writeFileSync(x, b);
+  },
+  async 'clearer message: a rewrite that loses, adds or translates something is refused'() {
+    const { faithful, parseImprove, BIG } = await import('../plugins/wisepick/server/improve.mjs'), ok = (a, b) => assert.equal(faithful(a, b), b, b), no = (a, b) => assert.equal(faithful(a, b), a, b);
+    ok('timer keeps running after i submit the quiz fix it', 'The timer keeps running after I submit the quiz. Please fix it.'); ok('add payment to my shop, only UPI, test mode', 'Add payment to my shop using only UPI, in test mode.'); ok('el boton de guardar no hace nada', 'El botón de guardar no hace nada.');
+    no('login pannunga work aagala, fix pannu', 'Login வேலை செய்யவில்லை. அதைச் சரிசெய்யவும்.'); no('quiz la score thappa varudhu', 'The quiz score is coming out wrong. Please fix it.');
+    no('change the api in config.json but dont change anything else', 'Change the API in config.json.'); no('In src/cart.js the total shows 0 instead of 300', 'In the cart, the total shows 0 instead of 300.'); no('the total is wrong', 'The total is 0 and should be 300.');
+    no('use astra. add a login page', 'Add a login page.'); no('build a landing page', 'Build a responsive landing page.'); no('build a landing page', 'Build a landing page with React.'); no('fix the footer', ''); no('fix the footer', 'Fix the footer. ' + 'More. '.repeat(40));
+    const q = (o, own = 'make a game') => parseImprove(JSON.stringify({ text: own, ask: [], big: false, ...o }), own);
+    assert.equal(q({}), null); assert.equal(q({ ask: ['Which framework do you want?'] }), null); assert.equal(q({ ask: ['One two three?', 'Four five six?', 'Seven eight?'] }).ask.length, 2); assert.equal(q({ big: true }).big, true); assert.throws(() => parseImprove('no', 'x')); assert.doesNotMatch(BIG, /\u2014/);
+  },
+  'panel: every switch the panel shows can be saved, and is shown once'() {
+    const html = fs.readFileSync(new URL('../plugins/wisepick/ui/panel.html', import.meta.url), 'utf8'), src = fs.readFileSync(path.join(SERVER, 'server.mjs'), 'utf8'), O = new Function(html.match(/const OPTS=\[.*?\]\]\]\]?,more=new Set\(\);/s)[0] + 'return OPTS')(), keys = O.flatMap(([, l]) => l.map(o => o[0]));
+    assert.equal(new Set(keys).size, keys.length); const schema = src.slice(src.indexOf("name: 'wisepick_settings'")).split('annotations')[0]; for (const k of keys) assert.ok(schema.includes(' ' + k + ': {'), k); for (const k of schema.match(/(\w+): \{ type: 'boolean'/g)) assert.ok(keys.includes(k.split(':')[0]), k);
+    for (const [name, l] of O) for (const [, t, a, b = ''] of l) { assert.ok(name && t && a.length <= 100, t); assert.doesNotMatch(t + a + b, /\u2014/); }
   },
 };
 let bad = 0;

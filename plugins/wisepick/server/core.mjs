@@ -13,7 +13,7 @@ const SETTINGS = path.join(DATA, 'settings.json'), SAFE = path.join(DATA, 'setti
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.6.2';
+export const VERSION = '2.7.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -22,7 +22,7 @@ export const PRICES = {
   'gpt-6.2-sol': { in: 2, cached: 0.1, out: 10 },
   'gpt-6-luna': { in: 0.1, cached: 0.01, out: 0.5 },
 };
-const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
+const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, improve: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window
 const MAX_CHARS = CHUNK_CHARS * 3;
 const CALL_MS = 100_000;
@@ -30,13 +30,13 @@ const CALL_MS = 100_000;
 const ensure = d => fs.mkdirSync(d, { recursive: true });
 export const est = s => Math.round((typeof s === 'number' ? s : s.length) / 4);
 
-const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'ask', 'every', 'auto', 'rules', 'map', 'updates'];
+const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'improve', 'ask', 'every', 'auto', 'rules', 'map', 'updates'];
 // [] or "router": "no" is not something WisePick wrote, so such a file counts as damaged.
 const sound = s => !!s && typeof s === 'object' && !Array.isArray(s) && SWITCHES.some(k => k in s) && SWITCHES.every(k => !(k in s) || typeof s[k] === 'boolean') && (!('minTokens' in s) || Number.isInteger(s.minTokens));
 export function settings() {
   if (!fs.existsSync(SETTINGS)) return { ...DEFAULTS };
   for (const f of [SETTINGS, SAFE]) try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (sound(s)) return { ...DEFAULTS, ...s }; } catch { /* damaged: the copy, then the careful choice */ }
-  return { ...DEFAULTS, reader: false, router: false, auto: false, every: false, updates: false }; // what the person had switched off is unknown, so nothing goes to Luna or to GitHub
+  return { ...DEFAULTS, reader: false, router: false, auto: false, every: false, updates: false, improve: false }; // what the person had switched off is unknown, so nothing goes to Luna or to GitHub
 }
 export function saveSettings(patch) {
   const next = settings();
@@ -150,15 +150,15 @@ export function findCodex() {
 }
 
 const OFF = ['apps', 'plugins', 'hooks', 'shell_tool', 'unified_exec', 'multi_agent', 'browser_use', 'computer_use', 'image_generation'];
-export function askLuna(question, body, signal, { system = SYSTEM, name = 'reader' } = {}) {
+export function askLuna(question, body, signal, { system = SYSTEM, name = 'reader', model = READER, effort = 'low' } = {}) {
   const codex = findCodex();
   if (!codex) return Promise.reject(new Error('Could not find the codex program.'));
   ensure(EMPTY);
   const sys = path.join(DATA, `${name}.md`);
   fs.writeFileSync(sys, system);
   const args = ['exec', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules', '--json',
-    '-m', READER, '-s', 'read-only', '-C', EMPTY, ...OFF.flatMap(f => ['--disable', f]),
-    '-c', 'model_reasoning_effort="low"', '-c', 'web_search="disabled"', '-c', 'approval_policy="never"', '-c', 'project_doc_max_bytes=0',
+    '-m', model, '-s', 'read-only', '-C', EMPTY, ...OFF.flatMap(f => ['--disable', f]),
+    '-c', `model_reasoning_effort="${effort}"`, '-c', 'web_search="disabled"', '-c', 'approval_policy="never"', '-c', 'project_doc_max_bytes=0',
     '-c', 'skills.include_instructions=false', '-c', `model_instructions_file=${JSON.stringify(sys.replace(/\\/g, '/'))}`, '-'];
   const mark = crypto.randomBytes(6).toString('hex');
   const prompt = `Question: ${question}\n\n<text-${mark}>\n${redact(body)}\n</text-${mark}>\n\n${name === 'reader' ? `Write the notes now. Question again: ${question}` : question}`;

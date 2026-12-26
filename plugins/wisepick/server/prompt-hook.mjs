@@ -3,6 +3,7 @@
 // 2. Router: Luna judges the job, and a job that suits another model goes to the helper that runs on it.
 // 3. Coach: says which model and effort suit the job and why, and offers a skill when one would help.
 // 4. Costs: a costly message is only explained. It is stopped once before it runs only for people who switched on "Ask me before costly messages".
+// 5. Clearer messages, only when switched on: Luna may ask one or two things or offer a clearer version, and the person decides what is sent.
 // Any problem here lets the prompt through unchanged.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { hintOnly, sentence, switched, teach, teachAfter, welcome } from './coach.mjs';
 import { careful, tiny } from './lesson.mjs';
+import { agreed, answered, improve, question, worth } from './improve.mjs';
 import { secret } from './secrets.mjs';
 import { asksForSkills, scene, wantsSuperpowers } from './scenes.mjs';
 import { find, advice, hasPlugin } from './skills.mjs';
@@ -161,11 +163,12 @@ export async function onPrompt(e, opts = {}) {
   if (out?.decision === 'block') return out;
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
-  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [out?.hookSpecificOutput?.additionalContext, extra.map, learn, learn.includes(extra.careful) ? '' : extra.careful].filter(Boolean).join('\n\n');
+  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, learn, learn.includes(extra.careful) ? '' : extra.careful].filter(Boolean).join('\n\n');
   return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
-  const set = settings(), prompt = String(e.prompt || ''), id = String(e.session_id || 'chat').replace(/[^\w-]/g, '').slice(0, 60);
+  const set = settings(), id = String(e.session_id || 'chat').replace(/[^\w-]/g, '').slice(0, 60);
+  let prompt = String(e.prompt || '');
   if (e.transcript_path === null) return null; // a chat Codex does not save, as other programs ask for: left alone
   const file = e.transcript_path && fs.existsSync(e.transcript_path) ? e.transcript_path : null;
   if (file) { // helpers and scripts must never be stopped: nobody is there to answer
@@ -175,6 +178,9 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   }
   const st = file ? chatState(file) : null, state = readState();
   extra.person = !!prompt.trim() && !prompt.trim().startsWith('/');
+  // Their answer to a clearer version. From here on, their first message counts, together with what they added.
+  const back = extra.person && !SUMMARY.test(prompt) && !asksForSkills(prompt) ? answered({ chat: id, cwd: e.cwd, fresh: !st?.ctx, prompt, now }) : null;
+  if (back) { prompt = back.prompt; extra.agreed = agreed(back); }
   // Luna reads a whole chat only when the person asks for it with these words.
   if (SUMMARY.test(prompt)) {
     const h = file && await writeHandoff(file, id, { ask, now }).catch(() => null);
@@ -187,7 +193,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     state[id] = Math.max(now, Date.now());
     saveState(state, now);
     const why = cold.switched ? 'you changed its model' : `it has been idle for ${ago(cold.idle)}`, size = `${Math.round(cold.ctx / 1000)}k`, usd = `$${cold.cost.toFixed(2)}`, row = { ts: new Date(now).toISOString(), ctx: cold.ctx, cost: cold.cost, model: cold.model, why };
-    if (set.ask) {
+    if (set.ask && !back) { // nobody is stopped twice for one message
       log({ ...row, kind: 'stop' });
       return { decision: 'block', reason: `WisePick paused this before it cost anything.\n\nThis chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} would probably first re-read all of it at full price: up to about ${usd} at list prices, before doing any work.\n\nCHEAPER: start a new chat in the same project and send your message there. Does it need what was said here? Send this first, and Luna, a small model, reads this chat and sums it up:\nWisePick summary\n\nTO GO ON HERE ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
     }
@@ -212,13 +218,19 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   }
   if (set.coach && asksForSkills(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
-  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt, chat: id, first: !st?.ctx, now };
+  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', now };
+  const mark = `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`;
+  if (set.improve && extra.person && !back && !cold && !(now - state[id] < AGAIN) && !(now - state[mark] < AGAIN) && worth(prompt, !!st?.ctx)) {
+    const r = await improve({ chat: id, cwd: e.cwd, prompt, later: !!st?.ctx, now, ask }).catch(() => null), b = r?.better;
+    if (r) log({ ts: new Date(now).toISOString(), kind: 'improve', title: b ? 'A question before sending' : 'Your message was clear', tip: b ? 'Luna made your message clearer, and you chose what to send.' : 'Luna had nothing to ask, so it went to Codex as you wrote it.', ms: r.ms, luna: r.luna });
+    if (b) return { decision: 'block', reason: question(b, prompt) };
+  }
   if (!set.router || (short && !fast.need && !fast.hard && !(fast.scene && set.coach))) {
     const said = set.tips && prompt.trim() ? line() : '';
     return said ? { systemMessage: `WisePick: ${said}` } : null;
   }
   // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
-  const mayPause = set.ask && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !decided(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
+  const mayPause = set.ask && !back && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !decided(prompt), keys = [`first:${id}`, mark];
   if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
   const t = Date.now(), first = !st?.ctx, model = e.model || st?.model || '';
   // Luna's answer takes about 5 seconds, so it is skipped when the message itself is clear enough and Sol, who starts every job, is already here. A message with a password or key in it is never sent.

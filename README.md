@@ -22,6 +22,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 **It saves your limit**
 - **Lets another model help.** The model under your message stays the same, but Codex can give a job to another one. On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the job or the project is small. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
 - **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat probably had to be re-read at full price, a line says so with an estimate. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
+- **Makes your message clearer, if you want that.** Switch on "Make my message clearer first". When something important is missing, such as what you see when it goes wrong, WisePick asks before Codex starts. For a big new thing, it can add a few lines that ask Codex to try its own work and to say what it did not check. You see everything first: type your answer, or yes, or no to send only your own words. If nothing is missing, your message goes straight on.
 - **Asks first, if you want that.** Switch on "Ask me before costly messages", and WisePick stops those two once before they run.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
@@ -43,14 +44,14 @@ You need Windows and the ChatGPT app from the Microsoft Store, signed in, with C
 Paste this into a new Codex chat:
 
 ```text
-Install WisePick for me from https://github.com/Vignesh150606/Wisepick-codex and follow its INSTALL.md
+Install WisePick for me from https://github.com/vigneshm-builds/Wisepick-codex and follow its INSTALL.md
 ```
 
 Codex asks you to allow one command. Then it shows you three short steps that only you can do: restart the app, trust the hook, and open the panel. With your first message after that, Codex is asked to open the panel for you. This is for a first install. To update, use the zip.
 
 ### With the zip
 
-1. Download `wisepick-for-codex.zip` from [the latest release](https://github.com/Vignesh150606/Wisepick-codex/releases/latest) and unzip all of it.
+1. Download `wisepick-for-codex.zip` from [the latest release](https://github.com/vigneshm-builds/Wisepick-codex/releases/latest) and unzip all of it.
 2. Double-click **Install WisePick**. Windows may warn you, because the file is not signed. You can read what it does in [`setup.mjs`](setup.mjs) first.
 3. Quit the ChatGPT app completely, also from the icon near the clock, and open it again.
 4. Go to **Settings > Hooks > WisePick**, read the hook, and click **Trust**. Without this there is no advice.
@@ -69,6 +70,7 @@ There is no WisePick server, no account and no tracking.
 | What | Where it goes |
 |---|---|
 | The first message of each chat, if it is longer than 40 characters. On Sol this is skipped when the message is clear or a general question. On any model it is skipped when you say who should do the job. If you switch on checking every message, later ones go too | To Luna, an OpenAI model, through your own ChatGPT account. It takes about 5 seconds and uses a little of your limit. A message that seems to hold a password or key is not sent |
+| If you switch on "Make my message clearer first": the first message of a chat, and later ones that report a problem | Also to Luna, which takes about 4 seconds. A message that seems to hold a password or key is not sent. While WisePick waits for your answer, your message is kept in a file on your computer. It is deleted when you answer. If you never do, it is deleted when you send a message more than 30 minutes later |
 | Big files Codex asks about, and a chat when you ask for a summary | Also to Luna, in the same way. What looks like a password or key is replaced by [hidden] first |
 | Your progress, settings, notes and log | They stay on your computer, in `.codex\wisepick-data`. Notes can quote your files |
 | Once a day while you use the panel: "what is the newest version?" | To GitHub. Like opening any web page, it shows GitHub your internet address, and nothing about you or your work |
@@ -142,6 +144,7 @@ To check your own use: the Today tab shows today's tokens for each model and you
 - It cannot move a small job from Astra to Sol for you. Handing it over would cost more: in one small practice project, $0.37 instead of $0.26 at list prices. So it tells you, and you pick Sol yourself for the next chat.
 - It only looks at messages you type. Other programs that use Codex are left alone.
 - It cannot promise a number for how much you save. That depends on how you work.
+- The clearer message can miss something or ask something you find obvious. That is why your own words always go along, and count if the two differ. In a running chat, Luna sees only your new message and not what was said before.
 - Luna can be wrong. Codex is told to open the exact lines before it edits.
 - The lesson is written by Codex, so it can be wrong too. WisePick decides when to ask for one by looking for clear words in your message, so sometimes it misses a job.
 - The four habits show what your messages said. They do not measure how good the results were.
@@ -149,7 +152,7 @@ To check your own use: the Today tab shows today's tokens for each model and you
 
 ## Something wrong, or an idea?
 
-[Open an issue](https://github.com/Vignesh150606/Wisepick-codex/issues/new/choose). It can take a few days to get an answer. Please never paste passwords, keys or private code there.
+[Open an issue](https://github.com/vigneshm-builds/Wisepick-codex/issues/new/choose). It can take a few days to get an answer. Please never paste passwords, keys or private code there.
 
 ## For developers
 

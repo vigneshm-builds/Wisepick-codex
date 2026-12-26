@@ -10,7 +10,7 @@ INSTALL (about 2 minutes)
 1. Install the ChatGPT app from the Microsoft Store. Open it, sign in, and open Codex once.
 2. Unzip this whole folder.
 3. Double-click "Install WisePick". Windows may warn you, because the file is not signed. Go on only if
-   you got this zip from github.com/Vignesh150606/Wisepick-codex ("More info", then "Run anyway").
+   you got this zip from github.com/vigneshm-builds/Wisepick-codex ("More info", then "Run anyway").
    It adds a plugin, four helpers and a few rules to Codex. They count in all your projects.
 4. Quit the ChatGPT app completely (also the icon near the clock) and open it again.
 5. In the app, go to Settings > Hooks. Read the WisePick hook and trust it.

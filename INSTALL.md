@@ -19,7 +19,7 @@ Tell the person in a few short lines, before you run anything:
 Ask for permission to run it outside the sandbox. It downloads WisePick, installs it, and deletes the download.
 
 ```powershell
-$ErrorActionPreference='Stop'; $d=Join-Path $env:TEMP ('wisepick-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $d | Out-Null; try { [Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing 'https://github.com/Vignesh150606/Wisepick-codex/archive/refs/heads/main.zip' -OutFile "$d\w.zip"; Expand-Archive "$d\w.zip" $d; $s=(Get-ChildItem $d -Directory | Select-Object -First 1).FullName; $env:WISEPICK_NO_PAUSE='1'; & "$s\Install WisePick.cmd"; $code=$LASTEXITCODE } finally { Remove-Item -Recurse -Force $d }; exit $code
+$ErrorActionPreference='Stop'; $d=Join-Path $env:TEMP ('wisepick-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory $d | Out-Null; try { [Net.ServicePointManager]::SecurityProtocol='Tls12'; Invoke-WebRequest -UseBasicParsing 'https://github.com/vigneshm-builds/Wisepick-codex/archive/refs/heads/main.zip' -OutFile "$d\w.zip"; Expand-Archive "$d\w.zip" $d; $s=(Get-ChildItem $d -Directory | Select-Object -First 1).FullName; $env:WISEPICK_NO_PAUSE='1'; & "$s\Install WisePick.cmd"; $code=$LASTEXITCODE } finally { Remove-Item -Recurse -Force $d }; exit $code
 ```
 
 It worked only if the exit code is 0 and it printed "Installed." If not, show the person the line that says why, and stop. If they do not allow the command, point them to the zip steps in [README.md](README.md#install).

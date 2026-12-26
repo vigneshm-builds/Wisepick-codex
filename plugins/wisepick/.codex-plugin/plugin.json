@@ -1,6 +1,6 @@
 {
   "name": "wisepick",
-  "version": "2.6.2",
+  "version": "2.7.0",
   "description": "Use less of your Codex limit, pick the right model and skills, and learn Codex as you go.",
   "author": { "name": "Vignesh" },
   "license": "MIT",

@@ -21,6 +21,8 @@ const WISH = /^((do not|don'?t|never) (delegat\w*|(hand|give|pass) (this|it)\b|u
 const clean = prompt => prompt.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, ' ').replace(/^(please|hi|hey|hello|ok|okay|so|and|now|can you|could you|can u|pls)[ ,]+/g, '').replace(/^(please|can you|could you|pls)[ ,]+/, '').trim().replace(WISH, '').replace(/^(please|pls)[ ,]+/, '');
 // "Do not write code. What is a loop?" is a question too.
 const asking = p => ASKING.test(p) || ASKING.test(p.replace(/^(do not|don'?t)\b[^.!;:]*[.!;:]+ */, ''));
+// Wants an answer, or an answer in a fixed form. Nothing to improve there.
+export const talk = prompt => { const p = clean(prompt); return !p || asking(p) || EXACT.test(p) || LOOK.test(p) || /^why\b/.test(p); };
 // Holds even when there is no lesson.
 export const careful = prompt => { const p = clean(prompt); return MONEY.test(p) && !asking(p) && (BUG.test(p) || SEEN.test(p) || WORK.test(p)) ? 'Test payment changes in test mode only, never with a real charge.' : ''; };
 // "When I click Save, the score stays at 0" tells what goes wrong. The same words in a wish for something new tell what should happen.
@@ -42,7 +44,7 @@ const DAY = 86_400_000, PER_DAY = 3;
 export const known = (c, id) => { const last = c.habits.slice(-5); return last.length >= 3 && last.filter(h => h.has.includes(id)).length >= 3; };
 
 // Changes c (the coach's memory), and the caller saves it. Returns the text for Codex, or ''.
-export function lesson(c, { prompt, chat, first, now = Date.now() }) {
+export function lesson(c, { prompt, chat, first, improved, now = Date.now() }) { // improved: they already saw a clearer version of their message
   const what = kind(prompt); if (!what || (what === 'build' && looking(prompt))) return '';
   const has = shown(prompt), told = c.told[chat] ??= { at: now };
   if (first && !told.asked) { told.asked = 1; c.habits = [...c.habits, { at: now, has }].slice(-20); } // later messages are short because the chat knows the rest, so only the first one says something about how a person asks
@@ -52,8 +54,8 @@ export function lesson(c, { prompt, chat, first, now = Date.now() }) {
   const times = id => c.lessons.filter(l => l.habit === id).length;
   const focus = first ? HABITS.filter(h => !has.includes(h.id) && !known(c, h.id)).sort((a, b) => times(a.id) - times(b.id))[0] : null;
   if (!focus && (what === 'build' || today.some(l => l.bug))) return '';
-  told.lesson = 1; c.lessons = [...c.lessons, { at: now, habit: focus?.id || null, bug: what === 'bug' }].slice(-40);
-  return words(what, focus, !!careful(prompt), asksWhy(prompt));
+  told.lesson = 1; c.lessons = [...c.lessons, { at: now, habit: improved ? null : focus?.id || null, bug: what === 'bug' }].slice(-40);
+  return words(what, improved ? null : focus, !!careful(prompt), asksWhy(prompt));
 }
 export const words = (what, focus, money, why) => [
   'WisePick lesson. First do the whole request as it is, without asking for a better message: find missing details in the project and say in one line what you assumed.',

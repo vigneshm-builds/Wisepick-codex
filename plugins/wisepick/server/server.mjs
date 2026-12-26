@@ -49,7 +49,7 @@ const TOOLS = [
   },
   {
     name: 'wisepick_settings', title: 'WisePick settings', description: 'Changes a WisePick setting from its panel.',
-    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, lesson: { type: 'boolean' }, ask: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, lesson: { type: 'boolean' }, improve: { type: 'boolean' }, ask: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, _meta: { ui: { visibility: ['app'] } },
   },
   {

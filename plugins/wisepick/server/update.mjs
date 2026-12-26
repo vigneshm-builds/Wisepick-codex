@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA, VERSION, settings } from './core.mjs';
 
-export const REPO = 'https://github.com/Vignesh150606/Wisepick-codex';
-const LATEST = 'https://raw.githubusercontent.com/Vignesh150606/Wisepick-codex/main/latest.json';
+export const REPO = 'https://github.com/vigneshm-builds/Wisepick-codex';
+const LATEST = 'https://raw.githubusercontent.com/vigneshm-builds/Wisepick-codex/main/latest.json';
 const FILE = path.join(DATA, 'update.json'), DAY = 86_400_000;
 const read = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return {}; } };
 const write = o => { fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(o)); };

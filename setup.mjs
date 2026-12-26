@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
 import { MARK, ourAgent, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
 import { helpersOn, rulesState, setHelpers, setRules, withoutHelpers, withoutRules } from './plugins/wisepick/server/rules.mjs';
+import { titleOf } from './plugins/wisepick/server/prompt-hook.mjs';
 import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -37,16 +38,23 @@ const run = (...a) => { if (!codex) return { ok: false, out: '' }; const r = spa
 function withoutOldHook(text) {
   const doc = JSON.parse(text); let n = 0;
   for (const [ev, groups] of Object.entries(doc.hooks || {})) {
-    doc.hooks[ev] = groups.filter(g => { const ours = (g.hooks || []).some(h => /token-saving-mods[\\/]+bin[\\/]+tsm\.mjs/.test(h.command || '')); n += ours; return !ours; });
+    doc.hooks[ev] = groups.filter(g => { const all = g.hooks || [], rest = all.filter(h => !/token-saving-mods[\\/]+bin[\\/]+tsm\.mjs/.test(h.command || '')); if (rest.length === all.length) return true; n++; g.hooks = rest; return rest.length > 0; });
     if (!doc.hooks[ev].length) delete doc.hooks[ev];
   }
   return n ? JSON.stringify(doc, null, 2) + '\n' : null;
+}
+// Versions before 2.6 wrote down the first 120 characters of a message. An update takes them out.
+function forgetMessages() {
+  const f = path.join(DATA, 'routes.jsonl'), t = read(f); if (!t || !t.includes('"prompt"')) return;
+  const out = t.split('\n').flatMap(l => { try { const { prompt, ...r } = JSON.parse(l); return [JSON.stringify(prompt === undefined || r.title ? r : { ...r, title: r.kind === 'cold' ? prompt : titleOf(r) })]; } catch { return []; } });
+  fs.writeFileSync(f, out.join('\n') + '\n');
 }
 // Settings in config.toml that this script owns are marked, so uninstall removes only its own.
 const config = path.join(HOME, 'config.toml');
 function setHelper(on) {
   let t = dropLine(read(config) || '', 'default_subagent_model');
-  if (!on) t = t.replace(new RegExp(`\\n?\\[agents\\] ${MARK}\\n`), '\n');
+  // Our heading goes only when nothing of the person's is left under it. Otherwise it stays, without our mark.
+  if (!on) t = t.replace(new RegExp(`\\n?\\[agents\\] ${MARK}\\n`), (m, at) => (/^\s*(\[|$)/.test(t.slice(at + m.length)) ? '\n' : '\n[agents]\n'));
   else if (!/default_subagent_model/.test(t)) t = /^\[agents\][^\n]*$/m.test(t) ? t.replace(/^\[agents\][^\n]*$/m, m => `${m}\ndefault_subagent_model = "gpt-6.2-sol" ${MARK}`) : `${t.trimEnd()}\n\n[agents] ${MARK}\ndefault_subagent_model = "gpt-6.2-sol" ${MARK}\n`;
   write(config, on ? t : `${t.trimEnd()}\n`);
 }
@@ -69,8 +77,13 @@ if (cmd === 'install' && process.argv.includes('--copy')) {
   const to = APP;
   if (path.resolve(to).toLowerCase() !== path.resolve(HERE).toLowerCase()) {
     if (fs.existsSync(to) && !fs.existsSync(path.join(to, 'plugins', 'wisepick'))) { console.error(`${to} already holds something else, so nothing was changed.`); process.exit(1); }
-    fs.rmSync(to, { recursive: true, force: true });
-    for (const f of ['.agents', 'agents', 'plugins', 'setup.mjs', 'LICENSE', 'CREDITS.md', 'START HERE.txt', 'Uninstall WisePick.cmd']) if (fs.existsSync(path.join(HERE, f))) fs.cpSync(path.join(HERE, f), path.join(to, f), { recursive: true });
+    // The new copy is complete before the old one goes, so a full disk or a crash cannot leave half an app.
+    const next = `${to}.new`, before = `${to}.old`, drop = d => { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* tried again at the next update */ } };
+    drop(next); drop(before);
+    try { for (const f of ['.agents', 'agents', 'plugins', 'setup.mjs', 'LICENSE', 'CREDITS.md', 'START HERE.txt', 'Uninstall WisePick.cmd']) if (fs.existsSync(path.join(HERE, f))) fs.cpSync(path.join(HERE, f), path.join(next, f), { recursive: true }); } catch (e) { drop(next); console.error(`The new files could not be copied, so nothing was changed: ${e.message}`); process.exit(1); }
+    try { if (fs.existsSync(to)) fs.renameSync(to, before); } catch { fs.cpSync(next, to, { recursive: true, force: true }); drop(next); } // in use, for example by an open app: put the new files over the old ones
+    if (fs.existsSync(next)) { try { fs.renameSync(next, to); } catch (e) { if (!fs.existsSync(to) && fs.existsSync(before)) fs.renameSync(before, to); drop(next); console.error(`The new version could not be put in place, so the old one stays: ${e.message}`); process.exit(1); } }
+    drop(before);
     process.exit(spawnSync(process.execPath, [path.join(to, 'setup.mjs'), 'install', ...process.argv.slice(3).filter(a => a !== '--copy')], { stdio: 'inherit' }).status ?? 1);
   }
 }
@@ -91,7 +104,7 @@ if (cmd === 'preview' || cmd === 'install') {
   if (!add.ok && !/already/i.test(add.out)) { console.error(`Codex refused the plugin source:\n${add.out}`); process.exit(1); }
   const inst = run('plugin', 'add', ID);
   if (!inst.ok) { if (hasOld()) run('plugin', 'marketplace', 'remove', 'wisepick-local'); console.error(/access is denied/i.test(inst.out) ? 'The ChatGPT app is using the current copy. Quit it fully (also from the system tray) and run this again.' : `Codex could not install the plugin:\n${inst.out}`); process.exit(1); }
-  const hadOld = hasOld(); copyData(HOME, DATA); adoptMarks();
+  const hadOld = hasOld(); copyData(HOME, DATA); adoptMarks(); forgetMessages();
   for (const a of AGENTS) write(path.join(HOME, 'agents', a), read(path.join(HERE, 'agents', a)));
   write(rules, `${strip(read(rules) || '').trimEnd()}\n\n${BEGIN}\n${read(path.join(HERE, 'agents', 'AGENTS.block.md')).trim()}\n${END}\n`.trimStart());
   setRules(settings().rules); setHelpers(settings().auto); // off stays off when the person switched them off in the panel

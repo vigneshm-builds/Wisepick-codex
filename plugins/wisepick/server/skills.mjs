@@ -54,12 +54,21 @@ export function setup(s) { // what Codex must do after adding a skill that needs
 const extra = s => (s.with || []).filter(id => !where(id)); // skills it calls that are not here yet
 export const count = s => (s.count || s.files.length) + extra(s).reduce((n, id) => n + entry(id).files.length, 0);
 export const brings = s => extra(s).filter(find).map(id => `"${find(id).title}"`).join(', ');
-// For "what skills do I need?": the reviewed list, short enough to send once.
-export const advice = () => `WisePick: the person asks which skills would help. These are the skills WisePick has reviewed (* = already installed, ! = uses a lot of their limit):\n${LIST.skills.map(s => `${s.id}${where(s.id) ? '*' : ''}${s.usage === 'high' ? '!' : ''}: ${s.when}`).join('\n')}\nLook at what this project is and what the person is doing, then name at most three that fit, each with one plain sentence on why. If you name one with !, say that it uses a lot of their limit, and name a lighter one if that would do. To start an installed one, they type $ in the message box and pick its name. For one that is not installed, give them this sentence to send: Add the WisePick skill <id>. Do not call offer_skill before they have asked for that skill. If none fits, say so. Install nothing by yourself.`;
+// For "what skills do I need?": one skill for each kind of job, those already here, and those whose own words are in the message. The whole list would cost more than it helps.
+const HAVE = /\b(do|did) (i|we) (already |now |currently )?have\b|\b(i|we) (already |now |currently )?have\b|\binstalled\b/i, DULL = new Set('about which what skill skills need this that have with your project help from when more them they want should would could best good here does'.split(' '));
+export function shortlist(prompt = '') {
+  const words = [...new Set(prompt.toLowerCase().match(/[a-z]{4,}/g) || [])].filter(w => !DULL.has(w)), fits = s => words.filter(w => `${s.id} ${s.title} ${s.what} ${s.when}`.toLowerCase().includes(w)).length;
+  const best = LIST.skills.map(s => [s, fits(s)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([s]) => s);
+  return LIST.skills.filter(s => s.need || s.id === 'ask-matt' || where(s.id) || best.includes(s));
+}
+export function advice(prompt = '') {
+  if (HAVE.test(prompt)) return 'WisePick: the person asks which skills they have. Answer from your own list of skills in this chat: the name of each and a few words on when it helps. If it is long, group it. They can see and add more in the WisePick panel, under Skills. Recommend none unless they ask.';
+  return `WisePick: the person asks which skills would help. These are the ones to choose from (* = already installed, ! = uses a lot of their limit):\n${shortlist(prompt).map(s => `${s.id}${where(s.id) ? '*' : ''}${s.usage === 'high' ? '!' : ''}: ${s.when}`).join('\n')}\nLook at what this project is and what the person is doing, then name at most three that fit, each with one plain sentence on why. If you name one with !, say that it uses a lot of their limit, and name a lighter one if that would do. To start an installed one, they type $ in the message box and pick its name. For one that is not installed, give them this sentence to send: Add the WisePick skill <id>. Do not call offer_skill before they have asked for that skill. If none fits, say so. All ${LIST.skills.length} are in the WisePick panel, under Skills. Install nothing by yourself.`;
+}
 export const link = s => s.page || `https://github.com/${from(s).repo}/tree/${from(s).commit}/${s.base}`;
 // What a skill costs to use, rated by reading it: helpers and repeated rounds cost the most, the length of the skill itself very little.
 export const usage = s => s.usage === 'high' ? `Uses a lot of your limit: ${s.uses}` : s.usage === 'medium' ? `Uses more of your limit than a normal request: ${s.uses}` : '';
-export const catalog = () => LIST.skills.map(s => ({ id: s.id, title: s.title, what: s.what, when: s.when, by: s.by, goal: s.goal, setup: s.setup || '', usage: s.usage, uses: usage(s), auto: !!s.need, link: link(s), files: count(s), state: where(s.id), start: s.start || '', command: `$skill-installer install ${link(s)}` }));
+export const catalog = () => LIST.skills.map(s => ({ id: s.id, title: s.title, what: s.what, when: s.when, by: s.by, goal: s.goal, setup: s.setup || '', usage: s.usage, uses: usage(s), auto: !!s.need, link: link(s), files: count(s), brings: where(s.id) ? '' : brings(s), state: where(s.id), start: s.start || '', command: `$skill-installer install ${link(s)}` }));
 
 async function download(get, url, what, tries = 4) { // GitHub answers 429 when asked too quickly: wait and try again
   let r; for (let i = 0; i < tries; i++) { r = await get(url, { signal: AbortSignal.timeout(30_000) }); if (r.status !== 429 && r.status < 500) break; if (i < tries - 1) await new Promise(ok => setTimeout(ok, 1000 * 2 ** i)); }

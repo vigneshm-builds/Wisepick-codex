@@ -25,7 +25,8 @@ const SCENES = [
 export function scene(prompt) {
   if (prompt.length > 600) return null; // long messages often hold pasted text
   const p = prompt.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim();
-  return SCENES.find(([, sign]) => sign.test(p))?.[0] || null;
+  // "Do not add tests first" is the opposite of a sign.
+  return SCENES.find(([, sign]) => { const m = sign.exec(p); return m && !/\b(do not|don'?t|never|no need to|without) (\w+ ){0,2}$/.test(p.slice(0, m.index)); })?.[0] || null;
 }
 
 // "What skills do I need?" is about WisePick's list, unless it is about a person's own skills.
@@ -37,7 +38,7 @@ export const asksForSkills = prompt => prompt.length <= 600 && ASKS.test(prompt)
 export const hasDesign = root => !!root && ['DESIGN.md', 'design.md', 'docs/DESIGN.md'].some(f => fs.existsSync(path.join(root, f)));
 export const isSetUp = root => !root || fs.existsSync(path.join(root, 'docs', 'agents', 'issue-tracker.md'));
 
-// Superpowers is a careful but costly set of skills that WisePick does not hold. Codex can install it, so a clear request to do that pauses once with what it costs.
+// Superpowers is a careful but costly set of skills that WisePick does not hold. Codex can install it, so a clear request to do that makes Codex say first what it costs.
 const NAMED = /\bobra\/superpowers\b|\bsuperpowers (plugins?|skills?|pack)\b/i; // surely the plugin, whatever else the message is about
 const GET_IT = /\b(install|enable|download|set ?up|turn on|activate|clone)\b((?!\buse\b)[^?!\n]){0,60}\bsuperpowers\b|\b(add|get)\b((?!\buse\b)[^?!\n]){0,40}(\bobra\/superpowers\b|\bsuperpowers (plugins?|skills?|pack)\b)|\b(add|get)\b( me)?( the)?( full| whole)? superpowers( (to|for|in|on|from) (codex|chatgpt|here|this|my (codex|app|project))\b.*| please| now)?\W*$/i;
 const NOT_IT = /\b(uninstall|remove|disable|delete|don'?t|do not|never|instead of|without|should i|what (is|are|does)|is it|how much|worth|skip)\b|superpowers\/(tree|blob)\/|WisePick skill/i;

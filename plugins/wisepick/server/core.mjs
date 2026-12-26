@@ -13,7 +13,7 @@ const SETTINGS = path.join(DATA, 'settings.json');
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.5.2';
+export const VERSION = '2.6.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -48,7 +48,7 @@ export function record(entry) {
 }
 export function activity(limit = 40) {
   let text = '';
-  try { text = fs.readFileSync(LEDGER, 'utf8'); } catch { return { items: [], totals: totals([]) }; }
+  try { text = fs.readFileSync(LEDGER, 'utf8'); } catch { return { items: [], totals: totals([]), lunaToday: 0 }; }
   const byId = new Map();
   for (const line of text.split('\n')) {
     if (!line) continue;
@@ -57,7 +57,8 @@ export function activity(limit = 40) {
   const all = [...byId.values()];
   const now = Date.now();
   for (const e of all) if (e.status === 'reading' && now - Date.parse(e.ts) > 4 * CALL_MS) { e.status = 'failed'; e.error = 'Stopped before it finished'; }
-  return { items: all.slice(-limit).reverse(), totals: totals(all) };
+  const today = new Date(now).toDateString();
+  return { items: all.slice(-limit).reverse(), totals: totals(all), lunaToday: all.filter(e => new Date(e.ts).toDateString() === today).reduce((a, e) => a + (e.luna?.in || 0) + (e.luna?.out || 0), 0) };
 }
 function totals(all) {
   const t = { reads: 0, before: 0, after: 0, lunaTokens: 0, lunaUsd: 0 };
@@ -206,7 +207,7 @@ export function fallback(lines) {
 }
 
 export async function smartRead({ path: input, question }, { ask = askLuna, signal } = {}) {
-  const q = String(question || '').trim().slice(0, 2000) || 'What is in this file and how is it organised?';
+  const q = redact(String(question || '')).trim().slice(0, 2000) || 'What is in this file and how is it organised?';
   const file = resolveFile(input);
   const text = readText(file);
   const lines = text.split('\n');
@@ -346,7 +347,8 @@ function hookState() {
   let last = null, current = false; try { const h = JSON.parse(read('hook-last.json')); last = h.last; current = h.version === VERSION; } catch { /* never ran */ }
   const rows = read('routes.jsonl').split('\n').flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
   const luna = rows.reduce((a, r) => ({ in: a.in + (r.luna?.in || 0), cached: a.cached + (r.luna?.cached || 0), out: a.out + (r.luna?.out || 0) }), { in: 0, cached: 0, out: 0 });
-  return { last, current, stops: rows.filter(r => r.kind === 'stop').length, stoppedUsd: rows.reduce((a, r) => a + (r.kind === 'stop' ? r.cost : 0), 0), recent: rows.slice(-6).reverse(), lunaUsd: usd(READER, luna) };
+  const day = new Date().toDateString(), lunaToday = rows.filter(r => r.luna && new Date(r.ts).toDateString() === day).reduce((a, r) => a + (r.luna.in || 0) + (r.luna.out || 0), 0);
+  return { last, current, lunaToday, stops: rows.filter(r => r.kind === 'stop').length, stoppedUsd: rows.reduce((a, r) => a + (r.kind === 'stop' ? r.cost : 0), 0), recent: rows.slice(-6).reverse(), lunaUsd: usd(READER, luna) };
 }
 
 export function snapshot() {

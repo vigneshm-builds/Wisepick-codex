@@ -1,8 +1,8 @@
 {
-  "version": "2.5.2",
+  "version": "2.6.0",
   "news": [
-    "WisePick no longer stops your work. Codex does the job, and the end of its answer teaches you something about it.",
-    "In a real project, an ordinary job you start on Astra now goes to Sol, which cost a third to a half less in our tests, but took longer.",
-    "Messages with a password or key in them are no longer sent to Luna, and old chats are only summed up when you ask."
+    "What you say about models counts more: \"do it yourself\" and \"do not delegate\" now work, and a small job stays where it is.",
+    "WisePick no longer stops a request to install Superpowers. Codex tells you what it costs, then asks.",
+    "It no longer writes down your messages, and it recognises more kinds of passwords and keys."
   ]
 }

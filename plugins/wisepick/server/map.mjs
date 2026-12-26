@@ -34,10 +34,10 @@ export function sourceFiles(root) {
     return [...new Set(r.stdout.split('\0'))].filter(f => SOURCE.test(f) && !SKIP.test(f));
   } catch { return []; }
 }
-export function codeMap(cwd, now = Date.now) {
+export function codeMap(cwd, now = Date.now, list = null) { // list: the project's code files, when they are known already
   try {
     const root = projectRoot(cwd); if (!root) return '';
-    const files = sourceFiles(root);
+    const files = [...(list || sourceFiles(root))];
     if (files.length < SMALL) return '';
     const dir = f => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.'), depth = d => d.split('/').length;
     files.sort((a, b) => SHARED.test(dir(b)) - SHARED.test(dir(a)) || depth(dir(a)) - depth(dir(b)) || (a < b ? -1 : 1));

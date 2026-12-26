@@ -20,7 +20,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it always warns you.
 
 **It saves your limit**
-- **Switches the model for you.** On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the project is small. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
+- **Switches the model for you.** On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the job or the project is small. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
 - **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat had to be re-read at full price, a line says so with the price. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
 - **Asks first, if you want that.** Switch on "Ask me before costly messages", and WisePick stops those two once before they run.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
@@ -28,7 +28,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 
 **It makes the work better**
 - **Offers a skill when one fits.** 64 reviewed skills, such as Taste for page design or HyperFrames for video. It never adds one by itself: its message gives you a short sentence to send if you want the skill, and Codex then asks for a final yes. If you already have the skill, it tells you when to try it and how to start it, at most once a day for each skill.
-- **Answers "what skills do I need?"** Ask that in any project, and Codex picks at most three from the reviewed list and says why.
+- **Answers "what skills do I need?"** Ask that in any project, and Codex picks at most three from a short list and says why. Ask "what skills do I have?" and it lists yours.
 - **Gives Codex six good habits.** Plan first, small changes, tests, save points, no passwords in code, and proof before it says done. A project's own `AGENTS.md` wins.
 - **Tells Codex what your project already has.** The first message of a chat brings a short list of the functions in your project, so Codex uses them again instead of writing new ones. It costs about 400 tokens.
 
@@ -84,7 +84,7 @@ Each skill has at least 10,000 stars on GitHub or comes from the maker of the to
 
 Each skill was read and rated: 4 use a lot, 23 use more than a normal request, and 37 are light. You see the rating and the reason before you add one. Helpers and repeated rounds cost the most, not the length of the skill. The ratings come from reading the skills, not from measuring each one.
 
-The full [Superpowers](https://github.com/obra/superpowers) plugin is not in the list. It works carefully, but it can start a new helper for every task and another to review it. If you ask Codex to install it, WisePick stops once and says so. It cannot see an install from the app's Plugins page. Two small parts of Superpowers are in the list, and both are light.
+The full [Superpowers](https://github.com/obra/superpowers) plugin is not in the list. It works carefully, but it can start a new helper for every task and another to review it. If you ask Codex to install it, Codex first tells you this and asks what you want. WisePick cannot see an install from the app's Plugins page. Two small parts of Superpowers are in the list, and both are light.
 
 ### Building something real: Matt Pocock's steps
 
@@ -129,7 +129,7 @@ Three small practice jobs on 24 December 2026, in real Codex, at list prices. Ev
 | The same, with the stronger rule in 2.5.2 | $1.26, and $0.86 until it was cut off | 20 min, and 12 min until it was cut off | All fine |
 | Astra, High, with a Sol helper for one small part | $1.90 | 9 min | All fine |
 
-- **The new "Proof" rule**, one of WisePick's six short rules, says: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed. We wrote it after seeing this miss, and it is no guarantee: in one of four runs Codex saw the problem, tested around it and left it in. Since then the rule also says to fix what goes wrong there. We tried that wording twice: both times Codex found the same problem and fixed it. Our usage limit cut off the first run just before its final answer, so we checked that result ourselves and do not know its full cost. Two runs are not proof that it always works.
+- **The new "Proof" rule**, one of WisePick's six short rules, says: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed. We wrote it after seeing this miss, and it is no guarantee: in one of four runs Codex saw the problem, tested around it and left it in. Since then the rule also says to fix what goes wrong there. We tried that wording twice: both times Codex found the same problem and fixed it. Our usage limit cut off the first run just before its final answer, so we checked that result ourselves and do not know its full cost. Two runs are not proof that it always works. Version 2.6 asks for three times only where it matters, such as saving, reloading, logging in and paying, and for one look after a change of text. That wording was not measured yet.
 - **Giving the job to Sol** made a job started on Astra a third to a half cheaper, but it took 14 to 20 minutes instead of 9. Starting on Sol is still much cheaper.
 
 To check your own use: the Today tab shows today's tokens for each model and your most costly chats.

@@ -252,7 +252,7 @@ $('skq').oninput=()=>{if(data){skills(data);size()}};$('skmine').onclick=()=>{mi
 async function set(k,on){last='';try{draw(await call('wisepick_settings',{[k]:on}))}catch{draw(data)}}
 quiz();
 $('full').onclick=async()=>{try{const r=await rpc('ui/request-display-mode',{mode:'fullscreen'});host({displayMode:r.mode})}catch{}};
-(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.5.1'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
+(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.5.2'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
   const tick=()=>load().catch(()=>{if(!data)$('head').textContent='Could not load the data'});
   setTimeout(tick,inApp?600:0);setInterval(()=>{if(!document.hidden)tick()},4000)})();
 </script>

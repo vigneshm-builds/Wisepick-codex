@@ -7,6 +7,6 @@ You get one whole job. Finish it, including its tests, without doing extra work.
 Read the code around it first, reuse what the project already has, and keep its style. Batch your reads: every step costs.
 If a skill file is named in the job, read it and follow it.
 If the job turns out to need a hard decision, or two fixes in a row fail, stop and report what you found instead of guessing.
-If the change shows on a screen, do there what a person would do, three times in a row, before you finish.
-Finish with a short report: files changed, what you ran, whether it passed, and anything you did not check.
+If the change shows on a screen, do there what a person would do, three times in a row, before you finish. If that goes wrong, even because of older code, fix it. Never test around it.
+Finish with a short report: files changed, what you ran, whether it passed, anything you did not check, and any problem you left in.
 """

@@ -119,16 +119,16 @@ Three small practice jobs on 24 December 2026, in real Codex, at list prices. Ev
 - WisePick's short rules in `AGENTS.md` stayed on in every run, so these are not perfectly clean "without WisePick" numbers.
 - **Old, big chats are the other big saving.** One real chat of 195,000 tokens would have cost about $1.56 just to open again on Astra. WisePick 2.4 stopped it first. Now it does that only if you switch on "Ask me before costly messages".
 
-**One real project.** On 26 December 2026 we gave the same request to a real React app with about 55 code files: "music test also forgets everything when i refresh fix it". Then we refreshed the page five times. One run each, except two for Sol with the rule. The price of Codex's own approval checks is not included.
+**One real project.** On 26 December 2026 we gave the same request to a real React app with about 55 code files: "music test also forgets everything when i refresh fix it". Then we refreshed the page five times. One run each, except two for Sol with the new rule. The price of Codex's own approval checks is not included.
 
 | Who did it | Cost | Time | After five refreshes |
 |---|---|---|---|
-| Sol, Medium, without the "Proof" rule below | $0.24 | 5 min | Answers kept, but every refresh counted as leaving the test, and by the fourth the test was gone |
-| Sol, Medium, with the rule | $0.32 and $0.38 | 6 and 7 min | All fine |
-| Astra, High, giving the job to Sol, with the rule | $1.01 | 15 min | All fine |
+| Sol, Medium, with our older, shorter "Proof" rule | $0.24 | 5 min | Answers kept, but every refresh counted as leaving the test, and by the fourth the test was gone |
+| Sol, Medium, with the new "Proof" rule | $0.32 and $0.38 | 6 and 7 min | All fine |
+| Astra, High, giving the job to Sol, with the new rule | $1.01 | 15 min | All fine |
 | Astra, High, with a Sol helper for one small part | $1.90 | 9 min | All fine |
 
-- **The "Proof" rule** is one of WisePick's six short rules: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed.
+- **The new "Proof" rule**, one of WisePick's six short rules, says: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed. We wrote it after seeing this miss and added it by hand for these runs, so this shows that it works on the job it was made for, not on every job.
 - **Giving the job to Sol** halved the price of a job started on Astra, but took longer. Starting on Sol is still much cheaper.
 
 To check your own use: the Today tab shows today's tokens for each model and your most costly chats.

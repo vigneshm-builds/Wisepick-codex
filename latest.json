@@ -1,7 +1,7 @@
 {
   "version": "2.6.0",
   "news": [
-    "What you say about models counts more: \"do it yourself\" and \"do not delegate\" now work, and a small job stays where it is.",
+    "What you say about models counts more: \"do not delegate\" and \"handle this yourself\" now work too, and a small job stays where it is.",
     "WisePick no longer stops a request to install Superpowers. Codex tells you what it costs, then asks.",
     "It no longer writes down your messages, and it recognises more kinds of passwords and keys."
   ]

@@ -55,7 +55,7 @@ const extra = s => (s.with || []).filter(id => !where(id)); // skills it calls t
 export const count = s => (s.count || s.files.length) + extra(s).reduce((n, id) => n + entry(id).files.length, 0);
 export const brings = s => extra(s).filter(find).map(id => `"${find(id).title}"`).join(', ');
 // For "what skills do I need?": one skill for each kind of job, those already here, and those whose own words are in the message. The whole list would cost more than it helps.
-const HAVE = /\b(do|did) (i|we) (already |now |currently )?have\b|\b(i|we) (already |now |currently )?have\b|\binstalled\b/i, DULL = new Set('about which what skill skills need this that have with your project help from when more them they want should would could best good here does'.split(' '));
+const HAVE = /\bskills? (do|did) (i|we) (already |now |currently )?have\b|\bskills? (that )?(i|we) (already |now |currently )?have\b|\bskills? (are |is )?(already |now |currently )?installed\b/i, DULL = new Set('about which what skill skills need this that have with your project help from when more them they want should would could best good here does'.split(' '));
 export function shortlist(prompt = '') {
   const words = [...new Set(prompt.toLowerCase().match(/[a-z]{4,}/g) || [])].filter(w => !DULL.has(w)), fits = s => words.filter(w => `${s.id} ${s.title} ${s.what} ${s.when}`.toLowerCase().includes(w)).length;
   const best = LIST.skills.map(s => [s, fits(s)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([s]) => s);

@@ -90,9 +90,9 @@ const SIGNS = [
 ];
 // Clear signs of hard work, for messages that Luna does not read. Anything else stays with the chat's own model.
 const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|billed) twice|(people|users|customers)\b.{0,20}\b(buy|book|pay|order|reserve|edit|change|update|join|claim)\b.{0,30}\b(at once|at the same time)|without (losing|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|handled|kept safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
-const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|luna)\b|\b(do|write|fix|build|handle|review|check|finish|solve|make|change|update|test|read) [^.!?\n]{1,40}\byourself\b|\b(no|without|(don'?t|do not|never) use) (any |an )?(other |another )?(helpers?|sub-?agents?|agents?|models?)\b|\b(don'?t|do not|never|without) (delegat\w+|(hand|giv|pass)\w* (this|it|that|the (job|work))\b)|\b(give|hand|pass|leave)\b[^.!?\n]{0,30}\bto (gpt[-\d. ]*)?(astra|sol|luna)\b|\bstay on (this|the current) model\b/i; // the person chose who does it
+const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|luna)\b|\b(do|write|fix|build|handle|review|check|finish|solve|make|change|update|test|read) (it|this|that|these|everything|the [\w ]{1,30}) yourself\b(?!-)|\b(no|without|(don'?t|do not|never) use) (any |an )?(other |another )?(helpers?|sub-?agents?|agents?)\b|\b(no|without|(don'?t|do not|never) use) (any )?(other|another) models?\b|\b(don'?t|do not|never|without) (delegat\w+|(hand|giv|pass)\w* (this|it|that|the (job|work))\b)|\b(give|hand|pass|leave)\b[^.!?\n]{0,30}\bto (gpt[-\d. ]*)?(astra|sol|luna)\b|\bstay on (this|the current) model\b/i; // the person chose who does it
 // Fixes that already failed, more than one: Sol had its try, so Astra comes in at once.
-const STUCK = /\b(still|again|back|keeps?)\b.{0,60}\bafter\b.{0,12}\b(two|three|four|five|many|several|earlier|previous|\d+)\b.{0,12}\b(fixes|tries|attempts)\b|\b(two|three|four|many|several|earlier|previous|both|all)\b.{0,20}\bfixes\b.{0,12}\b(did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\b|\btried\b.{0,15}\b(twice|(two|three|four|five|many|several|[2-9]) (\w+ )?(times|fixes|things|ways|attempts))\b.{0,60}\b(still|not|fails?|keeps?|again|\w+n'?t)\b/;
+const STUCK = /\b(still|again|back|keeps?)\b.{0,60}\bafter\b.{0,12}\b(two|three|four|five|many|several|earlier|previous|\d+)\b.{0,12}\b(fixes|tries|attempts)\b|\b(two|three|four|many|several|earlier|previous|both|all)\b.{0,20}\bfixes\b.{0,12}\b(did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\b|\btried\b.{0,15}\b(twice|(two|three|four|five|many|several|[2-9]) (\w+ )?(times|fixes|things|ways|attempts))\b.{0,60}\b(still|not|fails?|keeps?|again|neither|\w+n't|didnt|doesnt|dont|wont|cant|isnt)\b/;
 // What the person typed around a long paste is at its start or its end.
 const ends = p => (p.length > 600 ? `${p.slice(0, 300)} . ${p.slice(-300)}` : p);
 // "What is a loop?" is not about this project, so it gets no list of what the project has.
@@ -104,6 +104,8 @@ export function quick(prompt) {
   return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard, stuck, scene: scene(prompt) };
 }
 
+// Read the way people type it, also with curly quotes, and not inside a long paste.
+export const decided = prompt => OWN.test(ends(prompt).replace(/[\u2018\u2019]/g, "'"));
 const TITLES = { debug: 'Something to fix', security: 'A security job', video: 'A video', slides: 'A presentation', diagram: 'A diagram', research: 'Something to look up', write: 'Something to write', skills: 'A question about skills', git: 'A Git job', ui: 'A page or its look', plan: 'A plan', learn: 'Something to learn', web: 'A web page job', react: 'A React job', database: 'A database job', check: 'A last check', code: 'A code job' };
 export const titleOf = j => TITLES[j.need] || 'A request'; // for the panel. The message itself is never written down
 const TALK = ['plan', 'learn', 'skills', 'write', 'research', 'video', 'slides', 'diagram']; // the answer is the talk itself, or needs a skill of its own
@@ -192,12 +194,12 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     return line ? { systemMessage: `WisePick: ${line}` } : null;
   }
   // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
-  const mayPause = set.ask && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !OWN.test(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
+  const mayPause = set.ask && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !decided(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
   if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
   const t = Date.now(), first = !st?.ctx, model = e.model || st?.model || '';
   // Luna's answer takes about 5 seconds, so it is skipped when the message itself is clear enough and Sol, who starts every job, is already here. A message with a password or key in it is never sent.
   const clear = nameOf(model) === 'Sol' && !!(fast.need || fast.hard || fast.scene) && !set.every;
-  const own = OWN.test(prompt), useful = !own && (set.coach || set.auto || set.tips); // no waiting for an answer that cannot change anything
+  const own = decided(prompt), useful = !own && (set.coach || set.auto || set.tips); // no waiting for an answer that cannot change anything
   const seen = useful && !short && !hidden && !clear && (first || set.every) ? await judge(prompt, ask).catch(() => null) : null, full = !!seen;
   const { luna, ...j } = full ? { ...seen, ...(fast.stuck ? { work: 'hard', effort: 'high' } : {}), scene: fast.scene, stuck: fast.stuck } : fast, a = (full || fast.hard) && !own && set.auto ? advise(j, model, st?.effort, nameOf(model) === 'Astra' && j.work === 'normal' && !j.big ? files().length : 0) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
   if (mayPause && full && j.work !== 'hard' && !a.sw) {

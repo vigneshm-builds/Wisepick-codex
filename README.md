@@ -126,11 +126,11 @@ Three small practice jobs on 24 December 2026, in real Codex, at list prices. Ev
 | Sol, Medium, with our older, shorter "Proof" rule | $0.24 | 5 min | Answers kept, but every refresh counted as leaving the test, and by the fourth the test was gone |
 | Sol, Medium, with the new "Proof" rule | $0.32 and $0.38 | 6 and 7 min | All fine |
 | Astra, High, giving the job to Sol, with the new rule | $1.01 and $0.90 | 15 and 14 min | The first was fine. The second saw the problem and left it in |
-| The same, with the stronger rule in 2.5.2 | $0.86 until it was cut off | 12 min until it was cut off | All fine |
+| The same, with the stronger rule in 2.5.2 | $1.26, and $0.86 until it was cut off | 20 min, and 12 min until it was cut off | All fine |
 | Astra, High, with a Sol helper for one small part | $1.90 | 9 min | All fine |
 
-- **The new "Proof" rule**, one of WisePick's six short rules, says: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed. We wrote it after seeing this miss, and it is no guarantee: in one of four runs Codex saw the problem, tested around it and left it in. Since then the rule also says to fix what goes wrong there. We tried that wording once: Codex found the same problem and fixed it. Our usage limit ran out just before its final answer, so we checked the result ourselves, and we do not know the full cost. One run is not proof that it always works.
-- **Giving the job to Sol** halved the price of a job started on Astra, but took longer. Starting on Sol is still much cheaper.
+- **The new "Proof" rule**, one of WisePick's six short rules, says: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed. We wrote it after seeing this miss, and it is no guarantee: in one of four runs Codex saw the problem, tested around it and left it in. Since then the rule also says to fix what goes wrong there. We tried that wording twice: both times Codex found the same problem and fixed it. Our usage limit cut off the first run just before its final answer, so we checked that result ourselves and do not know its full cost. Two runs are not proof that it always works.
+- **Giving the job to Sol** made a job started on Astra a third to a half cheaper, but it took 14 to 20 minutes instead of 9. Starting on Sol is still much cheaper.
 
 To check your own use: the Today tab shows today's tokens for each model and your most costly chats.
 

@@ -13,7 +13,7 @@ const SETTINGS = path.join(DATA, 'settings.json'), SAFE = path.join(DATA, 'setti
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.6.1';
+export const VERSION = '2.6.2';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -30,14 +30,17 @@ const CALL_MS = 100_000;
 const ensure = d => fs.mkdirSync(d, { recursive: true });
 export const est = s => Math.round((typeof s === 'number' ? s : s.length) / 4);
 
+const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'ask', 'every', 'auto', 'rules', 'map', 'updates'];
+// [] or "router": "no" is not something WisePick wrote, so such a file counts as damaged.
+const sound = s => !!s && typeof s === 'object' && !Array.isArray(s) && SWITCHES.some(k => k in s) && SWITCHES.every(k => !(k in s) || typeof s[k] === 'boolean') && (!('minTokens' in s) || Number.isInteger(s.minTokens));
 export function settings() {
   if (!fs.existsSync(SETTINGS)) return { ...DEFAULTS };
-  for (const f of [SETTINGS, SAFE]) try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (s && typeof s === 'object') return { ...DEFAULTS, ...s }; } catch { /* damaged: the copy, then the careful choice */ }
+  for (const f of [SETTINGS, SAFE]) try { const s = JSON.parse(fs.readFileSync(f, 'utf8')); if (sound(s)) return { ...DEFAULTS, ...s }; } catch { /* damaged: the copy, then the careful choice */ }
   return { ...DEFAULTS, reader: false, router: false, auto: false, every: false, updates: false }; // what the person had switched off is unknown, so nothing goes to Luna or to GitHub
 }
 export function saveSettings(patch) {
   const next = settings();
-  for (const key of ['reader', 'router', 'coach', 'tips', 'lesson', 'ask', 'every', 'auto', 'rules', 'map', 'updates']) if (typeof patch[key] === 'boolean') next[key] = patch[key];
+  for (const key of SWITCHES) if (typeof patch[key] === 'boolean') next[key] = patch[key];
   if (Number.isInteger(patch.minTokens) && patch.minTokens >= 1000 && patch.minTokens <= 50_000) next.minTokens = patch.minTokens;
   ensure(DATA);
   for (const f of [SAFE, SETTINGS]) { const t = `${f}.${process.pid}`; fs.writeFileSync(t, JSON.stringify(next, null, 2)); fs.renameSync(t, f); } // never half a file

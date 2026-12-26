@@ -1,8 +1,8 @@
 {
-  "version": "2.6.1",
+  "version": "2.6.2",
   "news": [
-    "Astra is called for fixes that failed, not when you only tried twice to log in or upload.",
-    "Safer: a damaged settings file no longer switches things back on, and an update that fails brings the old version back.",
-    "More of the words people use, such as \"I cannot log in\" and \"keeps loading\", now get a lesson. \"Do not edit files\" is respected."
+    "Better lessons about tests, effort and new chats, and WisePick now sees the difference between what goes wrong and what should happen.",
+    "Astra is no longer called after one failed fix, or for \"it crashes after 5 minutes, fix it\".",
+    "Safer: any settings file that WisePick did not write counts as damaged, so nothing is switched back on."
   ]
 }

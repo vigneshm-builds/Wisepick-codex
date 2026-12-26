@@ -151,7 +151,7 @@ const fam1=m=>/astra/.test(m)?'Astra':/sol/.test(m)?'Sol':/luna/.test(m)?'Luna':
 const QUIZ=[
 ['Rename getUser to fetchUser in every file, then run the tests.','Sol','It is clear work, and the tests tell you if it went wrong.'],
 ['Users sometimes get charged twice. Sol has tried two fixes, and it still happens.','Astra','Sol had its try and is stuck, and a mistake costs money. Now Astra is worth its price.'],
-['Summarise this 40-page log and list the errors.','Luna','Reading and listing is small, clear work. Luna does it for a fraction of the price.'],
+['Summarise this 40-page log and list the errors.','Luna','Reading and listing is small, clear work. Luna does it for a fraction of the price.',{Sol:'Sol can search the log for errors and read only those lines. If the whole log must be read, Luna costs less.'}],
 ['Add a search box to the products page.','Sol','An ordinary feature. You can see straight away whether it works.'],
 ['Choose a way to sync data offline. Sol cannot tell which of two designs is safe.','Astra','Sol is stuck, and a bad design is hard to undo later.'],
 ['Turn these 30 notes into a table with name, date and topic.','Luna','The task is repetitive and leaves nothing to decide.'],
@@ -206,10 +206,10 @@ const OPTS=[['rules','Good habits for Codex','Six short rules, such as testing b
 let q=0,score=0,picked=null,done=false;
 function quiz(){const box=$('quiz');if(done){const b=el('button','main','Practise again');b.onclick=()=>{q=score=0;done=false;picked=null;quiz()};
     box.replaceChildren(el('p','dim','Practice'),el('p','task',`${score} of ${QUIZ.length} right. ${score>=QUIZ.length-1?'You are ready to choose on your own.':'Remember: start on Sol, and bring in Astra when Sol gets stuck.'}`),b);size();return}
-  const[task,ans,why]=QUIZ[q],g=el('div','pick');
-  for(const[m,h]of[['Luna','Small and clear'],['Sol','Everyday work'],['Astra','Hard thinking']]){const b=el('button',picked?(m===ans?'yes c-'+m:'no'):'');b.append(el('b','c-'+m,m),el('span','',h));b.disabled=!!picked;b.onclick=()=>{picked=m;if(m===ans)score++;quiz();$('next').focus()};g.append(b)}
+  const[task,ans,why,also={}]=QUIZ[q],g=el('div','pick');
+  for(const[m,h]of[['Luna','Small and clear'],['Sol','Everyday work'],['Astra','Hard thinking']]){const b=el('button',picked?(m===ans||(m===picked&&also[m])?'yes c-'+m:'no'):'');b.append(el('b','c-'+m,m),el('span','',h));b.disabled=!!picked;b.onclick=()=>{picked=m;if(m===ans||also[m])score++;quiz();$('next').focus()};g.append(b)}
   box.replaceChildren(el('p','dim num',`Which model would you pick? ${q+1} of ${QUIZ.length}`),el('p','task',task),g);
-  if(picked){const w=el('div','why'),b=el('button','main',q+1<QUIZ.length?'Next':'See result');b.id='next';b.onclick=()=>{picked=null;if(++q>=QUIZ.length){done=true;if(inApp)call('wisepick_learn',{practice:{right:score,of:QUIZ.length}}).then(draw).catch(()=>{})}quiz()};w.append(el('p','',(picked===ans?'Right. ':`${ans} is the better pick. `)+why),b);w.setAttribute('role','status');box.append(w)}size()}
+  if(picked){const w=el('div','why'),b=el('button','main',q+1<QUIZ.length?'Next':'See result');b.id='next';b.onclick=()=>{picked=null;if(++q>=QUIZ.length){done=true;if(inApp)call('wisepick_learn',{practice:{right:score,of:QUIZ.length}}).then(draw).catch(()=>{})}quiz()};w.append(el('p','',also[picked]?'Good choice too. '+also[picked]:(picked===ans?'Right. ':`${ans} is the better pick. `)+why),b);w.setAttribute('role','status');box.append(w)}size()}
 const marks=new Set(),shown=new Set(['start']),open1=new Set();
 function card(c){const e=el('details','card'),s=el('summary'),b=el('div','body');e.dataset.k=c.id;e.open=open1.has(c.id);s.append(el('span','wrap file',c.title),el('span','st dim',marks.has(c.id)?'Read':''));
   b.append(el('p','',c.text),el('p','dim','Example: '+c.eg));if(c.rule)b.append(el('p','dim',(data.rules==='on'?'Codex follows this rule: ':'The rule, switched off now: ')+c.rule));if(c.try)b.append(el('p','dim','Try it in a chat:'),tryBox(c.try));e.append(s,b);
@@ -254,7 +254,7 @@ $('skq').oninput=()=>{if(data){skills(data);size()}};$('skmine').onclick=()=>{mi
 async function set(k,on){last='';$('optmsg').hidden=true;try{draw(await call('wisepick_settings',{[k]:on}))}catch{draw(data);$('optmsg').textContent='That setting could not be saved. Try again. If it keeps happening, close the ChatGPT app and open it again.';$('optmsg').hidden=false}size()}
 quiz();
 $('full').onclick=async()=>{try{const r=await rpc('ui/request-display-mode',{mode:'fullscreen'});host({displayMode:r.mode})}catch{}};
-(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.6.1'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
+(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.6.2'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
   const tick=()=>load().catch(()=>{if(!data)$('head').textContent='Could not load the data'});
   setTimeout(tick,inApp?600:0);setInterval(()=>{if(!document.hidden)tick()},4000)})();
 </script>

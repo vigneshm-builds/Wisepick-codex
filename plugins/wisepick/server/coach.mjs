@@ -31,7 +31,7 @@ export function verdict(j, model) {
 export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
 
 // Said every time a job goes to another model, so it is never a surprise.
-export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();
+export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs 4 times as much for the same amount of text' : ''}.`} ${sentence(why)}`.trim();
 
 // Returns { lines, context } for one prompt. At most two lines. A model that suits the job needs no words.
 export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '', chosen = false }) {
@@ -40,7 +40,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   if (first && !sw && !chosen) { // "use Astra" is a decision, so it gets no advice. Later prompts sit in a chat whose model is already chosen, so only the first one is about the choice
     const v = verdict(j, model), best = bestFor(j, me);
     if (v === 'over') { // the reasons once a week, then only the point
-      lines.push(now < (c.asked.over || 0) ? `Sol can do this for about a quarter of the price. ${why}` : `Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
+      lines.push(now < (c.asked.over || 0) ? `Sol can do this, for a quarter of Astra's price for the same amount of text. ${why}` : `Sol can handle this. ${why} Astra costs 4 times as much for the same amount of text, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
       if (!(now < (c.asked.over || 0))) c.asked.over = now + 7 * DAY;
     }
     if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);

@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { hintOnly, sentence, switched, teach, teachAfter, welcome } from './coach.mjs';
-import { careful } from './lesson.mjs';
+import { careful, tiny } from './lesson.mjs';
 import { secret } from './secrets.mjs';
 import { asksForSkills, scene, wantsSuperpowers } from './scenes.mjs';
 import { find, advice, hasPlugin } from './skills.mjs';
@@ -92,18 +92,20 @@ const SIGNS = [
 const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|billed|paid|pay) twice|(people|users|customers)\b.{0,20}\b(buy|book|pay|order|reserve|edit|change|update|join|claim)\b.{0,30}\b(at once|at the same time)|without (losing|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|handled|kept safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
 const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|luna)\b|\b(do|write|fix|build|handle|review|check|finish|solve|make|change|update|test|read) (it|this|that|these|everything|the [\w ]{1,30}) yourself\b(?!-)|\b(no|without|(don'?t|do not|never) use) (any |an )?(other |another )?(helpers?|sub-?agents?|agents?)\b|\b(no|without|(don'?t|do not|never) use) (any )?(other|another) models?\b|\b(don'?t|do not|never|without) (delegat\w+|(hand|giv|pass)\w* (this|it|that|the (job|work))\b)|\b(give|hand|pass|leave)\b[^.!?\n]{0,30}\bto (gpt[-\d. ]*)?(astra|sol|luna)\b|\bstay on (this|the current) model\b/i; // the person chose who does it
 // Fixes that already failed, more than one: Sol had its try, so Astra comes in at once. Logging in or uploading twice is not a fix.
-const N = '(?:two|three|four|five|many|several|earlier|previous|both|all|[2-9])', FIXES = '(?:fix(?:es)?|patch(?:es)?|repairs?)', BAD = "(?:still|again|back|returned|not|fails?|failed|keeps?|neither|none|nothing|\\w+n't|didnt|doesnt|dont|wont|cant|isnt)";
+const N = '(?:two|three|four|five|many|several|earlier|previous|both|all|[2-9])', BAD = "(?:still|again|back|returned|not|fails?|failed|keeps?|neither|none|nothing|\\w+n't|didnt|doesnt|dont|wont|cant|isnt)";
+// "After 2 fixes", but not "after 5 minutes, fix it" and not "after 1 fix".
+const FIXED = '(?:(?:two|three|four|five|[2-9]|\\d{2,}) (?:(?:of|the|my|your|our|these|those|different|failed|more) )*(?:(?:\\w+ )?(?:fixes|patches|repairs)|(?:fix|patch|repair)(?! (?:it|this|that|the|them|my|please)\\b))|(?:many|several|earlier|previous|both|all) (?:\\w+ ){0,3}?(?:fixes|patches|repairs))';
 const TRIES = '(?:\\w+ )?(?:times|things|ideas|approaches|attempts|solutions|ways(?! to\\b))';
 const STUCK = new RegExp([
-  `\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d+)\\b.{0,12}\\b${FIXES}\\b`,
+  `\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b${FIXED}\\b`,
   `\\b${N}\\b.{0,20}\\b(?:fixes|patches|repairs)\\b.{0,12}\\b(?:did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\\b`,
-  `\\btried\\b.{0,15}\\b${N} (?:\\w+ )?${FIXES}\\b.{0,60}\\b${BAD}\\b`,
+  `\\btried\\b.{0,15}\\b${FIXED}\\b.{0,60}\\b${BAD}\\b`,
   `\\b(?:fixed|patched|repaired|tried to (?:fix|patch|repair|solve|debug)|tried (?:fixing|patching|repairing|solving|debugging))(?: (?:it|this|that|them|the \\w+(?: \\w+)?))? (?:twice|${N} times)\\b.{0,60}\\b${BAD}\\b`,
   `\\btried\\b.{0,15}\\b(?:twice|${N} times)\\b.{0,10}\\bto (?:fix|patch|repair|solve|debug)\\b.{0,60}\\b${BAD}\\b`,
   "(?<!\\bif )\\b(?:sol|codex|you) (?:could ?n'?t|could not|did ?n'?t|did not) find (?:the|its|a) (?:real )?cause\\b",
 ].join('|'));
 // These words are also used for ordinary attempts, so they count only when nothing says it was one.
-const TRIED = new RegExp(`\\btried\\b.{0,15}\\b${N} ${TRIES}\\b.{0,60}\\b${BAD}\\b|\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d+)\\b.{0,12}\\b(?:tries|attempts)\\b`), ACTION = /\b(log(ging|ged)? ?(in|on|out)|sign(ing|ed)? ?(in|on|up)|upload\w*|download\w*|submit\w*|sav(e|ed|ing)|send\w*|refresh\w*|reload\w*|pay(ing|ment)?|order\w*|book\w*|regist\w*|connect\w*|open\w*|password|install\w*|times)\b/;
+const TRIED = new RegExp(`\\btried\\b.{0,15}\\b${N} ${TRIES}\\b.{0,60}\\b${BAD}\\b|\\b(?:still|again|back|keeps?)\\b.{0,60}\\bafter\\b.{0,12}\\b(?:${N}|\\d{2,})\\b.{0,12}\\b(?:tries|attempts)\\b`), ACTION = /\b(log(ging|ged)? ?(in|on|out)|sign(ing|ed)? ?(in|on|up)|upload\w*|download\w*|submit\w*|sav(e|ed|ing)|send\w*|refresh\w*|reload\w*|pay(ing|ment)?|order\w*|book\w*|regist\w*|connect\w*|open\w*|password|install\w*|times)\b/;
 const isStuck = t => STUCK.test(t) || (TRIED.test(t) && !ACTION.test(t));
 // What the person typed around a long paste is at its start or its end.
 const ends = p => (p.length > 600 ? `${p.slice(0, 300)} . ${p.slice(-300)}` : p);
@@ -194,10 +196,10 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   }
   if (prompt.trim().startsWith('/')) return null;
   const files = () => extra.files ??= sourceFiles(projectRoot(e.cwd)); // asked for at most once
-  const rest = idle(prompt), later = `map:${id}`; // nothing to do in the project yet
+  const rest = idle(prompt), noMap = rest || tiny(prompt), later = `map:${id}`; // nothing to do in the project yet
   if (set.map && prompt.trim() && !asksForSkills(prompt)) {
-    if (rest && !st?.ctx) { state[later] = now; saveState(state, now); }
-    else if (!rest && (!st?.ctx || state[later])) { extra.map = codeMap(e.cwd, Date.now, files()); if (state[later]) { delete state[later]; saveState(state, now); } }
+    if (noMap && !st?.ctx) { state[later] = now; saveState(state, now); }
+    else if (!noMap && (!st?.ctx || state[later])) { extra.map = codeMap(e.cwd, Date.now, files()); if (state[later]) { delete state[later]; saveState(state, now); } }
   }
   const cwd = rest ? '' : e.cwd, line = () => hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd, ctx: st?.ctx || 0, now });
   const warn = () => { const w = set.tips && secret(prompt) ? line() : ''; return w ? { systemMessage: `WisePick: ${w}` } : {}; }; // for the answers below that end here
@@ -229,7 +231,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';
     log({ ts: new Date(now).toISOString(), kind: 'pause', title: titleOf(j), ...kept(j), from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
-    return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this for about a quarter of the price. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
+    return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this, for a quarter of Astra's price for the same amount of text. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
   }
   const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: own, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd }) : { lines: [set.tips && line(), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
   if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', title: titleOf(j), ...kept(j), from: nameOf(model), to: a.to, tip: without(t2.lines.join(' '), j.why), ms: Date.now() - t, luna });

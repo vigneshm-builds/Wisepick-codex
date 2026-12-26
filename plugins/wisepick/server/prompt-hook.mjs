@@ -1,15 +1,16 @@
 // Runs when the person sends a prompt, before any model is called.
-// 1. Guard: a big chat whose cache has expired is stopped once, with the cost and a cheaper way to go on.
+// 1. Lesson: Codex does the job as it was asked, then ends its answer with a few lines about what it really found.
 // 2. Router: Luna judges the job, and a job that suits another model goes to the helper that runs on it.
 // 3. Coach: says which model and effort suit the job and why, and offers a skill when one would help.
+// 4. Costs: a costly message is only explained. It is stopped once before it runs only for people who switched on "Ask me before costly messages".
 // Any problem here lets the prompt through unchanged.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
-import { hintOnly, sentence, switched, teach, welcome } from './coach.mjs';
-import { secret } from './tips.mjs';
+import { hintOnly, sentence, switched, teach, teachAfter, welcome } from './coach.mjs';
+import { secret } from './secrets.mjs';
 import { asksForSkills, scene, wantsSuperpowers } from './scenes.mjs';
 import { find, advice, hasPlugin } from './skills.mjs';
 import { codeMap } from './map.mjs';
@@ -17,7 +18,7 @@ import { COLD_MS, ago, chatState, nameOf, priceOf, starter, writeHandoff } from 
 
 const STATE = path.join(DATA, 'guard.json');
 const LOG = path.join(DATA, 'routes.jsonl');
-const BIG = 80_000, WORTH = 0.25; // stop only when the chat is big and the re-read costs at least this many dollars
+const BIG = 80_000, WORTH = 0.25; // speak up only when the chat is big and the re-read costs at least this many dollars
 const AGAIN = 1_800_000; // sending again within 30 minutes goes through
 const readState = () => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { return {}; } };
 function saveState(state, now) {
@@ -82,6 +83,8 @@ const SIGNS = [
   ['write', /\b(essay|cover letter|blog post|sound(s)? (more )?human)\b/],
   ['security', /\b(add|build|make|create|secure)\b.{0,30}\b(log ?in|sign ?in|sign ?up|authentication|password)\b/],
   ['ui', /\b(redesign|landing page|make (it|this|the \w+) (look|prettier|nicer))\b/],
+  // "still" and "again" are about an earlier fix, and the tips have better words for that
+  ['debug', /^(?!.*\b(still|again)\b).*(\b(fix|debug|solve|repair)\b.{0,60}\b(bugs?|issues?|errors?|problems?|crash\w*|broken|fail\w*)\b|(\b(not|stopped|stops)|n'?t) (work|load|open|respond|sav)(ing|s)?\b|\bkeeps? (crashing|failing)\b)/],
 ];
 // Clear signs of hard work, for messages that Luna does not read. Anything else stays with the chat's own model.
 const HARD = /\b(race condition|deadlock|memory leak|intermittent(ly)?|comes and goes|data loss|losing data|security (hole|review|audit|problem)|only (happens )?(sometimes|under load|in production)|(sometimes|randomly|now and then) (it )?(fails?|crash(es)?|breaks?|hangs?|freezes?|logs? \w+ out)|(fails?|crash(es)?|breaks?|hangs?|freezes?) (sometimes|randomly|now and then)|(charged|billed) twice|(people|users|customers)\b.{0,20}\b(buy|book|pay|order|reserve|edit|change|update|join|claim)\b.{0,30}\b(at once|at the same time)|without (losing|corrupting) (any |the |our |my )?(\w+ )?(data|records|orders|money|accounts)|no (money|data) (is|gets) (ever )?lost|(design|plan|decide)\b.{0,40}\b(payments?|refunds?|permissions|encryption)\b.{0,30}\b(stored?|handled|kept safe|database)|(bug|error|problem|crash) (is|came) back\b.{0,20}\bafter)\b/;
@@ -89,7 +92,7 @@ const OWN = /\b(use|using|with|on|keep|stay on|want) (gpt[-\d. ]*)?(astra|sol|lu
 // Fixes that already failed, more than one: Sol had its try, so Astra comes in at once.
 const STUCK = /\b(still|again|back|keeps?)\b.{0,60}\bafter\b.{0,12}\b(two|three|four|five|many|several|earlier|previous|\d+)\b.{0,12}\b(fixes|tries|attempts)\b|\b(two|three|four|many|several|earlier|previous|both|all)\b.{0,20}\bfixes\b.{0,12}\b(did ?n'?t|did not|have ?n'?t|failed|never|do not|don'?t)\b|\btried\b.{0,15}\b(twice|two times|three times|many times|several times)\b.{0,60}\b(still|not|fails?)\b/;
 export function quick(prompt) {
-  const need = prompt.length > 600 ? null : SIGNS.find(([, sign]) => sign.test(prompt.toLowerCase().replace(/\s+/g, ' ')))?.[0] || null;
+  const need = prompt.length > 600 ? null : SIGNS.find(([, sign]) => sign.test(prompt.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ')))?.[0] || null;
   const p = prompt.length > 600 ? '' : prompt.toLowerCase().replace(/\s+/g, ' ').trim(), stuck = STUCK.test(p.replace(/[\u2018\u2019]/g, "'")), hard = stuck || HARD.test(p);
   return { work: hard ? 'hard' : 'normal', steps: 'many', big: false, effort: null, need, why: '', hard, stuck, scene: scene(prompt) };
 }
@@ -116,6 +119,7 @@ export function advise(j, model, effort) {
   return { to, context, tip, sw };
 }
 
+const SUMMARY = /^\W*(please\W+)?((write|make|give me|send) (a |the )?)?wisepick summary\W*$/i;
 const HOW = 'Codex will open its panel. If you do not see it: Show tabs (top right), the three dots next to "Open", then WisePick.';
 // The code map goes along with whatever else the first message brings.
 export async function onPrompt(e, opts = {}) {
@@ -124,9 +128,11 @@ export async function onPrompt(e, opts = {}) {
     const o = out?.hookSpecificOutput?.additionalContext;
     out = { ...out, systemMessage: [`WisePick is on. ${HOW}`, out?.systemMessage].filter(Boolean).join('\n'), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: ['WisePick was just installed. First call the wisepick tool open_wisepick once, so the person sees the panel. Then do the request.', o].filter(Boolean).join('\n') } };
   }
-  if (!extra.map) return out;
-  const was = out?.hookSpecificOutput?.additionalContext;
-  return { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: was ? `${was}\n\n${extra.map}` : extra.map } };
+  if (out?.decision === 'block') return out;
+  if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
+  // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
+  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [out?.hookSpecificOutput?.additionalContext, extra.map, learn].filter(Boolean).join('\n\n');
+  return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const set = settings(), prompt = String(e.prompt || ''), id = String(e.session_id || 'chat').replace(/[^\w-]/g, '').slice(0, 60);
@@ -139,43 +145,56 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   }
   const st = file ? chatState(file) : null, state = readState();
   extra.person = !!prompt.trim() && !prompt.trim().startsWith('/');
-  if (set.guard) {
-    const stop = shouldStop(st, e.model, now, state[id]);
-    if (stop) {
-      const h = await writeHandoff(file, id, { ask, now }).catch(() => null);
-      state[id] = Math.max(now, Date.now());
-      saveState(state, now);
-      const why = stop.switched ? 'you changed its model' : `it has been idle for ${ago(stop.idle)}`;
-      log({ ts: new Date(now).toISOString(), kind: 'stop', ctx: stop.ctx, cost: stop.cost, model: stop.model, why, handoff: h?.file, luna: h?.luna });
-      return { decision: 'block', reason: `WisePick paused this before it cost anything.\n\nThis chat holds about ${Math.round(stop.ctx / 1000)}k tokens and ${why}, so ${nameOf(stop.model)} would first re-read all of it at full price: about $${stop.cost.toFixed(2)} at list prices, before doing any work.\n\nCHEAPER: start a new chat in the same project and paste this:\n\n${h ? starter(h.file, prompt) : prompt}\n\nTO GO ON HERE ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
+  // Luna reads a whole chat only when the person asks for it with these words.
+  if (SUMMARY.test(prompt)) {
+    const h = file && await writeHandoff(file, id, { ask, now }).catch(() => null);
+    if (!h) return { decision: 'block', reason: 'WisePick could not write a summary, because this chat has no messages yet.' };
+    log({ ts: new Date(now).toISOString(), kind: 'summary', prompt: 'WisePick summary', tip: 'Luna wrote a summary of a chat, because you asked for it.', handoff: h.file, luna: h.luna });
+    return { decision: 'block', reason: `WisePick: the summary is ready, written by ${h.by}. Your chat's own model did not run.\n\nStart a new chat in the same project and paste this:\n\n${starter(h.file)}` };
+  }
+  const cold = set.ask || set.tips ? shouldStop(st, e.model, now, state[id]) : null;
+  if (cold && !prompt.trim().startsWith('/')) {
+    state[id] = Math.max(now, Date.now());
+    saveState(state, now);
+    const why = cold.switched ? 'you changed its model' : `it has been idle for ${ago(cold.idle)}`, size = `${Math.round(cold.ctx / 1000)}k`, usd = `$${cold.cost.toFixed(2)}`, row = { ts: new Date(now).toISOString(), ctx: cold.ctx, cost: cold.cost, model: cold.model, why };
+    if (set.ask) {
+      log({ ...row, kind: 'stop' });
+      return { decision: 'block', reason: `WisePick paused this before it cost anything.\n\nThis chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} would first re-read all of it at full price: about ${usd} at list prices, before doing any work.\n\nCHEAPER: start a new chat in the same project and send your message there. Does it need what was said here? Send this first, and Luna, a small model, reads this chat and sums it up:\nWisePick summary\n\nTO GO ON HERE ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
     }
+    extra.note = `This chat holds about ${size} tokens and ${why}, so ${nameOf(cold.model)} had to re-read all of it: about ${usd} at list prices. Start a new chat for your next task. To take along what matters, send here: WisePick summary`;
+    log({ ...row, kind: 'cold', prompt: `A chat of ${size} tokens`, tip: extra.note });
   }
   const kept = secret(prompt) ? '(not kept: it may hold a password or key)' : prompt; // what our own files on this computer may remember
   if (prompt.trim().startsWith('/')) return null;
   if (set.map && !st?.ctx && prompt.trim()) extra.map = codeMap(e.cwd);
   const wants = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick skill \W?([a-z0-9-]+)/i.exec(prompt), asked = wants && find(wants[1].toLowerCase());
   if (asked) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns.` } };
-  if (set.pause && wantsSuperpowers(prompt) && !hasPlugin('superpowers') && !(now - state[`superpowers:${id}`] < AGAIN)) { // before the install, and once: a line would only show up after it
+  if (set.pause !== false && wantsSuperpowers(prompt) && !hasPlugin('superpowers') && !(now - state[`superpowers:${id}`] < AGAIN)) { // before the install, and once: a line would only show up after it
     state[`superpowers:${id}`] = now; saveState(state, now); extra.map = '';
     return { decision: 'block', reason: `WisePick paused this before anything was installed.\n\nSuperpowers works carefully, but it uses much more of your limit than normal. It tells Codex to use its skills in every chat, even for small questions. For a bigger job it can start a new helper for each task, another to review each one, and up to five rounds of fixes.\n\nLIGHTER: add only the two small parts of it that WisePick has checked. Send one of these:\nAdd the WisePick skill systematic-debugging\nAdd the WisePick skill verification-before-completion\n\nTO INSTALL ALL OF IT ANYWAY: send your message again.\n\nYour message was:\n${prompt}` };
   }
   if (set.coach && asksForSkills(prompt)) return { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice() } };
-  const short = prompt.trim().length < 40, fast = quick(prompt); // too little for Luna to judge, but a clear sign still counts
+  const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
+  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt, chat: id, first: !st?.ctx, now };
   if (!set.router || (short && !fast.need && !fast.hard && !(fast.scene && set.coach))) {
     const line = set.tips && prompt.trim() ? hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }) : '';
     return line ? { systemMessage: `WisePick: ${line}` } : null;
   }
   // An easy first message on Astra stops once, before Astra has read anything. Sending it again is the person's choice, so it is not judged or scored.
-  const mayPause = set.pause && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !OWN.test(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
+  const mayPause = set.ask && !st?.ctx && nameOf(e.model) === 'Astra' && !fast.hard && !OWN.test(prompt), keys = [`first:${id}`, `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`];
   if (mayPause && keys.some(k => now - state[k] < AGAIN)) return null;
-  const t = Date.now(), first = !st?.ctx, full = !short && (first || set.every), { luna, ...j } = full ? { ...await judge(prompt, ask), scene: fast.scene, stuck: fast.stuck } : fast, model = e.model || st?.model || '', a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
+  const t = Date.now(), first = !st?.ctx, model = e.model || st?.model || '';
+  // Luna's answer takes about 5 seconds, so it is skipped when the message itself is clear enough and Sol, who starts every job, is already here. A message with a password or key in it is never sent.
+  const clear = nameOf(model) === 'Sol' && !!(fast.need || fast.hard || fast.scene) && !set.every;
+  const seen = !short && !hidden && !clear && (first || set.every) ? await judge(prompt, ask).catch(() => null) : null, full = !!seen;
+  const { luna, ...j } = full ? { ...seen, scene: fast.scene, stuck: fast.stuck } : fast, a = (full || fast.hard) && !OWN.test(prompt) && set.auto ? advise(j, model, st?.effort) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
   if (mayPause && full && j.work !== 'hard' && !a.sw) {
     for (const k of keys) state[k] = now;
     saveState(state, now); extra.map = '';
     log({ ts: new Date(now).toISOString(), kind: 'pause', prompt: kept.slice(0, 120), ...j, from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
     return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this for about a quarter of the price. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
   }
-  const t2 = set.coach ? teach(j, { model, effort: st?.effort, sw: a.sw, first: first && full, ctx: st?.ctx || 0, chat: id, prompt, kept, now, tips: set.tips, compacted: !!st?.compacted, cwd: e.cwd }) : { lines: [set.tips && hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
+  const t2 = set.coach ? teach(j, { model, effort: st?.effort, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd: e.cwd }) : { lines: [set.tips && hintOnly({ chat: id, prompt, compacted: !!st?.compacted, cwd: e.cwd, ctx: st?.ctx || 0, now }), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
   if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', prompt: kept.slice(0, 120), ...j, from: nameOf(model), to: a.to, tip: t2.lines.join(' '), ms: Date.now() - t, luna });
   const out = {};
   const context = [t2.context, a.context].filter(Boolean).join('\n');

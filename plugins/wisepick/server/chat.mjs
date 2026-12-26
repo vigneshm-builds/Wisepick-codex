@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA, PRICES, askLuna } from './core.mjs';
+import { redact } from './secrets.mjs';
 
 const HOUR = 3_600_000;
 export const COLD_MS = 6 * HOUR; // measured on real chats: the cache survived up to 2 hours, and was gone every time after 6
@@ -73,7 +74,7 @@ Keep exact names, paths, numbers, commit ids and error text. Say when something 
 Under 900 words, plain sentences and bullets.`;
 
 export async function writeHandoff(file, id, { ask = askLuna, ms = 45_000, now = Date.now() } = {}) {
-  const { text, cut, messages } = chatText(file);
+  const { text: raw, cut, messages } = chatText(file), text = redact(raw); // passwords and keys go neither to Luna nor into the file
   if (!messages) throw new Error('No messages were found in that chat.');
   let body, luna = null, by = 'Luna';
   try {

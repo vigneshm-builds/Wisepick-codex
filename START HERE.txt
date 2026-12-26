@@ -1,6 +1,7 @@
 WISEPICK FOR CODEX
 
-It helps you pick the right model, use less of your limit, and learn Codex while you work.
+Ask Codex for what you need, in your own words. It does the job, and then teaches you something
+about it. WisePick also helps you pick the right model and use less of your limit.
 It is a student project and is not made by OpenAI. Windows only.
 
 
@@ -22,9 +23,8 @@ IT SWITCHES THE MODEL FOR YOU
 Start your chats on Sol. If Sol gets stuck on a hard job, it calls Astra by itself. If you are on Astra
 and send a big ordinary job, Sol does it. A line starting with "Switching" tells you each time. The model
 name under the message box does not move, because WisePick cannot change it.
-If a new chat starts on Astra with an easy task, WisePick pauses it once. Pick Sol under the
-message box and send it again. To stay on Astra, just send it again.
-Very short messages (under 40 characters) are not checked, so they are not paused.
+WisePick never stops your work. If you want it to ask before costly messages, switch that on in
+Settings.
 To decide yourself, write "use Astra" or "do it yourself", or switch it off in Settings.
 
 
@@ -33,7 +33,7 @@ OPEN THE PANEL
 In a chat, choose "Show tabs" at the top right, then the three
 dots next to "Open", then WisePick. If another tab is open there, click + first.
 
-  Today    how your model choices are going, your limits, and what used the most
+  Today    how clearly you ask, your limits, and what used the most
   Explore  short cards that explain Codex, and a practice for choosing a model
   Skills   64 kinds of extra know-how for Codex. It adds none by itself.
            Ask for a new page, for example, and it names Taste, a design skill
@@ -50,7 +50,7 @@ THREE HABITS THAT SAVE THE MOST
 
 WHAT IT DOES WITH YOUR DATA
 
-The first message of each chat, if over 40 characters, is also read by Luna, a small
+The first message of each chat, if over 40 characters, may also be read by Luna, a small
 OpenAI model, through your own ChatGPT account. That takes about 5 seconds and uses a
 little of your limit. Your progress stays on this computer. You can switch any of it off
 in the Settings tab.

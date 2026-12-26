@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
+import { redact } from './secrets.mjs';
 
 export const CODEX_HOME = process.env.CODEX_HOME || path.join(os.homedir(), '.codex');
 export const DATA = process.env.WISEPICK_DATA || path.join(CODEX_HOME, 'wisepick-data');
@@ -12,7 +13,7 @@ const SETTINGS = path.join(DATA, 'settings.json');
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.4.0';
+export const VERSION = '2.5.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -21,7 +22,7 @@ export const PRICES = {
   'gpt-6.2-sol': { in: 2, cached: 0.1, out: 10 },
   'gpt-6-luna': { in: 0.1, cached: 0.01, out: 0.5 },
 };
-const DEFAULTS = { reader: true, guard: true, router: true, coach: true, tips: true, every: false, auto: true, pause: true, rules: true, map: true, updates: true, minTokens: 2000 };
+const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window
 const MAX_CHARS = CHUNK_CHARS * 3;
 const CALL_MS = 100_000;
@@ -34,7 +35,7 @@ export function settings() {
 }
 export function saveSettings(patch) {
   const next = settings();
-  for (const key of ['reader', 'guard', 'router', 'coach', 'tips', 'every', 'auto', 'pause', 'rules', 'map', 'updates']) if (typeof patch[key] === 'boolean') next[key] = patch[key];
+  for (const key of ['reader', 'router', 'coach', 'tips', 'lesson', 'ask', 'every', 'auto', 'rules', 'map', 'updates']) if (typeof patch[key] === 'boolean') next[key] = patch[key];
   if (Number.isInteger(patch.minTokens) && patch.minTokens >= 1000 && patch.minTokens <= 50_000) next.minTokens = patch.minTokens;
   ensure(DATA);
   fs.writeFileSync(SETTINGS, JSON.stringify(next, null, 2));
@@ -104,7 +105,10 @@ function readText(file) {
   }
   return text.replace(/\r\n/g, '\n');
 }
-const number = (lines, from) => lines.map((l, i) => `${from + i}\t${l.length > 2000 ? l.slice(0, 2000) + ' [line cut]' : l}`);
+// Every line whole, with its number.
+const number = lines => lines.map((l, i) => `${i + 1}\t${l}`);
+// The same for Luna, with very long lines in pieces: "7" is where line 7 starts, "7+" goes on with it.
+const pieces = lines => lines.flatMap((l, i) => (l.length <= 2000 ? [`${i + 1}\t${l}`] : l.match(/[^]{1,2000}/g).map((p, k) => `${i + 1}${k ? '+' : ''}\t${p}`)));
 
 // ---- Luna ----
 const SYSTEM = [
@@ -151,7 +155,7 @@ export function askLuna(question, body, signal, { system = SYSTEM, name = 'reade
     '-c', 'model_reasoning_effort="low"', '-c', 'web_search="disabled"', '-c', 'approval_policy="never"', '-c', 'project_doc_max_bytes=0',
     '-c', 'skills.include_instructions=false', '-c', `model_instructions_file=${JSON.stringify(sys.replace(/\\/g, '/'))}`, '-'];
   const mark = crypto.randomBytes(6).toString('hex');
-  const prompt = `Question: ${question}\n\n<text-${mark}>\n${body}\n</text-${mark}>\n\n${name === 'reader' ? `Write the notes now. Question again: ${question}` : question}`;
+  const prompt = `Question: ${question}\n\n<text-${mark}>\n${redact(body)}\n</text-${mark}>\n\n${name === 'reader' ? `Write the notes now. Question again: ${question}` : question}`;
   return new Promise((resolve, reject) => {
     const child = spawn(codex, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], signal });
     let out = '', err = '';
@@ -206,21 +210,21 @@ export async function smartRead({ path: input, question }, { ask = askLuna, sign
   const file = resolveFile(input);
   const text = readText(file);
   const lines = text.split('\n');
-  const rows = number(lines, 1);
+  const exact = number(lines).join('\n'), rows = pieces(lines);
   const cfg = settings();
-  const before = est(rows.join('\n'));
-  const whole = why => ({ text: `[WisePick] Exact text of ${file} (${why}).\n\n${rows.join('\n')}`, mode: 'exact' });
+  const before = est(exact); // of the full text: a file can be one very long line
+  const whole = why => ({ text: `[WisePick] Exact text of ${file} (${why}).\n\n${exact}`, mode: 'exact' });
   if (EXACT.test(file)) return whole('instruction files are always given word for word');
   if (before < cfg.minTokens) return whole('small file, no helper needed');
   if (!cfg.reader) return { mode: 'off', text: `[WisePick] The reader is switched off, so nothing was read. ${file} has ${lines.length} lines (about ${before} tokens). Search it, then read only the lines you need.` };
 
   const st = fs.statSync(file);
-  const key = crypto.createHash('sha256').update(['v1', file, st.mtimeMs, st.size, q].join('|')).digest('hex').slice(0, 24);
+  const key = crypto.createHash('sha256').update(['v2', file, st.mtimeMs, st.size, q].join('|')).digest('hex').slice(0, 24);
   const saved = path.join(NOTES, `${key}.md`);
   const base = { id: crypto.randomUUID(), ts: new Date().toISOString(), file, question: q.slice(0, 300), lines: lines.length, before, model: READER };
   const wrap = (body, how, gap) => [
     `[WisePick] Notes on ${file} (${lines.length} lines, about ${before} tokens). Written by Luna, a small helper model${how}.`, '', body, '',
-    `${gap ? `Luna read only lines 1-${gap}. ` : ''}These notes are a map and can be wrong. Open the exact lines before you edit, or before you rely on a detail or on something being missing.`,
+    `${gap ? `Luna read only ${gap}. ` : ''}These notes are a map and can be wrong. Open the exact lines before you edit, or before you rely on a detail or on something being missing.`,
   ].join('\n');
 
   if (fs.existsSync(saved)) {
@@ -233,7 +237,7 @@ export async function smartRead({ path: input, question }, { ask = askLuna, sign
   record({ ...base, status: 'reading' });
   const t0 = Date.now();
   let parts = chunks(rows), gap = 0;
-  if (rows.join('\n').length > MAX_CHARS) { parts = parts.slice(0, 3); gap = parts.join('\n').split('\n').length; }
+  if (rows.join('\n').length > MAX_CHARS) { const n = parseInt(parts[3], 10) - 1; gap = n ? `lines 1-${n}` : 'the start of line 1'; parts = parts.slice(0, 3); }
   const got = await Promise.allSettled(parts.map((p, i) => ask(parts.length > 1 ? `${q}\n(This is part ${i + 1} of ${parts.length} of the file.)` : q, p, signal)));
   const luna = { in: 0, cached: 0, out: 0 };
   for (const g of got) { const l = g.status === 'fulfilled' ? g.value.luna : g.reason?.luna; if (l) { luna.in += l.in; luna.cached += l.cached; luna.out += l.out; } }
@@ -263,6 +267,7 @@ export function usageToday(root = path.join(CODEX_HOME, 'sessions'), now = new D
   for (const [p, size] of files) {
     const c = seen.get(p) || { at: 0, rest: '', model: null, role: 'main', by: {} };
     seen.set(p, c);
+    if (c.day !== dayStart.getTime()) { c.day = dayStart.getTime(); c.by = {}; c.usd = 0; } // the panel can stay open past midnight
     if (size <= c.at) continue;
     const fd = fs.openSync(p, 'r');
     try {

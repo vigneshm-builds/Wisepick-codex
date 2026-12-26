@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
 import { MARK, ourAgent, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
-import { rulesState, setRules, withoutRules } from './plugins/wisepick/server/rules.mjs';
+import { helpersOn, rulesState, setHelpers, setRules, withoutHelpers, withoutRules } from './plugins/wisepick/server/rules.mjs';
 import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -81,7 +81,7 @@ if (cmd === 'preview' || cmd === 'install') {
 - add the WisePick plugin to Codex, from ${HERE}
 - add four helpers in ${path.join(HOME, 'agents')}: basic_worker and sol_worker (Sol), scout (Luna) and deep_thinker (Astra)
 - make Sol the model for helpers that do not name one
-- add a short "WisePick" section${settings().rules ? ' and six working rules' : ''} to ${rules}${hasOld() ? '\n- move your settings and progress over from Token Saver (the old name of this mod), then remove that old copy' : ''}${cleaned ? `\n- remove the old token-saving-mods hook from ${hooksFile}` : ''}`);
+- add a short "WisePick" section${settings().rules ? ', six working rules' : ''}${settings().auto ? ' and the rules for using helpers' : ''} to ${rules}${hasOld() ? '\n- move your settings and progress over from Token Saver (the old name of this mod), then remove that old copy' : ''}${cleaned ? `\n- remove the old token-saving-mods hook from ${hooksFile}` : ''}`);
   if (cmd === 'preview') process.exit(0);
   let add = run('plugin', 'marketplace', 'add', HERE);
   if (!add.ok && /already/i.test(add.out)) { // the name is taken by an earlier copy of WisePick in another folder
@@ -94,7 +94,7 @@ if (cmd === 'preview' || cmd === 'install') {
   const hadOld = hasOld(); copyData(HOME, DATA); adoptMarks();
   for (const a of AGENTS) write(path.join(HOME, 'agents', a), read(path.join(HERE, 'agents', a)));
   write(rules, `${strip(read(rules) || '').trimEnd()}\n\n${BEGIN}\n${read(path.join(HERE, 'agents', 'AGENTS.block.md')).trim()}\n${END}\n`.trimStart());
-  setRules(settings().rules); // off stays off when the person switched them off in the panel
+  setRules(settings().rules); setHelpers(settings().auto); // off stays off when the person switched them off in the panel
   if (cleaned) write(hooksFile, cleaned);
   setHelper(true);
   if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(1); }
@@ -114,6 +114,7 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
   console.log(`${compactState() !== 'off' ? 'ON  ' : 'OFF '} Shorter chats (node setup.mjs compact on)`);
   line((read(rules) || '').includes(BEGIN), 'WisePick section in AGENTS.md');
   console.log(`${{ on: 'ON  ', off: 'OFF ', hidden: 'OFF ' }[rulesState()]} Working rules${rulesState() === 'hidden' ? ' (your AGENTS.override.md replaces them)' : ''}`);
+  console.log(`${helpersOn() ? 'ON  ' : 'OFF '} Automatic helpers`);
   try { const r = await askLuna('What is the code word?', '1\tThe code word is maple.'); line(/maple/i.test(r.text), `${READER} answered`); } catch (e) { line(false, `Luna: ${e.message}`); }
 } else if (cmd === 'compact') {
   console.log(setCompact(process.argv[3] !== 'off'));
@@ -123,7 +124,7 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
   for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); const cur = read(f); if (cur !== null && (cur === read(path.join(HERE, 'agents', a)) || ourAgent(a, cur))) fs.rmSync(f); }
   adoptMarks(); if (hasOld()) removeOld();
   setHelper(false); setCompact(false);
-  const t = read(rules); if (t && withoutRules(strip(t)) !== t) write(rules, withoutRules(strip(t)));
+  const t = read(rules); if (t && withoutHelpers(withoutRules(strip(t))) !== t) write(rules, withoutHelpers(withoutRules(strip(t))));
   try { const f = path.join(HOME, 'wisepick-data', 'coach.json'), s = JSON.parse(fs.readFileSync(f, 'utf8')); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); } catch { /* nothing saved yet */ } // installing again welcomes again
   console.log(`Removed. Two folders are left, and you can delete both: ${path.join(HOME, 'wisepick-data')} (your activity log and progress) and ${APP} (this uninstaller).`);
 } else { console.error('Use: preview, install, check or uninstall'); process.exit(1); }

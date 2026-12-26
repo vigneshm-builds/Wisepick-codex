@@ -1,4 +1,4 @@
-// The teaching side: which model suits a job, what to say about it, and when to stop saying it.
+// The teaching side: which model suits a job, what to say about it, and when to stay quiet.
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA } from './core.mjs';
@@ -7,11 +7,13 @@ import { find, forNeed, hint, where } from './skills.mjs';
 const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
 import { isSetUp } from './scenes.mjs';
+import { lesson } from './lesson.mjs';
 
 const FILE = path.join(DATA, 'coach.json'), DAY = 86_400_000;
 export const EFFORT = { minimal: 'Minimal', low: 'Light', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
-const blank = () => ({ picks: [], streak: 0, done: [], practice: null, asked: {}, told: {}, tips: {}, known: {}, suggest: null });
-export function coach() { try { return { ...blank(), ...JSON.parse(fs.readFileSync(FILE, 'utf8')) }; } catch { return blank(); } }
+const blank = () => ({ habits: [], lessons: [], done: [], practice: null, asked: {}, told: {}, tips: {}, known: {}, suggest: null });
+// Up to 2.4.0 a list of model choices was kept, with the start of each message. Nobody needs it any more, so it goes away with the next save.
+export function coach() { try { const { picks, streak, ...c } = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { ...blank(), ...c }; } catch { return blank(); } }
 export function save(c) {
   fs.mkdirSync(DATA, { recursive: true });
   const tmp = `${FILE}.${process.pid}`; fs.writeFileSync(tmp, JSON.stringify(c)); fs.renameSync(tmp, FILE);
@@ -31,19 +33,14 @@ export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/
 // Said every time a job goes to another model, so it is never a surprise.
 export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs about 4 times as much' : ''}.`} ${sentence(why)}`.trim();
 
-// Returns { lines, context } for one prompt. At most two lines, and a right pick goes quiet after three in a row.
-export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, kept = prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
+// Returns { lines, context } for one prompt. At most two lines. A model that suits the job needs no words.
+export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '' }) {
   const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
   let context = '';
-  if (first) { // later prompts sit in a chat whose model is already chosen, so only the first one counts as a pick
+  if (first && !sw) { // later prompts sit in a chat whose model is already chosen, so only the first one is about the choice
     const v = verdict(j, model), best = bestFor(j, me);
-    if (v) {
-      c.picks = [...c.picks, { at: now, v, me, best, work: j.work, why, prompt: kept.slice(0, 90) }].slice(-20);
-      c.streak = v === 'right' ? c.streak + 1 : 0;
-      if (v === 'right' && c.streak <= 3 && !sw) lines.push(`Good pick: ${me} suits this. ${why}`);
-      if (v === 'over' && !sw) lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
-      if (v === 'under' && !sw) lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
-    }
+    if (v === 'over') lines.push(`Sol can handle this. ${why} Astra costs about 4 times as much, so start on Sol next time. When Sol gets stuck on a hard job, it calls Astra by itself.`);
+    if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
   }
   if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part && !sw.self ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
   const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
@@ -57,12 +54,10 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, k
   if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
     c.asked[`use:${s.id}`] = now + DAY;
     lines.push(`Try the skill "${s.title}" here: type $ in the message box and pick ${s.id}.${heavy(s)}${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
-    if (lines.length > 2 && lines[0].startsWith('Good pick')) lines.shift();
   }
   if (s && !where(s.id) && !(now < (c.asked[s.id] || 0))) {
     // Codex must not offer it unasked: with "Approve for me", its reviewer stops that and the person never sees the question. So the person asks. This line can show up after the job, hence "jobs like this".
     c.asked[s.id] = now + 7 * DAY; offer = 1; // a "no" makes it longer
-    if (lines.length > 1 && lines[0].startsWith('Good pick')) lines.shift();
     lines.push(`There is a skill for jobs like this: "${s.title}".${heavy(s)} To add it, send: Add the WisePick skill ${s.id}`);
   } else if (s?.node && where(s.id)) { const h = hint(s); if (h) context = `WisePick: if you use the ${s.id} skill: ${h}`; }
   if (tips) { const t = tip(c, told, { prompt, hard: j.work === 'hard', first, compacted, quiet: lines.length > 0 || !!context, ctx, cwd, now }); if (t) lines.unshift(t); }
@@ -77,6 +72,8 @@ export function hintOnly({ chat, prompt, compacted = false, ctx = 0, cwd = '', n
   const c = coach(), told = c.told[chat] ??= { at: now }, line = tip(c, told, { prompt, hard: false, first: false, compacted, quiet: false, ctx, cwd, now });
   save(c); return line;
 }
+// What Codex adds to the end of its answer, or ''.
+export function teachAfter(o) { const c = coach(), text = lesson(c, o); save(c); return text; }
 export function declined(id, now = Date.now()) { const c = coach(); c.asked[id] = now + 14 * DAY; save(c); }
 export function learned({ lesson, practice }) {
   const c = coach();

@@ -1,7 +1,8 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "news": [
-    "Every skill now shows how much of your limit it uses, before you add it. Four use a lot, and say why.",
-    "Asking Codex to install the full Superpowers plugin pauses once and tells you what it costs, with a lighter choice."
+    "WisePick no longer stops your work. Codex does the job, and the end of its answer teaches you something about it.",
+    "The Today tab shows how clearly you ask, instead of a score for your model.",
+    "Messages with a password or key in them are no longer sent to Luna, and old chats are only summed up when you ask."
   ]
 }

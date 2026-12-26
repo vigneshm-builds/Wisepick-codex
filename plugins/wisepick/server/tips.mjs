@@ -5,13 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { secret } from './secrets.mjs';
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const EXPLORE = JSON.parse(fs.readFileSync(path.join(HERE, 'cards.json'), 'utf8'));
 const card = id => EXPLORE.cards.find(c => c.id === id);
 
-const SECRET = /\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|xox[abprs]-[\w-]{10,})|-----BEGIN [A-Z ]*PRIVATE KEY|\b(my |the )?(password|passcode|api[ _-]?key|secret key|token)\s*(is|to|=|:)\s*["']?(?=\S*\d)(?=\S*[a-z])[^\s"'<>{}()]{8,}(?=["'\s]|$)/i;
-export const secret = prompt => SECRET.test(prompt);
+export { secret };
 
 // What each sign looks like in a message. Only clear signs: a tip about the wrong thing is worse than none.
 const SIGNS = [

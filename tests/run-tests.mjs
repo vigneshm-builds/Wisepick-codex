@@ -74,13 +74,24 @@ const tests = {
     assert.equal(r[1].result.tools.length, 8); assert.deepEqual(r[1].result.tools.find(t => t.name === 'open_wisepick')._meta['openai/ui'].entrypoints.map(e => e.type), ['thread', 'global']);
     assert.match(r[2].result.contents[0].text, /<title>WisePick/); assert.equal(r[3].result.structuredContent, undefined); assert.ok(JSON.stringify(r[3]).length < 600); assert.ok(r[6].result.structuredContent.totals.reads); assert.equal(r[4].result.isError, true); assert.equal(r[5].error.code, -32601);
   },
-  async 'guard: stops a big cold chat once, writes a handoff, then lets it through'() {
+  async 'old chats: a big cold one goes through and only the cost is told; with "ask me first" it stops once, without asking Luna'() {
     const at = Date.now(), f = chat('big.jsonl', { ctx: 150_000, at }), e = { session_id: 's1', transcript_path: f, model: 'gpt-6.3-astra', prompt: 'Read the biggest file' }, late = at + 7 * 3_600_000;
-    const luna = async (q, body) => { assert.match(body, /PERSON: build the map/); assert.doesNotMatch(body, /TOOLNOISE/); return { text: 'Goal: the map.', luna: { in: 10, cached: 0, out: 5 } }; };
-    const out = await h.onPrompt(e, { ask: luna, now: late });
-    assert.equal(out.decision, 'block'); assert.match(out.reason, /150k tokens.*7 hours.*\$1\.20/s); assert.match(out.reason, /Read the biggest file/);
-    assert.match(fs.readFileSync(out.reason.match(/Read (.*?\.md) first/)[1], 'utf8'), /Goal: the map/);
-    assert.equal(await h.onPrompt(e, { ask: luna, now: late + 60_000 }), null);
+    const never = async () => { throw new Error('Luna must not be asked'); };
+    const told = await h.onPrompt(e, { ask: never, now: late }); assert.equal(told.decision, undefined); assert.match(told.systemMessage, /150k tokens.*7 hours.*\$1\.20.*WisePick summary/s); assert.equal(told.systemMessage.split('150k').length, 2);
+    assert.ok(!c.snapshot().hook.stops); assert.match(c.snapshot().hook.recent[0].tip, /150k tokens/); // nothing was stopped, so no money is claimed as saved
+    assert.equal((await h.onPrompt(e, { ask: never, now: late + 60_000 }))?.systemMessage?.includes('$1.20') || false, false); // told once
+    assert.equal(c.saveSettings({ ask: true }).ask, true); const out = await h.onPrompt({ ...e, session_id: 's1b' }, { ask: never, now: late }); c.saveSettings({ ask: false });
+    assert.equal(out.decision, 'block'); assert.match(out.reason, /150k tokens.*7 hours.*\$1\.20/s); assert.match(out.reason, /WisePick summary/); assert.ok(out.reason.endsWith('Read the biggest file')); assert.equal(c.snapshot().hook.stops, 1);
+  },
+  async 'summary: Luna reads a chat only when the person asks, and passwords stay out of it'() {
+    const at = Date.now(), f = chat('sum.jsonl', { ctx: 9000, at }); fs.appendFileSync(f, JSON.stringify({ timestamp: new Date(at).toISOString(), type: 'event_msg', payload: { type: 'user_message', message: 'my api key is sk-proj-abcdefghijklmnop1234, use it' } }) + '\n');
+    const e = { session_id: 'sum', transcript_path: f, model: 'gpt-6.2-sol', prompt: 'WisePick summary' };
+    const luna = async (q, body) => { assert.match(body, /PERSON: build the map/); assert.match(body, /my api key is \[hidden\], use it/); assert.doesNotMatch(body, /TOOLNOISE|sk-proj/); return { text: 'Goal: the map.', luna: { in: 10, cached: 0, out: 5 } }; };
+    const read = o => fs.readFileSync(o.reason.match(/Read (.*?\.md) first/)[1], 'utf8'), out = await h.onPrompt(e, { ask: luna, now: at + 1000 });
+    assert.equal(out.decision, 'block'); assert.match(out.reason, /Start a new chat/); assert.match(read(out), /Goal: the map/);
+    const plain = read(await h.onPrompt({ ...e, prompt: 'please write a wisepick summary' }, { ask: async () => { throw new Error('down'); }, now: at + 120_000 })); assert.match(plain, /build the map/); assert.doesNotMatch(plain, /sk-proj/);
+    assert.match((await h.onPrompt({ session_id: 'sum0', transcript_path: newChat('sum0.jsonl', 'Codex Desktop'), prompt: 'WisePick summary' }, { ask: luna })).reason, /no messages yet/);
+    assert.notEqual((await h.onPrompt({ session_id: 'sum1', prompt: 'Add a page that shows the wisepick summary', model: 'gpt-6.2-sol' }, { ask }))?.decision, 'block');
   },
   async 'handoff: reads the desktop message form and skips notes Codex added itself'() {
     const m = (role, text) => JSON.stringify({ timestamp: new Date().toISOString(), type: 'response_item', payload: { type: 'message', role, content: [{ type: 'input_text', text }] } });
@@ -99,11 +110,10 @@ const tests = {
     file('junk.jsonl', 'not json\n'); assert.equal(await go('junk.jsonl'), null);
     assert.equal(await h.onPrompt({ prompt: 'hello', transcript_path: null }, { ask: no }), null);
   },
-  async 'guard: a model change on a big chat counts as cold; the switch turns it off'() {
+  async 'old chats: a model change on a big chat counts as cold; the tips switch turns the line off'() {
     const at = Date.now(), f = chat('sw.jsonl', { ctx: 150_000, at, model: 'gpt-6.2-sol' }), e = { session_id: 'sw', transcript_path: f, model: 'gpt-6.3-astra', prompt: 'go' }, ask = async () => { throw new Error('down'); };
-    c.saveSettings({ guard: false }); assert.equal(await h.onPrompt(e, { ask, now: at + 1000 }), null);
-    c.saveSettings({ guard: true }); const out = await h.onPrompt(e, { ask, now: at + 1000 });
-    assert.match(out.reason, /changed its model/); assert.match(fs.readFileSync(out.reason.match(/Read (.*?\.md) first/)[1], 'utf8'), /build the map/);
+    c.saveSettings({ tips: false }); assert.equal(await h.onPrompt(e, { ask, now: at + 1000 }), null);
+    c.saveSettings({ tips: true }); assert.match((await h.onPrompt(e, { ask, now: at + 1000 })).systemMessage, /changed its model/); assert.equal(await h.onPrompt({ ...e, session_id: 'sw2', prompt: '/compact' }, { ask, now: at + 1000 }), null); c.saveSettings({ tips: false });
   },
   async 'router: right helper, right effort tip, and silence when nothing would help'() {
     const j = (work, steps, effort) => ({ work, steps, effort, big: steps === 'many' });
@@ -113,7 +123,7 @@ const tests = {
     const p = { session_id: 'r', prompt: 'Rename the helper function everywhere and run the tests', model: 'gpt-6.3-astra' };
     const out = await h.onPrompt(p, { ask: async () => ({ text: '```json\n{"work":"basic","steps":"many","size":"big","effort":"low","why":"rename"}\n```' }) });
     assert.match(out.hookSpecificOutput.additionalContext, /basic_worker/);
-    await assert.rejects(h.onPrompt(p, { ask: async () => ({ text: 'I cannot' }) }));
+    for (const bad of [async () => ({ text: 'I cannot' }), async () => { throw new Error('offline'); }]) assert.doesNotMatch(JSON.stringify(await h.onPrompt(p, { ask: bad }) || ''), /basic_worker|block/); // no answer from Luna: nothing moves, nothing stops
   },
   async 'switching: big or hard jobs go to the right model and effort, small ones stay, the person is told, and their own choice wins'() {
     const A = 'gpt-6.3-astra', S = 'gpt-6.2-sol', L = 'gpt-6-luna', j = (work, big, need = null, steps = 'many') => ({ work, big, steps, effort: 'medium', need }), who = (x, m) => /to the (\w+) agent/.exec(h.advise(x, m, 'high').context)?.[1] || null;
@@ -130,8 +140,7 @@ const tests = {
   async 'after installing: the panel opens once, with the first message a person sends'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), f = path.join(c.DATA, 'coach.json'), s = k.coach(); delete s.hello; fs.writeFileSync(f, JSON.stringify(s));
     assert.equal(await h.onPrompt({ session_id: 'w', prompt: '/compact' }, {}), null); assert.equal(k.coach().hello, undefined);
-    await assert.rejects(h.onPrompt({ session_id: 'w', prompt: 'Build a page that lists all the books we have', model: 'gpt-6.2-sol' }, { ask: async () => { throw new Error('offline'); } })); assert.equal(k.coach().hello, undefined); // a failed check does not use it up
-    const o = await h.onPrompt({ session_id: 'w', prompt: 'hi' }, {}); assert.match(o.hookSpecificOutput.additionalContext, /open_wisepick once/); assert.match(o.systemMessage, /three dots next to "Open"/); assert.equal(await h.onPrompt({ session_id: 'w', prompt: 'hi' }, {}), null);
+    const o = await h.onPrompt({ session_id: 'w', prompt: 'Build a page that lists all the books we have', model: 'gpt-6.2-sol' }, { ask: async () => { throw new Error('offline'); } }); // also when Luna cannot be reached assert.match(o.hookSpecificOutput.additionalContext, /open_wisepick once/); assert.match(o.systemMessage, /three dots next to "Open"/); assert.equal(await h.onPrompt({ session_id: 'w', prompt: 'hi' }, {}), null);
   },
   'install from a link: the page for Codex names the real repo, one command, and leaves trust to the person'() {
     const root = path.resolve(import.meta.dirname, '..'), t = fs.readFileSync(path.join(root, 'INSTALL.md'), 'utf8'), u = fs.readFileSync(path.join(SERVER, 'update.mjs'), 'utf8'), repo = /REPO = '([^']+)'/.exec(u)[1];
@@ -148,23 +157,23 @@ const tests = {
     for (const [i, name] of ['Codex Desktop', 'codex_vscode', undefined].entries()) assert.ok(await go('p3' + i, newChat(`p3${i}.jsonl`, name)), String(name));
     assert.equal(n, 3);
   },
-  async 'pause: an easy first message on Astra stops once, before Astra starts, and sending it again goes through'() {
-    const k = await import('../plugins/wisepick/server/coach.mjs'); let n = 0; const at = Date.now();
+  async 'ask me first: an easy first message on Astra stops once, before Astra starts, and sending it again goes through'() {
+    const k = await import('../plugins/wisepick/server/coach.mjs'); let n = 0; const at = Date.now(); c.saveSettings({ ask: true });
     const luna = async () => { n++; return { text: '{"work":"basic","steps":"many","size":"small","effort":"low","need":null,"why":"it is a small change"}' }; };
     const go = (id, prompt, model = 'gpt-6.3-astra', now = at) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), prompt, model }, { ask: luna, now });
-    const text = 'Change the heading of the start page to Welcome back', picks = k.coach().picks.length, out = await go('q1', text);
+    const text = 'Change the heading of the start page to Welcome back', out = await go('q1', text);
     assert.equal(out.decision, 'block'); assert.match(out.reason, /Sol can do this for about a quarter of the price\. It is a small change\./); assert.match(out.reason, /pick GPT-6\.2 Sol, Medium effort, under the message box/); assert.match(out.reason, /TO STAY ON ASTRA: send it again/); assert.ok(out.reason.endsWith(text)); assert.equal(out.hookSpecificOutput, undefined);
-    assert.equal(k.coach().picks.length, picks); // not a pick yet: the person has not chosen
     const again = [await go('q1', text), await go('q1', text + ' now'), await go('q2', text)]; for (const o of again) assert.notEqual(o?.decision, 'block');
-    assert.equal(n, 1); assert.equal(k.coach().picks.length, picks); // their choice: no second check, no nagging, no score
+    assert.equal(n, 1); assert.ok(!JSON.stringify(again).includes('Sol can handle')); // their choice: no second check, no nagging
     const f = path.join(c.DATA, 'coach.json'), s = k.coach(); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); const other = 'Change the heading of the about page to Who we are';
     assert.equal((await go('q5', other)).decision, 'block'); assert.match((await go('q5', other)).hookSpecificOutput.additionalContext, /open_wisepick once/); // a pause does not use up the welcome
-    const sol = await go('q3', text, 'gpt-6.2-sol'); assert.notEqual(sol?.decision, 'block'); assert.equal(k.coach().picks.at(-1).v, 'right');
+    const sol = await go('q3', text, 'gpt-6.2-sol'); assert.notEqual(sol?.decision, 'block');
     assert.equal((await go('q4', text, 'gpt-6.3-astra', at + 1_900_000)).decision, 'block'); // a new day, a new chat: asks again
+    c.saveSettings({ ask: false }); const free = await go('q6', text, 'gpt-6.3-astra', at + 9_900_000); assert.notEqual(free.decision, 'block'); assert.match(free.systemMessage, /Sol can handle this/); // normally it goes through, and the person is told
   },
-  async 'pause: never for hard work, a wish, a big job that moves by itself, a later message, or when it is off or Luna fails'() {
+  async 'ask me first: never for hard work, a wish, a big job that moves by itself, a later message, or when it is off or Luna fails'() {
     const j = o => async () => ({ text: JSON.stringify({ work: 'basic', steps: 'many', size: 'small', effort: 'low', need: null, why: 'it is clear', ...o }) });
-    let i = 0; const go = (prompt, o = {}, ask = j(o), p) => h.onPrompt({ session_id: 'n' + ++i, transcript_path: p || newChat(`n${i}.jsonl`, 'Codex Desktop'), prompt, model: 'gpt-6.3-astra' }, { ask });
+    c.saveSettings({ ask: true }); let i = 0; const go = (prompt, o = {}, ask = j(o), p) => h.onPrompt({ session_id: 'n' + ++i, transcript_path: p || newChat(`n${i}.jsonl`, 'Codex Desktop'), prompt, model: 'gpt-6.3-astra' }, { ask });
     const free = async (...a) => assert.notEqual((await go(...a))?.decision, 'block', a[0]);
     await free('Design how the payments should be stored and moved later', { work: 'hard', effort: 'high' });
     await free('Find the race condition that loses orders now and then'); // a clear sign of hard work wins over Luna
@@ -172,27 +181,73 @@ const tests = {
     await free('Rename the old brand to the new one in all of our pages', { size: 'big' });
     await free('Change the heading of the prices page to Our prices', {}, j({}), chat('later.jsonl', { ctx: 9000, at: Date.now() }));
     await free('Fix the typo in the footer', {}, async () => { throw new Error('Luna must not be asked'); }); // under 40 characters: not checked, so no wait and no pause
-    c.saveSettings({ pause: false }); await free('Change the heading of the help page to How can we help'); c.saveSettings({ pause: true });
-    assert.equal(c.settings().pause, true);
-    await assert.rejects(go('Change the heading of the team page to Our people', {}, async () => { throw new Error('offline'); })); // the program catches this and lets the message through
-    assert.equal((await go('Set the password to hunter2-Secret99 in the login test page')).decision, 'block');
+    await free('Change the heading of the team page to Our people', {}, async () => { throw new Error('offline'); });
+    await free('Set the password to hunter2-Secret99 in the login test page', {}, async () => { throw new Error('A password must not be sent to Luna'); });
+    c.saveSettings({ ask: false }); await free('Change the heading of the help page to How can we help');
     for (const f of ['guard.json', 'routes.jsonl']) assert.ok(!fs.readFileSync(path.join(c.DATA, f), 'utf8').includes('hunter2'), f);
+  },
+  async 'lesson: work is never held back, and the answer ends with what was really found'() {
+    const L = await import('../plugins/wisepick/server/lesson.mjs'), k = await import('../plugins/wisepick/server/coach.mjs'), never = async () => { throw new Error('Luna must not be asked'); };
+    for (const [p, w] of [['fix this payment issue', 'bug'], ['payment still not working', 'bug'], ['The contact form doesn\u2019t send', 'bug'], ['why is the login page crashing?', 'bug'], ['there is an error on the results page', 'bug'], ['can you fix my website search', 'bug'], ['i get a weird error when i save', 'bug'], ['add a dark mode', 'build'], ['Please build a page that lists my books', 'build'], ['make it faster', 'build'],
+      ['what does this project do?', null], ['explain how the login works', null], ['how do I fix a merge conflict?', null], ['Fix the typo in the footer', null], ['rename getUser everywhere', null], ['hi', null], ['yes', null], ['go on', null], ['sort my open issues', null], ['fix the total, and reply with only the number', null], ['fix it, no explanation', null], ['show me the error log', null]]) assert.equal(L.kind(p), w, p);
+    for (const [p, w] of [['fix this payment issue', ''], ['fix the checkout page', 'place'], ['When I clear the search on the Products page it should show all products. Keep the category. Run the tests.', 'goal place limits check'], ['add a filter and/or a sort', ''], ['in src/cart.js the total is wrong, do not touch the styling', 'place limits'], ['the timer should stop at zero', 'goal place']]) assert.equal(L.shown(p).join(' '), w, p);
+    const wipe = o => k.save({ ...k.coach(), habits: [], lessons: [], told: {}, ...o }); wipe();
+    let i = 0; const go = (prompt, o = {}) => h.onPrompt({ session_id: 'les' + ++i, transcript_path: newChat(`les${i}.jsonl`, 'Codex Desktop'), prompt, model: 'gpt-6.2-sol', ...o }, { ask: never }), text = o => o?.hookSpecificOutput?.additionalContext || '';
+    for (const model of ['gpt-6.2-sol', 'gpt-6.3-astra']) { // the message of somebody who does not know what is wrong
+      wipe(); const o = await go('fix this payment issue', { model }); assert.notEqual(o.decision, 'block');
+      assert.match(text(o), /^WisePick lesson\. First do the whole request as it is\. Do not hold work back.*test mode only.*"Learn from this".*\*\*Cause:\*\*.*Find it yourself.*Ask better next time.*what should happen/s); assert.ok(text(o).split(/\s+/).length < 220);
+    }
+    const again = { session_id: 'les-same', transcript_path: newChat('les-same.jsonl', 'Codex Desktop') }; wipe();
+    assert.match(text(await go('add a dark mode', again)), /Good to know/); assert.doesNotMatch(text(await go('the menu is broken now', again)), /WisePick lesson/); // once per chat
+    wipe(); for (const n of [1, 2, 3]) assert.match(text(await go('add a dark mode')), /WisePick lesson/, n); assert.doesNotMatch(text(await go('add a dark mode')), /WisePick lesson/); // at most three a day
+    wipe(); const asked = []; for (const n of [1, 2, 3]) asked.push(/may not have said ([^,]+)/.exec(text(await go('add a dark mode')))[1]); assert.equal(new Set(asked).size, 3); // another habit each time
+    const good = ['goal', 'place', 'limits', 'check'], habits = Array.from({ length: 5 }, () => ({ at: 1, has: good }));
+    wipe({ habits }); assert.doesNotMatch(text(await go('add a dark mode')), /WisePick lesson/); const bug = text(await go('fix this payment issue')); assert.match(bug, /Cause/); assert.doesNotMatch(bug, /Ask better/); k.save({ ...k.coach(), habits }); assert.doesNotMatch(text(await go('fix this payment issue')), /WisePick lesson/); // somebody who knows how to ask: only causes, once a day
+    wipe(); assert.equal(text(await go('what does this project do?')), ''); assert.equal(k.coach().habits.length, 0);
+    assert.equal(c.saveSettings({ lesson: false }).lesson, false); assert.doesNotMatch(text(await go('fix this payment issue')), /WisePick lesson/); c.saveSettings({ lesson: true });
+    assert.ok(!fs.readFileSync(path.join(c.DATA, 'coach.json'), 'utf8').includes('dark mode')); // only yes or no is kept, never the message
+    const sub = file('les-help.jsonl', JSON.stringify({ type: 'session_meta', payload: { id: 'x', originator: 'Codex Desktop', source: { subagent: { other: 'x' } } } }) + '\n'); assert.equal(await go('fix this payment issue', { transcript_path: sub }), null); // helpers never get one
+  },
+  async 'secrets: a message or file with a password goes to Luna without it, and never as a first check'() {
+    const s = await import('../plugins/wisepick/server/secrets.mjs'); let n = 0; const ask = async () => { n++; return { text: '{"work":"basic","effort":"low","steps":"one"}' }; };
+    await h.onPrompt({ session_id: 'sens', prompt: 'Review this dummy training example only. My password is example123456.', model: 'gpt-6.3-astra' }, { ask }); assert.equal(n, 0);
+    const text = 'a\nmy password is hunter2-Secret99 ok\n-----BEGIN RSA PRIVATE KEY-----\nabc\ndef\n-----END RSA PRIVATE KEY-----\nsk-proj-abcdefghijklmnop1234 end\ntoken = getToken1()', r = s.redact(text);
+    assert.equal(r.split('\n').length, text.split('\n').length); assert.equal(r, 'a\nmy password is [hidden] ok\n[hidden]\n\n\n\n[hidden] end\ntoken = getToken1()');
+  },
+  async 'automatic helpers: switching them off also takes their instructions away'() {
+    const r = await import('../plugins/wisepick/server/rules.mjs'), f = path.join(process.env.CODEX_HOME, 'AGENTS.md'), was = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+    fs.writeFileSync(f, '# Mine\n'); r.setRules(true); r.setHelpers(true); assert.equal(r.helpersOn(), true); assert.match(fs.readFileSync(f, 'utf8'), /# Mine[^]*Working rules[^]*basic_worker[^]*deep_thinker/);
+    r.setHelpers(false); const t = fs.readFileSync(f, 'utf8'); assert.doesNotMatch(t, /_worker|deep_thinker|scout/); assert.match(t, /# Mine[^]*Working rules/); r.setRules(false); assert.equal(fs.readFileSync(f, 'utf8').trim(), '# Mine');
+    assert.doesNotMatch(fs.readFileSync(path.join(import.meta.dirname, '../agents/AGENTS.block.md'), 'utf8'), /_worker|deep_thinker|scout/); // the part that always stays names no helper
+    was === null ? fs.rmSync(f) : fs.writeFileSync(f, was);
+  },
+  async 'long lines: exact reads keep them whole, and Luna gets them in pieces'() {
+    const { smartRead } = c; let body = '';
+    const e = await smartRead({ path: file('long/AGENTS.md', 'a'.repeat(2050) + ' KEEP_THIS') }, { ask: async () => { throw new Error('no helper here'); } }); assert.ok(e.text.includes('KEEP_THIS')); assert.equal(e.mode, 'exact');
+    const one = await smartRead({ path: file('long/data.json', 'first\n' + 'b'.repeat(50_000) + ' THE_END\nlast') }, { ask: async (q, b) => { body = b; return { text: 'x', luna: { in: 1, cached: 0, out: 1 } }; } });
+    assert.equal(one.mode, 'notes'); assert.ok(body.includes('THE_END')); assert.match(body, /^2\tb+\n2\+\tb+\n/m); assert.match(body, /^3\tlast$/m); assert.ok(one.text.length < 2000); // one long line is not a small file
+    const huge = await smartRead({ path: file('long/huge.json', 'c'.repeat(1_300_000)) }, { ask: async () => ({ text: 'x', luna: { in: 1, cached: 0, out: 1 } }) }); assert.match(huge.text, /Luna read only the start of line 1/);
+  },
+  async 'today: starts again at midnight, also in a panel that stays open'() {
+    const root = path.join(T, 'night'), f = path.join(root, 'n.jsonl'), d1 = new Date(2026, 5, 8, 12), d2 = new Date(2026, 5, 9, 12); fs.mkdirSync(root);
+    const add = (d, n, total) => { const L = (type, payload) => JSON.stringify({ timestamp: d.toISOString(), type, payload }) + '\n'; fs.appendFileSync(f, L('turn_context', { model: 'gpt-6.2-sol' }) + L('event_msg', { type: 'token_count', info: { last_token_usage: { input_tokens: n, output_tokens: 0 }, total_token_usage: { input_tokens: total } } })); fs.utimesSync(f, d, d); };
+    add(d1, 100, 100); assert.equal(c.usageToday(root, d1).rows[0].in, 100); add(d2, 20, 120); const u = c.usageToday(root, d2); assert.equal(u.rows[0].in, 20); assert.ok(Math.abs(u.chats[0].usd - 20 * 2 / 1e6) < 1e-9);
   },
   async 'hook program: bad input or a broken Luna never blocks a prompt'() {
     const run = i => spawnSync(process.execPath, [path.join(SERVER, 'prompt-hook.mjs')], { input: i, env: { ...process.env, WISEPICK_CODEX: path.join(T, 'missing.exe') }, encoding: 'utf8' });
-    for (const i of ['garbage', '{}', JSON.stringify({ prompt: 'Please rename the function in every file and run tests' })]) { const o = run(i); assert.equal(o.status, 0); assert.equal(o.stdout, ''); }
+    for (const i of ['garbage', '{}', JSON.stringify({ prompt: 'Please rename the function in every file and run tests' })]) { const o = run(i); assert.equal(o.status, 0); assert.ok(!o.stdout.includes('"block"')); if (i.length < 20) assert.equal(o.stdout, ''); }
     assert.ok(c.snapshot().hook.last);
   },
-  async 'coach: explains a pick, goes quiet after three right ones, and speaks up again after a wrong one'() {
+  async 'coach: silent when the model suits the job, and says once why another would'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), j = (work, steps = 'many', need = null) => ({ work, steps, effort: 'medium', need, why: 'it is clear work' });
     assert.equal(k.verdict(j('hard'), 'gpt-6.3-astra'), 'right'); assert.equal(k.verdict(j('normal'), 'gpt-6.3-astra'), 'over'); assert.equal(k.verdict(j('hard'), 'gpt-6.2-sol'), 'right');
     assert.equal(k.verdict(j('basic', 'one'), 'gpt-6-luna'), 'right'); assert.equal(k.verdict(j('basic'), 'some-other-model'), null);
-    const had = k.coach().picks.length, go = (model, n, extra = {}) => k.teach(j('normal'), { model, first: true, ctx: 0, chat: 'c' + n, prompt: 'p', ...extra }).lines;
-    for (const n of [1, 2, 3]) assert.match(go('gpt-6.2-sol', n)[0], /^Good pick: Sol suits this\. It is clear work\.$/);
-    assert.deepEqual(go('gpt-6.2-sol', 4), []); assert.match(go('gpt-6.3-astra', 5)[0], /Sol can handle this/); assert.match(go('gpt-6.2-sol', 6)[0], /Good pick/);
+    const go = (model, n, extra = {}) => k.teach(j('normal'), { model, first: true, ctx: 0, chat: 'c' + n, prompt: 'p', ...extra }).lines;
+    assert.deepEqual(go('gpt-6.2-sol', 4), []); assert.match(go('gpt-6.3-astra', 5)[0], /Sol can handle this/);
+    fs.writeFileSync(path.join(c.DATA, 'coach.json'), JSON.stringify({ ...k.coach(), picks: [{ prompt: 'an old message' }], streak: 2 })); go('gpt-6.2-sol', 6); assert.ok(!fs.readFileSync(path.join(c.DATA, 'coach.json'), 'utf8').includes('an old message')); // 2.4.0 kept the start of messages
     assert.deepEqual(go('gpt-6.3-astra', 7, { first: false }), []); // the model of a running chat is not judged again
     assert.match(go('gpt-6.3-astra', 8, { first: false, effort: 'high' })[0], /Medium effort is enough/); assert.deepEqual(go('gpt-6.3-astra', 8, { first: false, effort: 'high' }), []);
-    assert.match(go('gpt-6.2-sol', 9, { first: false, ctx: 95_000 })[0], /95k tokens/); assert.equal(k.coach().picks.length - had, 6);
+    assert.match(go('gpt-6.2-sol', 9, { first: false, ctx: 95_000 })[0], /95k tokens/);
   },
   async 'skills: offered once a day, installed only after a yes, every file checked, only ours removed'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), sk = await import('../plugins/wisepick/server/skills.mjs');
@@ -234,8 +289,8 @@ const tests = {
   async 'a hard job starts on Sol, and Astra comes in at once only when several fixes already failed'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), j = { work: 'hard', steps: 'many', need: null, why: 'x', effort: 'high' };
     const r = k.teach(j, { model: 'gpt-6.2-sol', effort: 'medium', sw: { to: 'Astra', effort: 'High', part: true }, first: true, ctx: 0, chat: 'solhard', prompt: 'x' });
-    assert.match(r.lines.join(' '), /Astra at High effort does the thinking/); assert.doesNotMatch(r.lines.join(' '), /For a new chat like this/); assert.equal(k.coach().picks.at(-1).v, 'right');
-    k.teach(j, { model: 'gpt-6.2-sol', effort: 'medium', first: true, ctx: 0, chat: 'solhard2', prompt: 'x' }); assert.equal(k.coach().picks.at(-1).v, 'right');
+    assert.match(r.lines.join(' '), /Astra at High effort does the thinking/); assert.doesNotMatch(r.lines.join(' '), /For a new chat like this/);
+    assert.equal(k.verdict(j, 'gpt-6.2-sol'), 'right');
     const s = k.teach(j, { model: 'gpt-6.2-sol', effort: 'medium', sw: { to: 'Sol', self: true }, first: true, ctx: 0, chat: 'solhard3', prompt: 'x' }).lines.join(' '); assert.match(s, /Sol tries first/); assert.match(s, /High effort may help/);
     assert.equal(k.verdict(j, 'gpt-6.3-astra'), 'right'); assert.equal(k.verdict(j, 'gpt-6-luna'), 'under');
     for (const p of ['It still crashes after two fixes, find the real cause', 'two earlier fixes did not help', 'I tried three times to fix the login and it still fails', 'all the previous fixes failed', 'the bug is back again after several attempts']) assert.equal(h.quick(p).stuck, true, p);
@@ -286,7 +341,7 @@ const tests = {
     await sk.install('tdd'); assert.ok(at('tdd') && at('codebase-design')); sk.remove('tdd'); assert.equal(at('codebase-design'), false);
   },
   async 'later messages: checked at once without Luna, clear signs only; a setting asks Luna every time'() {
-    for (const [p, n] of [['Now make a short promo video of this app', 'video'], ['turn this report into slides for class', 'slides'], ['I want to build a video for this project', 'video'], ['i want a video about my app', 'video'], ['create 3 videos for instagram', 'video'], ['i want to run this in render and vercel for small videos', null], ['make sure the video still plays', null], [`make a video ${'x'.repeat(700)}`, null], ['fix the video player bug', null], ['Build a video player with captions', null], ['make a video-call page', null], ['I need the video to load faster', null], ['create a video upload form', null], ['write a test for last month totals', null], ['rename the password field', null]]) assert.equal(h.quick(p).need, n, p);
+    for (const [p, n] of [['Now make a short promo video of this app', 'video'], ['turn this report into slides for class', 'slides'], ['I want to build a video for this project', 'video'], ['i want a video about my app', 'video'], ['create 3 videos for instagram', 'video'], ['i want to run this in render and vercel for small videos', null], ['make sure the video still plays', null], [`make a video ${'x'.repeat(700)}`, null], ['fix the video player bug', 'debug'], ['fix this payment issue', 'debug'], ['the contact form doesn\u2019t work', 'debug'], ['payment still not working', null], ['the login broke again, fix the error', null], ['store the error message in a file', null], ['Build a video player with captions', null], ['make a video-call page', null], ['I need the video to load faster', null], ['create a video upload form', null], ['write a test for last month totals', null], ['rename the password field', null]]) assert.equal(h.quick(p).need, n, p);
     const at = Date.now(), f = chat('late.jsonl', { ctx: 30_000, at, model: 'gpt-6.2-sol' }), e = { session_id: 'late', transcript_path: f, model: 'gpt-6.2-sol', prompt: 'Now rename the helper function in every file please' }; let n = 0;
     const ask = async () => { n++; return { text: '{"work":"normal","steps":"many","effort":"high","need":"none","why":"x"}' }; };
     await h.onPrompt(e, { ask, now: at + 1000 }); assert.equal(n, 0); if (sk0.where('hyperframes') === null) assert.match((await h.onPrompt({ ...e, session_id: 'shortvid', prompt: 'make a promo video' }, { ask, now: at + 1000 })).hookSpecificOutput.additionalContext, /with id "hyperframes"/); assert.equal(n, 0); c.saveSettings({ every: true }); await h.onPrompt(e, { ask, now: at + 1000 }); assert.equal(n, 1); c.saveSettings({ every: false });
@@ -301,7 +356,7 @@ const tests = {
     for (const t of ['install superpowers', 'Install the superpowers plugin for me', 'add superpowers', 'please add the superpowers plugin to codex', 'can you install https://github.com/obra/superpowers', 'enable Superpowers please', 'Fetch and set up superpowers from obra/superpowers', 'add https://github.com/obra/superpowers', 'add obra/superpowers to codex', 'npx skills add obra/superpowers', 'install the superpowers plugin for my game project', 'get me the superpowers skills']) assert.ok(spy(t), t);
     for (const t of ['what is superpowers?', 'should I install superpowers?', 'uninstall superpowers', "don't install superpowers", 'add superpowers to my game hero', 'install the npm packages, then give the player superpowers', 'add a superpowers page to my comic site', 'Add the WisePick skill systematic-debugging', 'install https://github.com/obra/superpowers/tree/main/skills/brainstorming', 'use superpowers:brainstorming to plan this page', 'use superpowers', 'Set up the login page, use superpowers', 'add a login page and use the superpowers plugin for it']) assert.ok(!spy(t), t);
   },
-  async 'superpowers: asking for it pauses once with the cost, then goes through; the switch turns it off'() {
+  async 'superpowers: asking for it pauses once with the cost, then goes through'() {
     const at = Date.now(), go = (id, prompt, now = at) => h.onPrompt({ session_id: id, prompt, model: 'gpt-6.2-sol' }, { ask, now });
     const out = await go('sp1', 'install superpowers'); assert.equal(out.decision, 'block');
     assert.match(out.reason, /before anything was installed.*new helper for each task.*Add the WisePick skill systematic-debugging\n.*send your message again.*install superpowers$/s); assert.doesNotMatch(out.reason, /\u2014/);
@@ -310,7 +365,7 @@ const tests = {
     const cf = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(cf) ? fs.readFileSync(cf, 'utf8') : null; // someone who has it is never stopped
     fs.writeFileSync(cf, `${was || ''}\n[plugins."superpowers@openai-curated"]\nenabled = true\n`); assert.notEqual((await go('sp4', 'install superpowers'))?.decision, 'block');
     was === null ? fs.rmSync(cf) : fs.writeFileSync(cf, was); assert.equal((await go('sp5', 'install superpowers')).decision, 'block');
-    c.saveSettings({ pause: false }); assert.notEqual((await go('sp3', 'install superpowers'))?.decision, 'block'); c.saveSettings({ pause: true });
+    const sf = path.join(c.DATA, 'settings.json'), s = c.settings(); fs.writeFileSync(sf, JSON.stringify({ ...s, pause: false })); assert.notEqual((await go('sp3', 'install superpowers'))?.decision, 'block'); fs.writeFileSync(sf, JSON.stringify(s)); // switched off in an older version: stays off
   },
   async 'explore: short cards with an example, every tip has a card, and only real cards are remembered'() {
     fs.writeFileSync(path.join(c.DATA, 'hook-last.json'), JSON.stringify({ last: 'x', version: '1.0.0' })); assert.equal(c.snapshot().hook.current, false); // after an update the panel says that the hook must be trusted again

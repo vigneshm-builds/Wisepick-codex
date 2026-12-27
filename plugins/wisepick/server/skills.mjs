@@ -127,6 +127,13 @@ async function add(s, get) {
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   return dir;
 }
+// A few light skills that help from the first day, offered once and added with one yes. Only those that are missing: never a second skill for a job somebody already has one for.
+export const starters = () => LIST.starter.filter(s => !where(s.id) && !s.unless?.some(where)).map(s => ({ id: s.id, title: find(s.id).title, short: s.short, by: find(s.id).by }));
+export async function installStarters(get = fetch) { // one that fails does not stop the others
+  const added = [], failed = [];
+  for (const s of starters()) try { await install(s.id, get); added.push(`"${s.title}"`); } catch (e) { failed.push({ title: `"${s.title}"`, why: e.message }); }
+  return { added, failed };
+}
 export function remove(id) {
   if (!find(id) || where(id) !== 'ours') throw new Error('WisePick did not add that skill, so it was left alone.');
   drop(id);

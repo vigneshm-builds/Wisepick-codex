@@ -38,7 +38,7 @@ nav button[aria-selected=true]{color:var(--ink);font-weight:600;background:var(-
 .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:14px 16px;border-top:1px solid var(--line);align-items:center}
 .item>:not(button){grid-column:1}.item button{grid-column:2;grid-row:1/4}
 .file{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wrap{white-space:normal}
-.note button{justify-self:start;margin-top:12px;background:var(--bg)}.note ul{margin:8px 0 10px;padding-left:18px}.note{margin:0 0 20px;padding:16px;background:var(--soft);border-radius:12px}
+.note .two{display:flex;gap:8px;margin-top:12px}.note .two button{margin:0}.note .two .main{background:var(--ink)}.note li+li{margin-top:6px}.note li span{color:var(--dim)}.note button{justify-self:start;margin-top:12px;background:var(--bg)}.note ul{margin:8px 0 10px;padding-left:18px}.note{margin:0 0 20px;padding:16px;background:var(--soft);border-radius:12px}
 textarea{width:100%;min-height:84px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;font:12.5px/1.5 var(--font-mono,ui-monospace,Consolas,monospace);resize:vertical}
 details{border-top:1px solid var(--line)}
 summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
@@ -91,6 +91,7 @@ input::placeholder{color:var(--dim)}input:focus-visible{outline:2px solid var(--
   <p class="note" id="guard" hidden></p>
   <section id="today" role="tabpanel" aria-labelledby="t-today">
     <div class="note" id="news" hidden></div>
+    <div class="note" id="starter" hidden></div><p class="gap" id="stmsg" role="status" hidden></p>
     <p class="big" id="head">Loading…</p><p class="dim" id="sub"></p>
     <div class="habits" id="habits" hidden></div>
     <div class="meters" id="meters" hidden></div>
@@ -174,13 +175,14 @@ function member(name,job,rows,extra){const d=el('div'),t=rows.reduce((a,r)=>a+r.
   const by={};if(extra)by.reading=extra;for(const r of rows){const k=ROLE[r.role]||r.role;by[k]=(by[k]||0)+r.in+r.out}
   const s=Object.entries(by).map(([k,v])=>k+' '+n(v)).join(', ');if(s)d.append(el('p','dim num',s));return d}
 function item(a,b,c){const r=el('div','item');r.append(typeof a==='string'?el('span','file',a):a);if(b)r.append(el('span','dim num',b));if(c)r.append(c);return r}
-function draw(d){data=d;const key=JSON.stringify([d.items,d.totals,d.usage,d.settings,d.hook,d.skills,d.tools,d.coach,d.compact,d.rules,d.update,d.help,Math.floor(Date.now()/6e4)]);if(key===last)return;last=key;today(d);explore(d);skills(d);size()}
+function draw(d){data=d;const key=JSON.stringify([d.items,d.totals,d.usage,d.settings,d.hook,d.skills,d.starter,d.tools,d.coach,d.compact,d.rules,d.update,d.help,Math.floor(Date.now()/6e4)]);if(key===last)return;last=key;today(d);explore(d);skills(d);size()}
 function opt(d,k,t,short,long){const on=k==='compact'?d.compact!=='off':k==='rules'?d.rules!=='off':d.settings[k],r=el('div','opt'),b=el('button','sw'),x=el('span','',t),say=k==='compact'&&d.compact==='own'?'You set your own limit in config.toml.':k==='rules'&&d.rules==='hidden'?'Codex skips them now, because your AGENTS.override.md replaces them.':short,h=el('small','',say);
   h.id='o-'+k;b.dataset.k=k;b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.setAttribute('aria-label',t);b.setAttribute('aria-describedby',h.id);b.disabled=k==='compact'&&d.compact==='own';x.append(h);b.append(x,el('i'));b.onclick=()=>set(k,!on);r.append(b);
   if(long){const m=el('button','more',more.has(k)?'Less':'More');m.setAttribute('aria-expanded',more.has(k));m.setAttribute('aria-label',(more.has(k)?'Less':'More')+' about '+t);m.onclick=()=>{const p=opt(d,k,t,short,long,more.has(k)?more.delete(k):more.add(k));r.replaceWith(p);p.querySelector('.more').focus();size()};r.append(m);if(more.has(k))r.append(el('p','dim',long))}return r}
 function today(d){
   const u=d.update;$('news').hidden=!u;if(u&&$('news').dataset.v!==u.version){$('news').dataset.v=u.version;const l=el('ul'),b=el('button','','Open the download page');l.append(...u.news.map(t=>el('li','',t)));b.onclick=()=>inApp?visit(u.page,b):window.open(u.page,'_blank','noreferrer');
     $('news').replaceChildren(el('b','',`Version ${u.version} is out`),...(u.news.length?[l]:[]),el('p','dim','After you install it, trust the hook again in Settings > Hooks.'),b)}
+  starter(d);
   const hs=d.coach.habits,n6=hs[0].has.length,yes=h=>h.has.filter(Boolean).length,low=[...hs].sort((a,b)=>yes(a)-yes(b))[0];
   $('guard').hidden=d.hook.current;$('guard').textContent=d.hook.last?'WisePick was updated, and Codex keeps its hook off until you trust it again. Open Settings > Hooks > WisePick and click Trust. This note goes away after your next message.':'One step left: open Settings > Hooks > WisePick and click Trust, then send a message. Until then there is no advice and no lesson.';
   $('habits').hidden=!n6;
@@ -255,6 +257,12 @@ function tool(t){const k='tool-'+t.id,open=info.has(k),r=el('div','sk');r.append
   return r}
 // Some skills call others. The person sees which ones before anything is downloaded.
 function sure(s){const w=el('div','why'),y=el('button','act main','Add all'),c=el('button','act','Cancel'),row2=el('div');row2.style.cssText='display:flex;gap:8px;margin-top:10px';row2.append(y,c);y.onclick=()=>change(s,false);c.onclick=()=>{$('skmsg').replaceChildren();size();document.querySelector(`.more[data-id="${s.id}"]`)?.focus()};w.append(el('p','',`Add "${s.title}"? It uses these skills, so they come along: ${s.brings}. They are downloaded from GitHub and checked.`),row2);$('skmsg').replaceChildren(w);$('skmsg').scrollIntoView({block:'nearest'});y.focus();size()}
+function starter(d){const L=d.starter||[],box=$('starter');box.hidden=!L.length||!inApp;if(box.hidden)return;const l=el('ul'),r=el('div','two'),y=el('button','act main',busy==='starter'?'Adding…':L.length>1?`Add all ${L.length}`:'Add it'),no=el('button','act','Not now');
+  l.append(...L.map(s=>{const i=el('li');i.append(el('b','',s.title),el('span','',' '+s.short));return i}));y.disabled=no.disabled=!!busy;y.onclick=()=>start('install');no.onclick=()=>start('remove');r.append(y,no);
+  box.replaceChildren(el('b','',L.length>1?'Starter skills':'A starter skill'),l,el('p','dim','Free, by other makers, and checked by WisePick. You can remove them under Skills.'),r)}
+async function start(action){busy='starter';$('stmsg').hidden=true;starter(data);let x=data;const say=(t,bad)=>{$('stmsg').hidden=false;$('stmsg').className=bad?'bad gap':'gap';$('stmsg').textContent=t};
+  try{x=await call('wisepick_skill',{id:'starter',action},200000);const r=x.starterResult;if(action==='remove')say('OK. You can find them under Skills whenever you like.');else if(r.failed.length)say(`${r.added.length?`Added ${r.added.join(', ')}. `:''}This did not work: ${r.failed.map(f=>`${f.title}. ${f.why}`).join(' ')} You can try again.`,1);else say(`Added ${r.added.length} skill${r.added.length===1?'':'s'}. They work from your next chat.${r.added.some(t=>/Explain that/.test(t))?' When an answer is too hard, type $wait-what.':''}`)}catch(e){say(e.message,1)}
+  busy='';last='';draw(x)}
 async function change(s,on){busy=s.id;$('skmsg').replaceChildren();skills(data);let x=data;
   try{x=await call('wisepick_skill',{id:s.id,action:on?'remove':'install'},200000);const m=[el('p','',on?`Removed "${s.title}".`:s.setup?`Added "${s.title}". It needs setup before it works. Send this in a new chat and Codex will help:`:s.start?`Added "${s.title}". To use it, start your message with ${s.start} in a new chat.`:`Added "${s.title}". Codex will use it when a request fits, starting with your next chat.`)];
     if(!on&&s.setup)m.push(tryBox(`Help me set up the ${s.id} skill, one step at a time. ${s.setup}`));$('skmsg').replaceChildren(...m)}catch(e){$('skmsg').replaceChildren(el('p','bad',e.message))}
@@ -270,7 +278,7 @@ $('skq').oninput=()=>{if(data){skills(data);size()}};$('skmine').onclick=()=>{mi
 async function set(k,on){last='';$('optmsg').hidden=true;try{draw(await call('wisepick_settings',{[k]:on}))}catch{draw(data);$('optmsg').textContent='That setting could not be saved. Try again. If it keeps happening, close the ChatGPT app and open it again.';$('optmsg').hidden=false}document.querySelector(`.sw[data-k="${k}"]`)?.focus({preventScroll:true});size()}
 quiz();
 $('full').onclick=async()=>{try{const r=await rpc('ui/request-display-mode',{mode:'fullscreen'});host({displayMode:r.mode})}catch{}};
-(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.8.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
+(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.9.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
   const tick=()=>load().catch(()=>{if(!data)$('head').textContent='Could not load the data'});
   setTimeout(tick,inApp?600:0);setInterval(()=>{if(!document.hidden)tick()},4000)})();
 </script>

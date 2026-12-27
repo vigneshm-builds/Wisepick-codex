@@ -1,4 +1,10 @@
 {
+ "starter": [
+  { "id": "frontend-design", "short": "Pages with their own look instead of a template look.", "unless": ["design-taste-frontend", "impeccable", "ui-ux-pro-max"] },
+  { "id": "web-design-guidelines", "short": "Say \"review my page\" and get a list of what to fix." },
+  { "id": "ponytail", "short": "The smallest change that works, so there is less to read and less to break." },
+  { "id": "wait-what", "short": "Type $wait-what when an answer was too hard. Codex says it again in simple words." }
+ ],
  "repo": "openai/plugins",
  "commit": "7c2121373f1000ac735b246de91e5301d6f8a565",
  "skills": [

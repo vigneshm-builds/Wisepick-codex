@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA } from './core.mjs';
 import { nameOf } from './chat.mjs';
-import { find, forNeed, hint, where } from './skills.mjs';
+import { find, forNeed, hint, starters, where } from './skills.mjs';
 const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
 import { hasDesign, isSetUp } from './scenes.mjs';
@@ -55,7 +55,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
   let offer = 0;
   const own = j.need === 'ui' && !j.scene && hasDesign(projectRoot(cwd)); // a project with its own design rules does not need a design skill for one more page
-  const s = own ? null : j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? forNeed(j.need) : null;
+  const s = own || starterDue(c) ? null : j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? (j.need === 'ui' && !j.big && UI.map(find).find(x => where(x.id))) || forNeed(j.need) : null; // somebody who has a design skill needs no second one, except for a big page
   if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
     c.asked[`use:${s.id}`] = now + DAY;
     lines.push(`You have a skill for jobs like this: "${s.title}". To use it, type $ in the message box and pick ${s.id}.${heavy(s)}${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
@@ -70,6 +70,16 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   save(c);
   return { lines: offer && lines.length > 2 ? [...lines.slice(0, 2), lines.at(-1)] : lines.slice(0, 2), context };
 }
+// The starter skills: one line in the chat, once, and a card in the panel until the person answers. '' = not told yet, 'shown', 'no', 'done'.
+const UI = ['design-taste-frontend', 'impeccable', 'ui-ux-pro-max', 'frontend-design'], starterDue = c => !c.starter && starters().length > 0;
+export const designSkill = () => UI.some(where);
+export function starterLine() {
+  const c = coach(); if (!starterDue(c)) return '';
+  save({ ...c, starter: 'shown' }); const n = starters().length;
+  return `${n === 1 ? 'One small free skill helps' : `${n} small free skills help`} from the first day. See ${n === 1 ? 'it' : 'them'} in the WisePick panel, or send: Add the WisePick starter skills`;
+}
+export const starterCard = c => (['no', 'done'].includes(c.starter) ? [] : starters());
+export function starterAnswer(starter) { save({ ...coach(), starter }); }
 // True once: on the first message after installing.
 export function welcome() { const c = coach(); if (c.hello) return false; save({ ...c, hello: 1 }); return true; }
 // For messages too short to judge: only the tip.

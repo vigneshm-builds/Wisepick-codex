@@ -1,7 +1,7 @@
 {
-  "version": "2.8.0",
+  "version": "2.9.0",
   "news": [
-    "\"Make my message clearer\" no longer stops you. Codex gets a clearer version along with your own words, and asks only if it must.",
-    "The Skills tab now shows how to install three well-known tools that save tokens: RTK, Ponytail and Caveman. Codex asks you before each step."
+    "New: after your first message, WisePick offers four small free starter skills. One yes adds them, and Codex never adds any by itself.",
+    "Lessons now come with many more messages, such as \"the timer keeps running\". Before, WisePick missed most reports worded like that."
   ]
 }

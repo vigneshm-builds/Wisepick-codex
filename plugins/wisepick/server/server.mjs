@@ -5,13 +5,13 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { VERSION, noteRoute, saveSettings, smartRead, snapshot as base, usageToday } from './core.mjs';
-import { coach, declined, learned } from './coach.mjs';
+import { coach, declined, learned, starterAnswer, starterCard } from './coach.mjs';
 import { EXPLORE } from './tips.mjs';
 import { HABITS } from './lesson.mjs';
 import { compactState, setCompact } from './config.mjs';
 import { rulesState, setHelpers, setRules } from './rules.mjs';
 import { check, help, update } from './update.mjs';
-import { brings, catalog, count, find, hint, install, remove, setup, usage, where } from './skills.mjs';
+import { brings, catalog, count, find, hint, install, installStarters, remove, setup, starters, usage, where } from './skills.mjs';
 import { tools } from './tools.mjs';
 import { starter, writeHandoff } from './chat.mjs';
 
@@ -21,13 +21,13 @@ const URI = 'ui://wisepick/panel-v3.html';
 const MIME = 'text/html;profile=mcp-app';
 const html = () => fs.readFileSync(PANEL, 'utf8');
 
-const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), tools: tools(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), rules: rulesState(), update: update(), help: help() }; };
+const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), starter: starterCard(c), tools: tools(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), rules: rulesState(), update: update(), help: help() }; };
 
 const TOOLS = [
   {
     name: 'offer_skill', title: 'Offer a skill',
     description: 'Asks the person whether to install one skill from WisePick\'s checked list, and installs it only if they say yes. Call it only after the person asked for that skill by name.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Id of the skill the person asked for' } }, required: ['id'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'Id of the skill the person asked for, or "starter" for the starter skills' } }, required: ['id'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
@@ -85,6 +85,14 @@ const text = t => ({ content: [{ type: 'text', text: t }] });
 async function call(name, args, signal) {
   if (name === 'smart_read') return text((await smartRead(args, { signal })).text);
   if (name === 'offer_skill') {
+    if (args.id === 'starter') {
+      const list = starters(); if (!list.length) return text('The starter skills are already here. Tell the person in one line.');
+      if (!canAsk) return text('This app cannot ask from here. Tell the person in one line to open the WisePick panel and press "Add" under "Starter skills".');
+      const said = await ask(`Add ${list.length === 1 ? 'this starter skill' : `these ${list.length} starter skills`}? ${list.map(x => `${x.title}: ${x.short}`).join(' ')} They come from other makers, are downloaded from GitHub and checked. You can remove each one in the WisePick panel, under Skills.`, signal);
+      if (said !== 'accept') { if (said === 'decline') starterAnswer('no'); return text('The person did not add them. Carry on without them and do not ask again.'); }
+      const r = await installStarters(); if (!r.failed.length) starterAnswer('done');
+      return text(`${r.added.length ? `Installed: ${r.added.join(', ')}.` : 'Nothing was installed.'}${r.failed.length ? ` Did not work: ${r.failed.map(x => `${x.title} (${x.why})`).join(', ')} They can try again in the WisePick panel.` : ''} Tell the person this in one or two plain lines, and that the skills work from their next chat. Do nothing else.`);
+    }
     const s = find(args.id); if (!s) throw new Error('That skill is not on the checked list. Carry on without it.');
     if (where(s.id)) return text(`The ${s.id} skill is already installed. Use it.`);
     if (!canAsk) return text(`This app cannot ask from here. Tell the person in one line that the "${s.title}" skill could help and can be added in the WisePick panel, under Skills.${usage(s) ? ` Tell them this too: ${usage(s)}` : ''} Then carry on without it.`);
@@ -99,6 +107,7 @@ async function call(name, args, signal) {
   }
   if (name === 'wisepick_data') { check(); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_settings') { saveSettings(args); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
+  if (name === 'wisepick_skill' && args.id === 'starter') { const r = args.action === 'install' ? await installStarters() : { added: [], failed: [] }; if (!r.failed.length) starterAnswer(args.action === 'install' ? 'done' : 'no'); return { ...text('ok'), structuredContent: { ...snapshot(), starterResult: r } }; }
   if (name === 'wisepick_skill') { if (args.action === 'install') await install(args.id); else { remove(args.id); declined(args.id); } return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_learn') { learned(args); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_handoff') {

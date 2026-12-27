@@ -9,7 +9,7 @@ import { VERSION, noteRoute, saveSettings, smartRead, snapshot as base, usageTod
 import { coach, declined, learned, starterAnswer, starterCard } from './coach.mjs';
 import { EXPLORE } from './tips.mjs';
 import { HABITS } from './lesson.mjs';
-import { compactState, setCompact } from './config.mjs';
+import { compactState, effortState, setCompact, setEffort } from './config.mjs';
 import { rulesState, setHelpers, setRules } from './rules.mjs';
 import { check, help, update } from './update.mjs';
 import { brings, catalog, count, find, hint, install, installStarters, remove, setup, starters, usage, where } from './skills.mjs';
@@ -22,7 +22,7 @@ const URI = 'ui://wisepick/panel-v3.html';
 const MIME = 'text/html;profile=mcp-app';
 const html = () => fs.readFileSync(PANEL, 'utf8');
 
-const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), starter: starterCard(c), tools: tools(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), rules: rulesState(), update: update(), help: help() }; };
+const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), starter: starterCard(c), tools: tools(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), medium: effortState(), rules: rulesState(), update: update(), help: help() }; };
 
 const TOOLS = [
   {
@@ -51,7 +51,7 @@ const TOOLS = [
   },
   {
     name: 'wisepick_settings', title: 'WisePick settings', description: 'Changes a WisePick setting from its panel.',
-    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, lesson: { type: 'boolean' }, improve: { type: 'boolean' }, improveAsk: { type: 'boolean' }, ask: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, lesson: { type: 'boolean' }, lessonEvery: { type: 'boolean' }, clear: { type: 'boolean' }, improve: { type: 'boolean' }, improveAsk: { type: 'boolean' }, ask: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, medium: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, _meta: { ui: { visibility: ['app'] } },
   },
   {
@@ -107,7 +107,7 @@ async function call(name, args, signal) {
     return text(`WisePick: ${t.reads} reads, about ${t.before - t.after} tokens kept out of the chat (estimate). Reader is ${s.settings.reader ? 'on' : 'off'}. The panel shows the details; no need to repeat them. If the person cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.`);
   }
   if (name === 'wisepick_data') { check(); return { ...text('ok'), structuredContent: snapshot() }; }
-  if (name === 'wisepick_settings') { saveSettings(args); if (args.improve === false || args.improveAsk === false) forgetWaiting(); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
+  if (name === 'wisepick_settings') { saveSettings(args); if (args.improve === false || args.improveAsk === false) forgetWaiting(); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.medium === 'boolean') setEffort(args.medium); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
   if (name === 'wisepick_skill' && args.id === 'starter') { const r = args.action === 'install' ? await installStarters(args.ids || []) : { added: [], failed: [] }; if (!r.failed.length) starterAnswer(args.action === 'install' ? 'done' : 'no'); return { ...text('ok'), structuredContent: { ...snapshot(), starterResult: r } }; }
   if (name === 'wisepick_skill') { if (args.action === 'install') await install(args.id); else { remove(args.id); declined(args.id); } return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_learn') { learned(args); return { ...text('ok'), structuredContent: snapshot() }; }

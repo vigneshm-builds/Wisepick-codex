@@ -23,3 +23,14 @@ export function setCompact(on) {
   writeConfig(on ? `${KEY} = ${LIMIT} ${MARK}\n${t}` : t); // a top-level key must come before any [section]
   return on ? 'On: new chats are shortened at about 150,000 tokens.' : 'Off: Codex uses its own limit again.';
 }
+// The effort new chats start with. A chat that is open keeps its own, and the app reads this line only when it starts.
+const EFFORT = 'model_reasoning_effort', LOW = /^(none|minimal|low|medium)$/;
+const effortLine = t => { const top = t.split(/^\s*\[/m)[0], m = new RegExp(`^${EFFORT}[ \\t]*=[ \\t]*["']([\\w-]+)["'][^\\r\\n]*`, 'm').exec(top); return m && { line: m[0], value: m[1], at: m.index }; };
+export const effortState = () => { const l = effortLine(readConfig()); return !l ? 'off' : l.line.includes(MARK) ? 'on' : LOW.test(l.value) ? 'own' : 'off'; };
+export function setEffort(on) {
+  const t = readConfig(), l = effortLine(t), state = effortState(), put = n => t.slice(0, l.at) + n + t.slice(l.at + l.line.length);
+  if (on ? state !== 'off' : state !== 'on') return state === 'own' ? 'New chats already start on Medium or lower, so it was left alone.' : 'Nothing to change.';
+  if (on) writeConfig(l ? put(`${EFFORT} = "medium" ${MARK}, was "${l.value}"`) : `${EFFORT} = "medium" ${MARK}\n${t}`);
+  else { const was = /, was "([\w-]+)"/.exec(l.line)?.[1]; writeConfig(was ? put(`${EFFORT} = "${was}"`) : t.slice(0, l.at) + t.slice(l.at + l.line.length).replace(/^\r?\n/, '')); }
+  return on ? 'On: new chats start on Medium once you have restarted the ChatGPT app.' : 'Off: new chats start on your earlier effort once you have restarted the ChatGPT app.';
+}

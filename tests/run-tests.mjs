@@ -10,6 +10,7 @@ process.env.WISEPICK_DATA = path.join(T, 'data');
 process.env.CODEX_HOME = path.join(T, 'codex'); fs.mkdirSync(process.env.CODEX_HOME); // never the real one
 const c = await import('../plugins/wisepick/server/core.mjs');
 fs.mkdirSync(process.env.WISEPICK_DATA, { recursive: true }); fs.writeFileSync(path.join(process.env.WISEPICK_DATA, 'coach.json'), '{"hello":1,"starter":"no"}'); // the welcome and the starter skills have their own tests
+fs.writeFileSync(path.join(process.env.WISEPICK_DATA, 'settings.json'), JSON.stringify({ lessonEvery: false, clear: false })); // both have their own tests, and would add text to every other one
 const SERVER = path.resolve(import.meta.dirname, '../plugins/wisepick/server');
 const file = (n, t) => { const p = path.join(T, n); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); return p; };
 const big = Array.from({ length: 600 }, (_, i) => i === 299 ? 'ERROR payment failed: card_declined' : `line ${i + 1} all good here, nothing to see`).join('\n');
@@ -118,7 +119,7 @@ const tests = {
   },
   async 'router: right helper, right effort tip, and silence when nothing would help'() {
     const j = (work, steps, effort) => ({ work, steps, effort, big: steps === 'many' });
-    assert.match(h.advise(j('basic', 'many', 'low'), 'gpt-6.3-astra', 'high').context, /basic_worker/); assert.match(h.advise(j('basic', 'many', 'low'), 'gpt-6.3-astra', 'high').tip, /low effort is enough/);
+    assert.match(h.advise(j('basic', 'many', 'low'), 'gpt-6.3-astra', 'high').context, /basic_worker/); assert.equal(h.advise(j('basic', 'many', 'low'), 'gpt-6.3-astra', 'high').tip, ''); // never a nudge to lower the effort: measured, it saves nothing clear on a small job
     assert.match(h.advise(j('hard', 'many', 'high'), 'gpt-6.2-sol', 'medium').context, /deep_thinker/);
     for (const a of [h.advise(j('hard', 'many', 'high'), 'gpt-6.3-astra', 'high'), h.advise(j('basic', 'one', 'low'), 'gpt-6.3-astra', 'medium'), h.advise(j('normal', 'many', 'medium'), 'gpt-6.2-sol', undefined)]) { assert.equal(a.context, ''); assert.equal(a.tip, ''); }
     const p = { session_id: 'r', prompt: 'Rename the helper function everywhere and run the tests', model: 'gpt-6.3-astra' };
@@ -258,7 +259,7 @@ const tests = {
     assert.deepEqual(go('gpt-6.2-sol', 4), []); assert.match(go('gpt-6.3-astra', 5)[0], /Sol can handle this/); assert.match(go('gpt-6.3-astra', 5.01)[0], /^Sol can do this\. For the same amount of text, it costs a quarter of Astra's price\. \S/); // the reasons come once a week
     fs.writeFileSync(path.join(c.DATA, 'coach.json'), JSON.stringify({ ...k.coach(), picks: [{ prompt: 'an old message' }], streak: 2 })); go('gpt-6.2-sol', 6); assert.ok(!fs.readFileSync(path.join(c.DATA, 'coach.json'), 'utf8').includes('an old message')); // 2.4.0 kept the start of messages
     assert.deepEqual(go('gpt-6.3-astra', 7, { first: false }), []); // the model of a running chat is not judged again
-    assert.match(go('gpt-6.3-astra', 8, { first: false, effort: 'high' })[0], /Medium effort is enough/); assert.deepEqual(go('gpt-6.3-astra', 8, { first: false, effort: 'high' }), []);
+    assert.deepEqual(go('gpt-6.3-astra', 8, { first: false, effort: 'high' }), []);
     assert.match(go('gpt-6.2-sol', 9, { first: false, ctx: 95_000 })[0], /95k tokens/);
   },
   async 'skills: offered once a day, installed only after a yes, every file checked, only ours removed'() {
@@ -287,7 +288,7 @@ const tests = {
   async 'effort: known on the first message, so advice appears in both directions and once per chat'() {
     const turn = (n, model, effort) => { const f = newChat(n, 'Codex Desktop'); fs.appendFileSync(f, JSON.stringify({ timestamp: new Date().toISOString(), type: 'turn_context', payload: { model, effort } }) + '\n'); return f; };
     const say = async (n, effort, work, want, prompt) => (await h.onPrompt({ session_id: n, transcript_path: turn(n + '.jsonl', 'gpt-6.2-sol', effort), model: 'gpt-6.2-sol', prompt }, { ask: async () => ({ text: JSON.stringify({ work, steps: 'one', size: 'small', effort: want, need: 'none', why: 'x' }) }) }))?.systemMessage || '';
-    assert.match(await say('eff1', 'high', 'basic', 'low', 'Change the title on the home page to My study timer'), /Light effort is enough here, and yours is High/);
+    assert.doesNotMatch(await say('eff1', 'high', 'basic', 'low', 'Change the title on the home page to My study timer'), /effort is enough/);
     assert.doesNotMatch(await say('eff2', 'medium', 'basic', 'low', 'Change the title on the start page to My study timer'), /effort is enough/);
     assert.equal(m2.chatState(turn('eff3.jsonl', 'gpt-6.2-sol', 'low')).effort, 'low'); assert.equal(m2.chatState(turn('eff4.jsonl', 'gpt-6.2-sol', 'low')).ctx, 0);
     assert.equal(m2.chatState(newChat('eff5.jsonl', 'Codex Desktop')), null);
@@ -620,6 +621,32 @@ const tests = {
     for (const w of ['bug', 'maybe']) assert.match(L.words(w, null, false, false), /"Now:" only if you saw it run, otherwise "What should happen:"/); for (const t of [L.words('build', null, false, false), L.words('bug', null, false, true)]) assert.doesNotMatch(t, /Now:/);
     assert.match(L.words('bug', L.HABITS[0], false, false), /A useful detail next time/);
   },
+  async 'teaching after every job: a full lesson when there is more to learn, short ones after that, nothing for small talk'() {
+    const L = await import('../plugins/wisepick/server/lesson.mjs'), at = Date.now(), c1 = { habits: [], lessons: [], told: {} }, say = (prompt, n, o = {}) => L.lesson(c1, { prompt, chat: 'e', first: n === 0, every: true, now: at + n, ...o });
+    assert.match(say('fix this payment issue', 0), /^WisePick lesson/); const s2 = say('the payment button is broken', 1); assert.match(s2, /^WisePick short lesson/); assert.match(s2, /test mode only/); assert.match(s2, /cause you confirmed/); assert.match(say('add a search box', 2), /a choice you made for them and why/);
+    for (const p of ['thanks', 'what does this project do?', 'fix the typo in the footer', 'It worked this time', 'review my code, do not change anything', 'fix the total, and reply with only the number']) assert.equal(say(p, 3), '', p);
+    assert.equal(say('add a search box', 4, { every: false }), ''); assert.equal(c1.lessons.length, 1); // short ones do not use up the three full lessons
+    for (const w of ['bug', 'build', 'maybe']) for (const m of [true, false]) for (const y of [true, false]) assert.ok(L.short(w, m, y).split(/\s+/).length < 110);
+  },
+  async 'clear answers: the style comes once per chat, again after the chat was shortened, and never over a form they ask for'() {
+    const luna = async () => { throw new Error('off'); }, go = async (id, prompt, f) => (await h.onPrompt({ session_id: id, transcript_path: f || newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt }, { ask: luna }))?.hookSpecificOutput?.additionalContext || '';
+    const f = path.join(c.DATA, 'settings.json'), was = fs.readFileSync(f), k = await import('../plugins/wisepick/server/coach.mjs'), L = await import('../plugins/wisepick/server/lesson.mjs');
+    try {
+      c.saveSettings({ clear: true, lessonEvery: true }); assert.doesNotMatch(await go('st1', 'fix the total, and reply with only the number'), /answer style/); const a = await go('st1', 'fix this payment issue'); assert.match(a, /two or three options/); assert.ok(a.indexOf('answer style') < a.indexOf('WisePick lesson')); const b = await go('st1', 'add a search box'); assert.doesNotMatch(b, /answer style/); assert.match(b, /short lesson/);
+      assert.match(k.styleFor({ prompt: 'add a footer', chat: 'st1', compacted: true }), /answer style/); assert.equal(await go('st1', '/compact'), ''); assert.ok(L.STYLE.split(/\s+/).length < 180); for (const x of [/putting something online/, /two or three options/, /the one you recommend\. Then wait/, /A repair is not such a choice/]) assert.match(L.STYLE, x); // without this, Codex tried to publish a page by itself
+      c.saveSettings({ clear: false }); assert.doesNotMatch(await go('st2', 'add a search box'), /answer style/);
+    } finally { fs.writeFileSync(f, was); }
+    fs.rmSync(f); try { assert.equal(c.settings().clear, true); assert.equal(c.settings().lessonEvery, true); } finally { fs.writeFileSync(f, was); }
+  },
+  'Medium start: one line in the settings of Codex, the old effort comes back, and what the person set lower is left alone'() {
+    const f = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(f) ? fs.readFileSync(f) : null, now = () => fs.readFileSync(f, 'utf8'), put = t => fs.writeFileSync(f, t);
+    try {
+      for (const nl of ['\n', '\r\n']) { const t = ['model = "x"', 'model_reasoning_effort = "high"', '[a]', 'model_reasoning_effort = "ultra"', ''].join(nl); put(t); assert.equal(cfg.effortState(), 'off'); cfg.setEffort(true); assert.equal(cfg.effortState(), 'on'); assert.match(now(), /^model_reasoning_effort = "medium" # added by wisepick, was "high"\r?$/m); assert.match(now(), /"ultra"/); cfg.setEffort(true); cfg.setEffort(false); assert.equal(now(), t); }
+      for (const t of ['model = "x"\n[a]\nb = 1\n', '', '[a]\nmodel_reasoning_effort = "low"\n']) { put(t); cfg.setEffort(true); assert.match(now(), /^model_reasoning_effort = "medium" # added by wisepick\n/); cfg.setEffort(false); assert.equal(now(), t); }
+      for (const v of ['low', 'medium']) { put(`model_reasoning_effort = "${v}"\n`); assert.equal(cfg.effortState(), 'own'); cfg.setEffort(true); cfg.setEffort(false); assert.equal(now(), `model_reasoning_effort = "${v}"\n`); }
+      put('model_reasoning_effort = "medium" # added by wisepick, was "high"\n'); put(now().replace(/"medium".*/, '"xhigh"')); cfg.setEffort(false); assert.equal(now(), 'model_reasoning_effort = "xhigh"\n'); // moved by the person since: theirs stays
+    } finally { if (was) fs.writeFileSync(f, was); else fs.rmSync(f, { force: true }); }
+  },
   async 'starter skills: offered once after the first message, one yes adds the missing ones, a no is kept, and one that fails does not stop the others'() {
     const home = path.join(T, 'starter-home'), at = id => fs.existsSync(path.join(home, '.codex', 'skills', id, 'SKILL.md')), coachFile = path.join(home, 'data', 'coach.json'), ids = ['frontend-design', 'web-design-guidelines', 'wait-what'];
     const fresh = (c = { hello: 1 }) => { fs.rmSync(home, { recursive: true, force: true }); fs.mkdirSync(path.join(home, 'data'), { recursive: true }); fs.mkdirSync(path.join(home, '.codex', 'skills'), { recursive: true }); fs.writeFileSync(coachFile, JSON.stringify(c)); };
@@ -796,5 +823,5 @@ const tests = {
 let bad = 0;
 const [part, of] = (process.argv[2] || '1/1').split('/').map(Number), all = Object.entries(tests), mine = all.slice(Math.round(all.length * (part - 1) / of), Math.round(all.length * part / of)); // "node tests/run-tests.mjs 1/3" runs the first third, so three can run at once. Neighbours stay together, because some use each other's files
 for (const [name, fn] of mine) try { await fn(); console.log('ok   ' + name); } catch (e) { bad++; console.log(`FAIL ${name}\n     ${e.message}`); }
-fs.rmSync(T, { recursive: true, force: true });
+fs.rmSync(T, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); // a helper program may still be closing
 console.log(bad ? `\n${bad} failed` : `\nAll ${mine.length} tests passed.`); process.exit(bad ? 1 : 0);

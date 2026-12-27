@@ -7,7 +7,7 @@ import { find, forNeed, hint, starters, where } from './skills.mjs';
 const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
 import { hasDesign, isSetUp } from './scenes.mjs';
-import { lesson } from './lesson.mjs';
+import { STYLE, lesson, wantsForm } from './lesson.mjs';
 
 const FILE = path.join(DATA, 'coach.json'), DAY = 86_400_000;
 export const EFFORT = { minimal: 'Minimal', low: 'Light', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
@@ -49,8 +49,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part && !sw.self ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
   const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
   if (has !== undefined && !told.effort && (!sw || sw.self)) { // a helper brings its own effort
-    if (has >= 3 && has > want) { lines.push(`${EFFORT[j.effort]} effort is enough here, and yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
-    else if (j.work === 'hard' && has < 3) { lines.push(`${sw ? '' : 'This one is hard, so '}High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
+    if (j.work === 'hard' && has < 3) { lines.push(`${sw ? '' : 'This one is hard, so '}High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
   }
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }
   let offer = 0;
@@ -89,6 +88,12 @@ export function hintOnly({ chat, prompt, compacted = false, ctx = 0, cwd = '', n
 }
 // What Codex adds to the end of its answer, or ''.
 export function teachAfter(o) { const c = coach(), text = lesson(c, o); save(c); return text; }
+// Added once per chat, and again after the chat was shortened, because the text may be gone then.
+export function styleFor({ prompt, chat, compacted, now = Date.now() }) {
+  if (wantsForm(prompt)) return '';
+  const c = coach(), told = c.told[chat] ??= { at: now }; if (told.style && !compacted) return '';
+  told.style = 1; save(c); return STYLE;
+}
 export function declined(id, now = Date.now()) { const c = coach(); c.asked[id] = now + 14 * DAY; save(c); }
 export function learned({ lesson, practice }) {
   const c = coach();

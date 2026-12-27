@@ -8,7 +8,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
-import { MARK, ourAgent, compactState, dropLine, setCompact } from './plugins/wisepick/server/config.mjs';
+import { MARK, ourAgent, compactState, dropLine, setCompact, setEffort } from './plugins/wisepick/server/config.mjs';
 import { helpersOn, rulesState, setHelpers, setRules, withoutHelpers, withoutRules } from './plugins/wisepick/server/rules.mjs';
 import { titleOf, without } from './plugins/wisepick/server/prompt-hook.mjs';
 import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
@@ -151,7 +151,7 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
   run('plugin', 'remove', ID); run('plugin', 'marketplace', 'remove', 'wisepick-local');
   for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); const cur = read(f); if (cur !== null && (cur === read(path.join(HERE, 'agents', a)) || ourAgent(a, cur))) fs.rmSync(f); }
   adoptMarks(); if (hasOld()) removeOld();
-  setHelper(false); setCompact(false);
+  setHelper(false); setCompact(false); setEffort(false);
   const t = read(rules); if (t && withoutHelpers(withoutRules(strip(t))) !== t) write(rules, withoutHelpers(withoutRules(strip(t))));
   try { const f = path.join(HOME, 'wisepick-data', 'coach.json'), s = JSON.parse(fs.readFileSync(f, 'utf8')); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); } catch { /* nothing saved yet */ } // installing again welcomes again
   // Say it only when it is true: Codex itself is asked whether the plugin is gone.

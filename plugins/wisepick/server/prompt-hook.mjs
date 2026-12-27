@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
-import { hintOnly, sentence, designSkill, starterLine, switched, teach, teachAfter, welcome } from './coach.mjs';
+import { hintOnly, sentence, designSkill, starterLine, styleFor, switched, teach, teachAfter, welcome } from './coach.mjs';
 import { kind as jobKind, careful, tiny } from './lesson.mjs';
 import { agreed, along, answered, improve, question, worth } from './improve.mjs';
 import { secret } from './secrets.mjs';
@@ -146,7 +146,6 @@ export function advise(j, model, effort, files = 0) {
   else if ((me === 'Sol' || me === 'Luna') && j.work === 'hard') give('deep_thinker', 'Astra', 'High', `this is hard and earlier fixes failed. Give the thinking part (cause, design or risk) to the deep_thinker agent (Astra) in one call with the exact paths and facts it needs, then ${me === 'Sol' ? 'carry out its plan yourself' : 'give its plan to the sol_worker agent'}.`);
   let tip = ''; // used only when the coach is off
   const now = RANK[effort], want = RANK[j.effort];
-  if (now !== undefined && now > want && now >= 3) tip = `${j.effort} effort is enough for this one (now ${effort}).`;
   if (now !== undefined && j.work === 'hard' && now < 3) tip = `This looks hard: high effort may give a better answer (now ${effort}).`;
   return { to, context, tip, sw };
 }
@@ -184,7 +183,7 @@ async function decide(e, opts, extra) {
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
   const repair = extra.person && jobKind(String(e.prompt || '')) === 'bug' && !wantsLook(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
-  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
+  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, extra.style, learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
   return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
@@ -233,7 +232,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const warn = () => { const w = set.tips && secret(prompt) ? line() : ''; return w ? { systemMessage: `WisePick: ${w}` } : {}; }; // for the answers below that end here
   if (extra.person) extra.careful = careful(prompt);
   const wants = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick skill \W?([a-z0-9-]+)/i.exec(prompt), asked = wants && find(wants[1].toLowerCase());
-  if (set.lesson && extra.person && (asked || STARTER.test(prompt))) extra.learn = { prompt: prompt.replace(COMMAND, ''), chat: id, first: !st?.ctx, now };
+  if (set.lesson && extra.person && (asked || STARTER.test(prompt))) extra.learn = { prompt: prompt.replace(COMMAND, ''), chat: id, first: !st?.ctx, every: set.lessonEvery, now };
   if (STARTER.test(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: 'WisePick: the person asks you to add the starter skills. Call the wisepick tool offer_skill once with id "starter" now. It shows them the list and asks for one final yes. Then follow what it returns, and do anything else they asked for in this message.' } };
   if (asked) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns, and do anything else they asked for in this message.` } };
   if (wantsSuperpowers(prompt) && !hasPlugin('superpowers') && !(now - state[`superpowers:${id}`] < AGAIN)) { // once per chat, and in Codex's own answer: a line from here would only show up after the install
@@ -242,7 +241,8 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   }
   if (set.coach && asksForSkills(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
-  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', now };
+  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', every: set.lessonEvery, now };
+  if (set.clear && extra.person) extra.style = styleFor({ prompt: back?.own || prompt, chat: id, compacted: !!st?.compacted, now });
   const mark = `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`;
   const clearer = stop => improve({ chat: id, prompt, later: !!st?.ctx, now, stop, ask }).catch(() => null);
   if (set.improve && !set.improveAsk && extra.person && !back && worth(prompt, !!st?.ctx)) extra.clearer = clearer(false).then(r => ({ ...r, own: prompt, now })); // at the same time as the model check, so the person waits once

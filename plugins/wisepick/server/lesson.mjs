@@ -52,7 +52,13 @@ const DAY = 86_400_000, PER_DAY = 3;
 export const known = (c, id) => { const last = c.habits.slice(-5); return last.length >= 3 && last.filter(h => h.has.includes(id)).length >= 3; };
 
 // Changes c (the coach's memory), and the caller saves it. Returns the text for Codex, or ''.
-export function lesson(c, { prompt, chat, first, improved, now = Date.now() }) { // improved: they already saw a clearer version of their message
+// every: a full lesson when there is more to learn, and one or two sentences after every other job.
+export function lesson(c, o) {
+  const full = fullLesson(c, o); if (full || !o.every) return full;
+  const what = kind(o.prompt); if (!what || looking(o.prompt)) return '';
+  return short(what, !!careful(o.prompt), asksWhy(o.prompt));
+}
+function fullLesson(c, { prompt, chat, first, improved, now = Date.now() }) { // improved: they already saw a clearer version of their message
   const what = kind(prompt);
   // Opening the panel, "hi" or "this is my first project" is not a request yet, so the next message still counts as the first one.
   if (!what && first && (ADMIN.test(prompt) || ABOUT.test(clean(prompt)))) (c.told[chat] ??= { at: now }).start = 1;
@@ -77,6 +83,22 @@ const SEEN_NOW = '"Before:" what went wrong, "Now:" only if you saw it run, othe
 const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', `- **Try it yourself:** what to click, ${SEEN_NOW}`], NEWS = ['- **How it works:** one technical idea behind what you built, using a name from this code.', '- **Try it yourself:** the clicks that show it works.'];
 const WHY_ONLY = ['- **Cause:** what is wrong and where, only if confirmed.', '- **See it yourself:** what to click to see the problem. Say it is fixed only if you fixed it.'];
 const EITHER = ['- **Cause:** what was wrong and where, only if confirmed. For something new instead **How it works:** one technical idea behind it.', `- **Try it yourself:** what to click. For a repair also ${SEEN_NOW}`];
+export const short = (what, money, why) => [
+  'WisePick short lesson. Do the whole request first.',
+  ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
+  `Then end this answer with "**Learn from this:**" and one or two short, plain sentences: ${why || what === 'bug' ? 'the cause you confirmed, and the sign that would have shown it to them' : what === 'build' ? 'a choice you made for them and why, or one idea behind it, with a name from this code' : 'for a repair the cause you confirmed, for something new a choice you made for them and why'}. Pick what helps them in their next job, and nothing this chat already taught.`,
+  `Do no extra steps for it. Leave it out if you ${why ? 'found no cause' : 'changed nothing'} or if there is nothing real to learn. Never include a password or key.`,
+].join('\n');
+// Once per chat, because it stays in the chat. The form a person asks for always wins.
+export const STYLE = [
+  'WisePick answer style, for every answer in this chat. A form the person asks for comes first.',
+  '- The person may be new to coding. Use plain words, and explain a technical word the first time.',
+  '- Start with the result in one or two sentences, not with your steps. Then how to see it. Say what you did not check.',
+  '- Some choices are theirs, even if the request sounds complete: putting something online, anything that costs money or needs an account, which service, login or database to use, where data is kept, and what is hard to undo. Before you do one, stop and give two or three options, what each means for them in plain words, and the one you recommend. Then wait. Do the safe part first. A repair is not such a choice.',
+  '- Decide small things yourself, and say in one line what you chose.',
+  '- After a job, name one or two useful next steps, if there are any, before any "Learn from this".',
+].join('\n');
+export const wantsForm = prompt => EXACT.test(clean(prompt));
 export const words = (what, focus, money, why, later) => [
   'WisePick lesson. First do the whole request as it is, without asking for a better message: find missing details in the project and say in one line what you assumed.',
   ...(why ? ['They want to know why. Explain the cause, and change code only if they also asked for that.'] : what !== 'build' ? ['A short report can fit several problems. Think of what the person sees, also after a refresh or lost connection. Fix what fits their words, and name in one line any other cause you saw and left alone.'] : []),

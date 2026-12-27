@@ -14,9 +14,10 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 
 **It teaches you while Codex works**
 - **It never holds your work back.** Write "fix this payment issue" and Codex fixes it. You do not have to know the right words first.
-- **The end of the answer teaches you.** Codex adds "Learn from this": what was wrong, how to try it yourself, and one detail that helps next time, all from the job it just did. It comes once per chat and at most three times a day, and less often once you know it. It needs no extra model call, only a few more lines in the answer.
+- **The end of the answer teaches you.** Codex adds "Learn from this": what was wrong, how to try it yourself, and one detail that helps next time, all from the job it just did. This full lesson comes once per chat and at most three times a day. After every other job you get one or two sentences: the cause, or a choice Codex made for you and why. Questions, thanks and tiny changes get none. It needs no extra model call, only a few more lines in the answer.
+- **Clear answers with options.** Codex uses plain words, starts with the result, and says how to see it and what it did not check. When a choice is yours, for example because it costs money or is hard to undo, it gives two or three options, what each means for you, and which one it recommends. You can switch this off.
 - **The Today tab shows how you ask.** Four things help Codex guess less: what should happen, where it is, what must not change, and how to check it.
-- **37 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
+- **44 short cards** explain models, commands, plugins, MCP, hooks, reading errors, choosing between options, putting a project online and more, each with an example.
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it warns you every time.
 
 **It saves your limit**
@@ -24,6 +25,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat probably had to be re-read at full price, a line says so with an estimate. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
 - **Makes your message clearer, if you want that.** Switch on "Make my message clearer". You press Enter once, and your message goes out at once. Codex gets a clearer version along with your own words, which always count. When something important is missing, such as what you see when it goes wrong, Codex first looks in your project and asks you in the chat only when it cannot find it. For a big new thing, it is also asked to try its own work and to say what it did not check. Do you want to see the clearer version first? Switch on "Show it to me before it is sent" too.
 - **Asks first, if you want that.** Switch on "Ask me before costly messages", and WisePick stops those two once before they run.
+- **Can start new chats on Medium effort.** One switch in Settings. It changes one line in Codex's `config.toml`, and switching it off or uninstalling puts your old effort back. Quit and open the app again to see it. A chat that is open keeps its effort: Codex gives no mod a way to change that. WisePick tells you when a hard job needs High.
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
 

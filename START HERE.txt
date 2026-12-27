@@ -68,8 +68,8 @@ On this computer it keeps, in %USERPROFILE%\.codex\wisepick-data: what kind of j
 was, token counts, the notes about files with the question Codex asked, chat summaries, and your
 progress. It does not keep your messages, except in a chat summary you asked for, and while a
 message waits for your answer because you switched on "Show it to me before it is sent". That one is
-deleted when you answer, or after a week when you next use Codex. You can delete that folder at any
-time. You can switch any of this off in the Settings tab.
+deleted when you answer or switch this off, or after a week when you next use Codex. You can delete
+that folder at any time. You can switch any of this off in the Settings tab.
 
 
 UPDATE IT

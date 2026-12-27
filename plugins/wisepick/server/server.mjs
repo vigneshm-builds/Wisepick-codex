@@ -4,6 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { forgetWaiting } from './improve.mjs';
 import { VERSION, noteRoute, saveSettings, smartRead, snapshot as base, usageToday } from './core.mjs';
 import { coach, declined, learned, starterAnswer, starterCard } from './coach.mjs';
 import { EXPLORE } from './tips.mjs';
@@ -106,7 +107,7 @@ async function call(name, args, signal) {
     return text(`WisePick: ${t.reads} reads, about ${t.before - t.after} tokens kept out of the chat (estimate). Reader is ${s.settings.reader ? 'on' : 'off'}. The panel shows the details; no need to repeat them. If the person cannot see it: Show tabs (top right), the three dots next to "Open", then WisePick.`);
   }
   if (name === 'wisepick_data') { check(); return { ...text('ok'), structuredContent: snapshot() }; }
-  if (name === 'wisepick_settings') { saveSettings(args); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
+  if (name === 'wisepick_settings') { saveSettings(args); if (args.improve === false || args.improveAsk === false) forgetWaiting(); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
   if (name === 'wisepick_skill' && args.id === 'starter') { const r = args.action === 'install' ? await installStarters(args.ids || []) : { added: [], failed: [] }; if (!r.failed.length) starterAnswer(args.action === 'install' ? 'done' : 'no'); return { ...text('ok'), structuredContent: { ...snapshot(), starterResult: r } }; }
   if (name === 'wisepick_skill') { if (args.action === 'install') await install(args.id); else { remove(args.id); declined(args.id); } return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_learn') { learned(args); return { ...text('ok'), structuredContent: snapshot() }; }

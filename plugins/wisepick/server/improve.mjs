@@ -3,7 +3,7 @@
 // Whatever goes wrong here, the person's own message goes through.
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA, askLuna } from './core.mjs';
+import { settings, DATA, askLuna } from './core.mjs';
 import { kind, talk, tiny } from './lesson.mjs';
 import { secret } from './secrets.mjs';
 
@@ -81,7 +81,10 @@ export const worth = (p, later) => { const t = p.trim(); return !SHOWN.test(t) &
 const YES = /^\W*(yes|y|yeah|yep|ok|okay|sure|send|send it|yes please|yes send it|use it|go|go ahead|haan|si|sí)\W*$/i, NO = /^\W*(no|n|nope|mine|my own|my words|send mine|no thanks|as it is)\W*$/i;
 // What the person said to a suggestion. They are never asked twice: whatever comes next in that chat is sent.
 // Only the chat that was asked can answer. A "no" in another chat is about something else, and must never start an old request there.
+// Switched off means: nothing waits any more, in any chat.
+export const forgetWaiting = () => { try { fs.rmSync(WAITING, { force: true }); } catch { /* tried again at the next message */ } };
 export function answered({ chat, prompt, now }) {
+  const on = settings(); if (!on.improve || !on.improveAsk) { forgetWaiting(); return null; }
   const list = read(now);
   const hit = list.findLast(x => x.chat === chat);
   try { if (fs.existsSync(WAITING)) write(list.filter(x => x !== hit)); } catch { /* it is tidied up next time; the request matters more */ }

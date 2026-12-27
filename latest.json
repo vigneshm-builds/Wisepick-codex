@@ -1,7 +1,7 @@
 {
-  "version": "2.9.0",
+  "version": "2.9.1",
   "news": [
-    "New: after your first message, WisePick offers four small free starter skills. One yes adds them, and Codex never adds any by itself.",
-    "Lessons now come with many more messages, such as \"the timer keeps running\". Before, WisePick missed most reports worded like that."
+    "Lessons are more honest: \"Now\" only when Codex saw it work. They also come for short reports such as \"timer keeps running\".",
+    "Safer: more passwords and PINs stay away from Luna, and an old request can no longer jump into a new chat."
   ]
 }

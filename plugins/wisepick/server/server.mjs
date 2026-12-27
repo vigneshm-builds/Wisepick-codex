@@ -60,7 +60,7 @@ const TOOLS = [
   },
   {
     name: 'wisepick_skill', title: 'Add or remove a skill', description: 'The Add and Remove buttons in the WisePick panel.',
-    inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { enum: ['install', 'remove'] } }, required: ['id', 'action'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { enum: ['install', 'remove'] }, ids: { type: 'array', items: { type: 'string' } } }, required: ['id', 'action'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, _meta: { ui: { visibility: ['app'] } },
   },
   {
@@ -90,8 +90,8 @@ async function call(name, args, signal) {
       if (!canAsk) return text('This app cannot ask from here. Tell the person in one line to open the WisePick panel and press "Add" under "Starter skills".');
       const said = await ask(`Add ${list.length === 1 ? 'this starter skill' : `these ${list.length} starter skills`}? ${list.map(x => `${x.title}: ${x.short}`).join(' ')} They come from other makers, are downloaded from GitHub and checked. You can remove each one in the WisePick panel, under Skills.`, signal);
       if (said !== 'accept') { if (said === 'decline') starterAnswer('no'); return text('The person did not add them. Carry on without them and do not ask again.'); }
-      const r = await installStarters(); if (!r.failed.length) starterAnswer('done');
-      return text(`${r.added.length ? `Installed: ${r.added.join(', ')}.` : 'Nothing was installed.'}${r.failed.length ? ` Did not work: ${r.failed.map(x => `${x.title} (${x.why})`).join(', ')} They can try again in the WisePick panel.` : ''} Tell the person this in one or two plain lines, and that the skills work from their next chat. Do nothing else.`);
+      const r = await installStarters(list.map(x => x.id)); if (!r.failed.length) starterAnswer('done');
+      return text(`${r.added.length ? `Installed: ${r.added.join(', ')}.` : 'Nothing was installed.'}${r.failed.length ? ` Did not work: ${r.failed.map(x => `${x.title} (${x.why})`).join(', ')} They can try again in the WisePick panel.` : ''} Tell the person this in one or two plain lines, and that the skills work from their next chat. If they also asked for something else, do that now.`);
     }
     const s = find(args.id); if (!s) throw new Error('That skill is not on the checked list. Carry on without it.');
     if (where(s.id)) return text(`The ${s.id} skill is already installed. Use it.`);
@@ -107,7 +107,7 @@ async function call(name, args, signal) {
   }
   if (name === 'wisepick_data') { check(); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_settings') { saveSettings(args); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
-  if (name === 'wisepick_skill' && args.id === 'starter') { const r = args.action === 'install' ? await installStarters() : { added: [], failed: [] }; if (!r.failed.length) starterAnswer(args.action === 'install' ? 'done' : 'no'); return { ...text('ok'), structuredContent: { ...snapshot(), starterResult: r } }; }
+  if (name === 'wisepick_skill' && args.id === 'starter') { const r = args.action === 'install' ? await installStarters(args.ids || []) : { added: [], failed: [] }; if (!r.failed.length) starterAnswer(args.action === 'install' ? 'done' : 'no'); return { ...text('ok'), structuredContent: { ...snapshot(), starterResult: r } }; }
   if (name === 'wisepick_skill') { if (args.action === 'install') await install(args.id); else { remove(args.id); declined(args.id); } return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_learn') { learned(args); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_handoff') {

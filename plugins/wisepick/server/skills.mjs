@@ -129,9 +129,9 @@ async function add(s, get) {
 }
 // A few light skills that help from the first day, offered once and added with one yes. Only those that are missing: never a second skill for a job somebody already has one for.
 export const starters = () => LIST.starter.filter(s => !where(s.id) && !s.unless?.some(where)).map(s => ({ id: s.id, title: find(s.id).title, short: s.short, by: find(s.id).by }));
-export async function installStarters(get = fetch) { // one that fails does not stop the others
+export async function installStarters(ids, get = fetch) { // only what the person saw and said yes to; one that fails does not stop the others
   const added = [], failed = [];
-  for (const s of starters()) try { await install(s.id, get); added.push(`"${s.title}"`); } catch (e) { failed.push({ title: `"${s.title}"`, why: e.message }); }
+  for (const s of starters().filter(x => ids.includes(x.id))) try { await install(s.id, get); added.push(`"${s.title}"`); } catch (e) { failed.push({ title: `"${s.title}"`, why: e.message }); }
   return { added, failed };
 }
 export function remove(id) {

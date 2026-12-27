@@ -11,7 +11,8 @@ INSTALL (about 2 minutes)
 2. Unzip this whole folder.
 3. Double-click "Install WisePick". Windows may warn you, because the file is not signed. Go on only if
    you got this zip from github.com/vigneshm-builds/Wisepick-codex ("More info", then "Run anyway").
-   It adds a plugin, four helpers and a few rules to Codex. They count in all your projects.
+   It adds a plugin, four helpers and a few rules to Codex, and makes Sol the model for helpers that
+   do not name one. This counts in all your projects. "Uninstall WisePick" takes it out again.
 4. Quit the ChatGPT app completely (also the icon near the clock) and open it again.
 5. In the app, go to Settings > Hooks. Read the WisePick hook and trust it.
    The advice does not work until you do this.
@@ -58,14 +59,17 @@ Luna, a small OpenAI model, may read these, through your own ChatGPT account:
     It is skipped when the message is short, when you say who should do the job, and on Sol
     also when the message is clear or a general question
   - big files that Codex needs. Luna writes short notes about them
+  - your message, only if you switch on "Make my message clearer" (it is off at the start)
   - an old chat, only when you ask WisePick to sum it up
 Passwords and keys that WisePick recognises are kept out. It cannot recognise all of them, so never
 put a real one in a chat.
 
 On this computer it keeps, in %USERPROFILE%\.codex\wisepick-data: what kind of job it
 was, token counts, the notes about files with the question Codex asked, chat summaries, and your
-progress. It does not keep your messages, except in a chat summary you asked for. You can delete that
-folder at any time. You can switch any of this off in the Settings tab.
+progress. It does not keep your messages, except in a chat summary you asked for, and while a
+message waits for your answer because you switched on "Show it to me before it is sent". That one is
+deleted when you answer, or after a week when you next use Codex. You can delete that folder at any
+time. You can switch any of this off in the Settings tab.
 
 
 UPDATE IT

@@ -3,9 +3,9 @@
 const WORK = /\b(fix|solve|debug|repair|add|make|build|create|change|update|remove|delete|implement|improve|write|refactor|move|connect|set ?up|finish|clean up|convert|replace|speed up|redesign|deploy|enable|disable|show (the|a|an|all|my|only))\b|\b(i|we)( also| really)?( want| need|'d like| would like)\b(?! (to (know|understand|learn|ask|see (if|how|why|what)|talk|discuss)|help|advice|(an? |some |your )?(\w+ )?(explanation|ideas?|opinions?|advice|summary|list|plan)\b))/; // "I want a history page" asks for work too
 const BUG = /\b(fix|solve|debug|repair)\b|\b(crash(es|ed|ing)?|broken|fails?|failing|failed)\b|\b(there('s| is| are)|i('m| am)? (get|got|getting|see|have)|it|gives?|shows?|throws?|has|with|an?|this) (me )?(an? |the |some )?(\w+ )?(bugs?|errors?|issues?|problems?)\b|(\b(not|stopped|stops|won'?t|can'?t|cannot)|n'?t) (work|wrk|wrok|load|open|show|respond|sav|pay|send|updat)\w*/;
 // What people see when something is wrong, without the word "bug".
-const SEEN = /\b(do(es)?|did) nothing\b|\bnothing happens\b|\b(charged|billed|paid|pay|sent|added|saved|shown|shows?( up)?|appears?|ordered|booked)\b.{0,20}\b(twice|two times|double)\b|\b(is|are|goes|shows?|turns?|stays?) (just |only |all |completely )?(a )?(blank|white|empty|frozen|stuck)\b|\b(disappear|vanish|freez|hang)(e?s|ed|ing)\b|\bforgets?\b|\bgets? (lost|stuck|deleted)\b|\blogs? (me|people|users|them) out\b|\b(can ?not|can'?t|could ?n'?t|unable to) (log|sign) ?(in|on|up)\b|\b(can ?not|can'?t|unable to) (connect|upload|submit|download)\b|\bkeeps? (on )?(loading|spinning|closing|reloading|refreshing|buffering|logging)\b|\bstuck (on )?loading\b|\b(blank|white) (screen|page)\b|\b(screen|page|app|site) (just |all |completely )?(blank|frozen)\b|\bwrong (total|price|date|time|name|number|page|result|answer|score)\b/, NEW = /^(add|make|build|create|write|implement|show|i (want|need))\b/;
+const SEEN = /\b(do(es)?|did) nothing\b|\bnothing happens\b|\b(charged|billed|paid|pay|sent|added|saved|shown|shows?( up)?|appears?|ordered|booked)\b.{0,20}\b(twice|two times|double)\b|\b(is|are|goes|shows?|turns?|stays?) (just |only |all |completely )?(a )?(blank|white|empty|frozen|stuck)\b|\b(disappear|vanish|freez|hang)(e?s|ed|ing)\b|\bforgets?\b|\bgets? (lost|stuck|deleted)\b|\blogs? (me|people|users|them) out\b|\b(can ?not|can'?t|could ?n'?t|unable to) (log|sign) ?(in|on|up)\b|\b(can ?not|can'?t|unable to) (connect|upload|submit|download)\b|\bkeeps? (on )?(loading|spinning|closing|reloading|refreshing|buffering|logging)\b|\bstuck (on )?loading\b|\b(blank|white) (screen|page)\b|\b(screen|page|app|site) (just |all |completely )?(blank|frozen)\b|\bwrong (total|price|date|time|name|number|page|result|answer|score)\b|\bkeeps (on )?\w+ing\b|\b(won'?t|doesn'?t|does not|will not|can'?t|cannot) (stop|start|close|end|finish|scroll|go away|turn off|reset|disappear|move|fit)\b|\bnever (stops|starts|closes|ends|finishes|loads|shows|appears|updates|changes|saves|moves|opens|resets|goes away)\b|\b(just|only) (spins|blinks|flickers|sits there)\b|\bspins forever\b|\b(is|are|looks?|comes?( out)?) (wrong|incorrect|cut off|upside down|messed up|off (the )?screen)\b|\b(covers|overlaps|hides) (the|my|over|on|with|up)\b/, NEW = /^(add|make|build|create|write|implement|show|i (want|need))\b/;
 const ASKING = /^(what|how|who|which|when(?! (i|the|my|we|you) \w+)|where|is|are|does|do(?! not\b| (?:it|this|that) yourself\b)|did|was|were|should|explain|show me|tell me|list|summari[sz]e|review|describe)\b/; // wants an answer, not a change. "Why does it fail?" does want the cause.
-const TINY = /\b(typos?|spelling|rename|heading|title|colou?rs?|wording|comment)\b/;
+const TINY = /\b(typos?|spelling|rename|heading|title|colou?rs?|wording|comments?(?! (box|section|form|feature|system|field|button|list|area|page|thread)))\b/;
 const EXACT = /\b(only|just) (reply|answer|say|output|return|print|give me)\b|\breply (only )?with\b|\bno (lesson|explanations?|explaining)\b|\b(don'?t|do not|without) explain|\b(json|csv|xml|yaml|sql|code|diff|one word|yes or no) only\b|\b(only|just|nothing but) (the |a |valid |raw )?(json|csv|xml|yaml|sql|code|diff)\b|\b(reply|answer|respond)\b.{0,12}\b(in|with|as) (valid |raw )?(json|csv|xml|yaml)\b/; // a wish about the form of the answer wins
 const MONEY = /\b(payments?|pay|checkout|refunds?|billing|(over)?charge[sd]?|charging|billed|paid|paym\w*|payem\w*|stripe|razorpay|paypal|invoices?)\b/;
 
@@ -37,37 +37,51 @@ export const asksWhy = prompt => { const p = clean(prompt); return LOOK.test(p) 
 // "The timer keeps running" names no bug and asks for nothing, but somebody who writes it wants it repaired. No list of words covers all of these, so what is left counts as 'maybe', and Codex picks the bullets that fit what it did.
 const START = /^(add|make|build|create|change|update|put|let|allow|set|turn|use|give|fix|correct|rename|remove|delete|move|replace|write)\b/;
 const OTHER = /^[$\/]|\b(issues?|tickets?|pull requests?)\b|^(why|run|open|start|stop|commit|push|pull|install|continue|go|read|look|find|search (for|the|in|online)|check|test|try|tell|help|teach|compare|plan|think|remember|undo|revert|yes|no|yeah|nope|sure|thanks?|thank|great|good|nice|cool|perfect|looks?|works?|that|that's|you|we|i|i'm|i've|my (exam|teacher|friend|class|college|plan|idea|goal|question)|which|let's|lets)\b|\b(works? (now|fine|well|great|perfectly)|looks? (good|great|fine|nice)|thanks|thank you|for now|never mind)\b/;
+// Telling about the project, or that it works now, asks for nothing.
+const ABOUT = /^(this|it|my|the|our)\b( \w+)? (is|are|was) (my|our|for|about|made|written|built|called|based|a|an) /, FINE = /\b(worked|works)( (this time|now|again|today|finally|at last|great|fine|well))?$|^(it|that|this|everything|all)( is|'s| are)?( all)? (worked|works|fine|good|ok|okay|done|ready|finished|perfect|fixed)\b(?!.*\b(but|except|until|when|only)\b)/;
+const ADMIN = /\bwisepick\b|^\W*((hi|hello|hey|good (morning|afternoon|evening))\b.{0,12})?$/i;
 // 'bug', 'build', 'maybe', or null when this message does not ask for work.
 export function kind(prompt) {
   const p = clean(prompt); if (!p || asking(p) || EXACT.test(p)) return null;
   if (TINY.test(p) && (START.test(p) || /\b(typos?|spelling|wording)\b/.test(p)) && !/\b(bug|error|crash\w*|broken|fail\w*)\b/.test(p)) return null; // nothing to learn from a typo
-  return BUG.test(p) || (SEEN.test(p) && !NEW.test(p)) ? 'bug' : WORK.test(p) || /^(put|let|allow|give|set|turn)\b.{8,}/.test(p) ? 'build' : p.split(' ').length >= 4 && !OTHER.test(p) ? 'maybe' : null;
+  return BUG.test(p) || (SEEN.test(p) && !NEW.test(p)) ? 'bug' : WORK.test(p) || /^(put|let|allow|give|set|turn)\b.{8,}/.test(p) ? 'build' : p.split(' ').length >= 4 && !OTHER.test(p) && !ABOUT.test(p) && !FINE.test(p) ? 'maybe' : null;
 }
 const DAY = 86_400_000, PER_DAY = 3;
 export const known = (c, id) => { const last = c.habits.slice(-5); return last.length >= 3 && last.filter(h => h.has.includes(id)).length >= 3; };
 
 // Changes c (the coach's memory), and the caller saves it. Returns the text for Codex, or ''.
 export function lesson(c, { prompt, chat, first, improved, now = Date.now() }) { // improved: they already saw a clearer version of their message
-  const what = kind(prompt); if (!what || (what === 'build' && looking(prompt))) return '';
+  const what = kind(prompt);
+  // Opening the panel, "hi" or "this is my first project" is not a request yet, so the next message still counts as the first one.
+  if (!what && first && (ADMIN.test(prompt) || ABOUT.test(clean(prompt)))) (c.told[chat] ??= { at: now }).start = 1;
+  if (!what || (what === 'build' && looking(prompt))) return '';
   const has = shown(prompt), told = c.told[chat] ??= { at: now };
+  if (told.start) { first = true; delete told.start; }
   if (first && !told.asked) { told.asked = 1; c.habits = [...c.habits, { at: now, has }].slice(-20); } // later messages are short because the chat knows the rest, so only the first one says something about how a person asks
-  const today = c.lessons.filter(l => now - l.at < DAY);
-  if (told.lesson || today.length >= PER_DAY) return '';
+  if (told.lesson && (!told.maybe || what === 'maybe')) return '';
+  const past = told.maybe ? c.lessons.filter(l => l.at !== told.maybe) : c.lessons; // that message may have been no request at all, so a clear one still gets its lesson
+  const today = past.filter(l => now - l.at < DAY);
+  if (today.length >= PER_DAY) return '';
   // One habit at a time: the one taught least so far, of those that are missing here and not yet a habit.
-  const times = id => c.lessons.filter(l => l.habit === id).length;
-  const focus = first ? HABITS.filter(h => !has.includes(h.id) && !known(c, h.id)).sort((a, b) => times(a.id) - times(b.id))[0] : null;
+  const times = id => past.filter(l => l.habit === id).length;
+  const focus = first || told.maybe ? HABITS.filter(h => !has.includes(h.id) && !known(c, h.id)).sort((a, b) => times(a.id) - times(b.id))[0] : null;
   if (!focus && (what === 'build' || today.some(l => l.bug))) return '';
-  told.lesson = 1; c.lessons = [...c.lessons, { at: now, habit: improved ? null : focus?.id || null, bug: what !== 'build' }].slice(-40);
+  told.lesson = 1; if (what === 'maybe') told.maybe = now; else delete told.maybe;
+  c.lessons = [...past, { at: now, habit: improved ? null : focus?.id || null, bug: what !== 'build' }].slice(-40);
   return words(what, improved ? null : focus, !!careful(prompt), asksWhy(prompt), improved);
 }
-const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', '- **Find it yourself:** what to click, "Before:" what went wrong, "Now:" what happens. A command only if nothing shows on screen, never your own new test.'], NEWS = ['- **Good to know:** one technical idea behind what you built, using a name from this code.', '- **Check it yourself:** the clicks that show it works. Give a command only if nothing shows on screen.'];
+// "Now" is a promise. Codex often cannot open the app, and then it only knows what should happen.
+const SEEN_NOW = '"Before:" what went wrong, "Now:" only if you saw it run, otherwise "What should happen:".';
+const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', `- **Try it yourself:** what to click, ${SEEN_NOW}`], NEWS = ['- **How it works:** one technical idea behind what you built, using a name from this code.', '- **Try it yourself:** the clicks that show it works.'];
+const WHY_ONLY = ['- **Cause:** what is wrong and where, only if confirmed.', '- **See it yourself:** what to click to see the problem. Say it is fixed only if you fixed it.'];
+const EITHER = ['- **Cause:** what was wrong and where, only if confirmed. For something new instead **How it works:** one technical idea behind it.', `- **Try it yourself:** what to click. For a repair also ${SEEN_NOW}`];
 export const words = (what, focus, money, why, later) => [
   'WisePick lesson. First do the whole request as it is, without asking for a better message: find missing details in the project and say in one line what you assumed.',
   ...(why ? ['They want to know why. Explain the cause, and change code only if they also asked for that.'] : what !== 'build' ? ['A short report can fit several problems. Think of what the person sees, also after a refresh or lost connection. Fix what fits their words, and name in one line any other cause you saw and left alone.'] : []),
   ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
   'End this answer with the heading "Learn from this" and these bullets, each one or two short, plain sentences about this job:',
-  ...(what === 'bug' ? FIX : what === 'build' ? NEWS : ['If something was wrong:', ...FIX, 'If you built something new instead:', ...NEWS, ...(focus ? ['In both cases:'] : [])]),
-  ...(focus ? [`- **Ask better next time:** their message again in at most 35 words, now also saying ${focus.say}. Use only what they could see before you started, such as a page or a button, not the cause or the code.`] : []),
+  ...(why ? WHY_ONLY : what === 'bug' ? FIX : what === 'build' ? NEWS : EITHER),
+  ...(focus ? [`- **A useful detail next time:** their message again in at most 35 words, now also saying ${focus.say}. Use only what they saw before you started, not the cause or the code.`] : []),
   ...(later ? ['If you ask the person something first, leave the lesson out of that question and add it to the answer that finishes the job.'] : []),
-  `Do no extra steps for the lesson. Leave it out if you ${why ? 'found no cause' : 'changed nothing'}, and give it only once in this chat. Never include a password or key.`,
+  `Do no extra steps for the lesson. Leave it out if you ${why ? 'found no cause' : 'changed nothing'}, or if this chat already has one. A command only if nothing shows on screen, never your own new test. Never include a password or key.`,
 ].join('\n');

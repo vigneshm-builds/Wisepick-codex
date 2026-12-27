@@ -165,6 +165,10 @@ export async function onPrompt(e, opts = {}) {
 // Measured: Codex opened a whole design guide for one line of CSS, and that job cost $0.15 instead of $0.09. The person's own wish for a better look, or a skill they name, still counts.
 const LOOKS = /\$[a-z]|\b((re)?design\w*|styl(e|es|ing)|ui|ux|layout|spacing|fonts?|colou?rs?|theme|ugly|boring|pretty|prettier|nicer|beautiful|modern|professional|looks? (so |very |too |really |more |a bit )?(bad|better|good|nice|old|plain|cheap|messy|awful|weird|cramped))\b/i;
 const STARTER = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick starter skills?\b/i;
+// "Do not change the design" and "keep the layout the same" are limits, not wishes for a new look.
+const KEEP = /\b(do not|don'?t|dont|never|without) (touch|chang|edit|alter|break|mess)\w*[^.,;!?\n]*|\b(keep|leave)\b[^.,;!?\n]*\b(same|unchanged|alone|as (it|they) (is|are|was|were)|as[- ]is)\b/gi;
+const wantsLook = p => LOOKS.test(p.replace(/[\u2018\u2019]/g, "'").replace(KEEP, ''));
+const COMMAND = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick (?:starter skills?|skill \W?[a-z0-9-]+\W?)\W*(?:(?:and|then|also)\b\W*)*/i;
 async function decide(e, opts, extra) {
   let out = await look(e, opts, extra);
   if (extra.person && out?.decision !== 'block' && welcome()) { // once after installing: the panel opens by itself, so nobody has to look for it
@@ -179,7 +183,7 @@ async function decide(e, opts, extra) {
   if (b) { extra.agreed = along(b, c.own); if (extra.learn && b.ask.length) extra.learn.improved = true; }
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
-  const repair = extra.person && jobKind(String(e.prompt || '')) === 'bug' && !LOOKS.test(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
+  const repair = extra.person && jobKind(String(e.prompt || '')) === 'bug' && !wantsLook(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
   const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
   return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }
@@ -197,7 +201,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   extra.person = !!prompt.trim() && !prompt.trim().startsWith('/');
   const st = file ? chatState(file) : null, state = readState();
   // Their answer to a clearer version. From here on, their first message counts, together with what they added.
-  const back = extra.person && !SUMMARY.test(prompt) && !asksForSkills(prompt) ? answered({ chat: id, cwd: e.cwd, fresh: !st?.ctx, prompt, now }) : null;
+  const back = extra.person && !SUMMARY.test(prompt) && !asksForSkills(prompt) ? answered({ chat: id, prompt, now }) : null;
   if (back) { prompt = back.prompt; extra.agreed = agreed(back); }
   // Luna reads a whole chat only when the person asks for it with these words.
   if (SUMMARY.test(prompt)) {
@@ -229,8 +233,9 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const warn = () => { const w = set.tips && secret(prompt) ? line() : ''; return w ? { systemMessage: `WisePick: ${w}` } : {}; }; // for the answers below that end here
   if (extra.person) extra.careful = careful(prompt);
   const wants = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick skill \W?([a-z0-9-]+)/i.exec(prompt), asked = wants && find(wants[1].toLowerCase());
-  if (STARTER.test(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: 'WisePick: the person asks you to add the starter skills. Call the wisepick tool offer_skill once with id "starter" now. It shows them the list and asks for one final yes. Then follow what it returns.' } };
-  if (asked) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns.` } };
+  if (set.lesson && extra.person && (asked || STARTER.test(prompt))) extra.learn = { prompt: prompt.replace(COMMAND, ''), chat: id, first: !st?.ctx, now };
+  if (STARTER.test(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: 'WisePick: the person asks you to add the starter skills. Call the wisepick tool offer_skill once with id "starter" now. It shows them the list and asks for one final yes. Then follow what it returns, and do anything else they asked for in this message.' } };
+  if (asked) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: the person asks you to add the "${asked.id}" skill. Call the wisepick tool offer_skill once with id "${asked.id}" now. It shows them what they get and asks for a final yes. Then follow what it returns, and do anything else they asked for in this message.` } };
   if (wantsSuperpowers(prompt) && !hasPlugin('superpowers') && !(now - state[`superpowers:${id}`] < AGAIN)) { // once per chat, and in Codex's own answer: a line from here would only show up after the install
     state[`superpowers:${id}`] = now; saveState(state, now); extra.map = '';
     return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `WisePick: this is about the full Superpowers plugin, and the person has not heard yet what it costs. Do not install it in this answer. If they only ask how, answer that too. Tell them in a few plain sentences: it works carefully, but it uses much more of their limit than normal. It tells Codex to use its skills in every chat, even for small questions, and for a bigger job it can start a new helper for each task, another to review each one, and up to five rounds of fixes. Lighter: only two small parts of it that WisePick has checked, by sending "Add the WisePick skill systematic-debugging" or "Add the WisePick skill verification-before-completion". Then ask which they want, and install all of it only after their yes. Do any other work in their message as usual.` } };
@@ -239,7 +244,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
   if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', now };
   const mark = `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`;
-  const clearer = stop => improve({ chat: id, cwd: e.cwd, prompt, later: !!st?.ctx, now, stop, ask }).catch(() => null);
+  const clearer = stop => improve({ chat: id, prompt, later: !!st?.ctx, now, stop, ask }).catch(() => null);
   if (set.improve && !set.improveAsk && extra.person && !back && worth(prompt, !!st?.ctx)) extra.clearer = clearer(false).then(r => ({ ...r, own: prompt, now })); // at the same time as the model check, so the person waits once
   if (set.improve && set.improveAsk && extra.person && !back && !cold && !(now - state[id] < AGAIN) && !(now - state[mark] < AGAIN) && worth(prompt, !!st?.ctx)) {
     const r = await clearer(true), b = r?.better;

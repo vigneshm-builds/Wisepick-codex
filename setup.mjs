@@ -79,8 +79,8 @@ if (cmd === 'install' && process.argv.includes('--copy')) {
   if (path.resolve(to).toLowerCase() !== path.resolve(HERE).toLowerCase()) {
     if (fs.existsSync(to) && !fs.existsSync(path.join(to, 'plugins', 'wisepick'))) { console.error(`${to} already holds something else, so nothing was changed.`); process.exit(1); }
     // The new copy is complete before the old one goes, so a full disk or a crash cannot leave half an app.
-    const next = `${to}.new`, before = `${to}.old`, drop = d => { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* tried again at the next update */ } };
-    drop(next); drop(before);
+    // The time in the name makes these folders ours. A folder with another name, such as a backup the person made, is never deleted.
+    const stamp = Date.now(), next = `${to}.new-${stamp}`, before = `${to}.old-${stamp}`, own = new RegExp(`^${path.basename(to).replace(/[.]/g, '\\.')}\\.(new|old)-\\d{13}$`), drop = d => { try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* tried again at the next update */ } };
     try { for (const f of ['.agents', 'agents', 'plugins', 'setup.mjs', 'LICENSE', 'CREDITS.md', 'START HERE.txt', 'Uninstall WisePick.cmd']) if (fs.existsSync(path.join(HERE, f))) fs.cpSync(path.join(HERE, f), path.join(next, f), { recursive: true }); } catch (e) { drop(next); console.error(`The new files could not be copied, so nothing was changed: ${e.message}`); process.exit(1); }
     const had = fs.existsSync(to);
     try { if (had) fs.renameSync(to, before); } catch { // in use, for example by an open app: keep a copy, then put the new files over the old ones
@@ -97,6 +97,7 @@ if (cmd === 'install' && process.argv.includes('--copy')) {
       if (!back) process.exit(code);
     }
     drop(before);
+    if (code === 0 || code === 2) for (const f of fs.readdirSync(path.dirname(to))) if (own.test(f)) drop(path.join(path.dirname(to), f)); // left by an update that was cut off
     process.exit(code);
   }
 }

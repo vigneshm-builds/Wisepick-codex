@@ -1,6 +1,7 @@
 {
   "version": "2.8.0",
   "news": [
+    "\"Make my message clearer\" no longer stops you. Codex gets a clearer version along with your own words, and asks only if it must.",
     "The Skills tab now shows how to install three well-known tools that save tokens: RTK, Ponytail and Caveman. Codex asks you before each step."
   ]
 }

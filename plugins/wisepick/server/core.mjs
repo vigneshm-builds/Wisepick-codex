@@ -22,7 +22,7 @@ export const PRICES = {
   'gpt-6.2-sol': { in: 2, cached: 0.1, out: 10 },
   'gpt-6-luna': { in: 0.1, cached: 0.01, out: 0.5 },
 };
-const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, improve: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
+const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, improve: false, improveAsk: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window
 const MAX_CHARS = CHUNK_CHARS * 3;
 const CALL_MS = 100_000;
@@ -30,7 +30,7 @@ const CALL_MS = 100_000;
 const ensure = d => fs.mkdirSync(d, { recursive: true });
 export const est = s => Math.round((typeof s === 'number' ? s : s.length) / 4);
 
-const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'improve', 'ask', 'every', 'auto', 'rules', 'map', 'updates'];
+const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'improve', 'improveAsk', 'ask', 'every', 'auto', 'rules', 'map', 'updates'];
 // [] or "router": "no" is not something WisePick wrote, so such a file counts as damaged.
 const sound = s => !!s && typeof s === 'object' && !Array.isArray(s) && SWITCHES.some(k => k in s) && SWITCHES.every(k => !(k in s) || typeof s[k] === 'boolean') && (!('minTokens' in s) || Number.isInteger(s.minTokens));
 export function settings() {

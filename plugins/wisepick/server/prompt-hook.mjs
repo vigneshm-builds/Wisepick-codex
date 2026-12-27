@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { hintOnly, sentence, switched, teach, teachAfter, welcome } from './coach.mjs';
 import { careful, tiny } from './lesson.mjs';
-import { agreed, answered, improve, question, worth } from './improve.mjs';
+import { agreed, along, answered, improve, question, worth } from './improve.mjs';
 import { secret } from './secrets.mjs';
 import { asksForSkills, scene, wantsSuperpowers } from './scenes.mjs';
 import { find, advice, hasPlugin } from './skills.mjs';
@@ -169,6 +169,9 @@ async function decide(e, opts, extra) {
     out = { ...out, systemMessage: [`WisePick is on. ${HOW}`, out?.systemMessage].filter(Boolean).join('\n'), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: ['WisePick was just installed. First call the wisepick tool open_wisepick once, so the person sees the panel. Then do the request.', o].filter(Boolean).join('\n') } };
   }
   if (out?.decision === 'block') return out;
+  const c = await extra.clearer, b = c?.better;
+  if (c?.luna) log({ ts: new Date(c.now).toISOString(), kind: 'improve', title: b ? 'Your message, made clearer' : 'Your message was clear', tip: b ? 'Luna wrote a clearer version. It went to Codex together with your own words.' : 'Luna had nothing to add, so it went to Codex as you wrote it.', ms: c.ms, luna: c.luna });
+  if (b) { extra.agreed = along(b, c.own); if (extra.learn && b.ask.length) extra.learn.improved = true; }
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
   const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, learn, learn.includes(extra.careful) ? '' : extra.careful].filter(Boolean).join('\n\n');
@@ -229,8 +232,10 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
   if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', now };
   const mark = `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`;
-  if (set.improve && extra.person && !back && !cold && !(now - state[id] < AGAIN) && !(now - state[mark] < AGAIN) && worth(prompt, !!st?.ctx)) {
-    const r = await improve({ chat: id, cwd: e.cwd, prompt, later: !!st?.ctx, now, ask }).catch(() => null), b = r?.better;
+  const clearer = stop => improve({ chat: id, cwd: e.cwd, prompt, later: !!st?.ctx, now, stop, ask }).catch(() => null);
+  if (set.improve && !set.improveAsk && extra.person && !back && worth(prompt, !!st?.ctx)) extra.clearer = clearer(false).then(r => ({ ...r, own: prompt, now })); // at the same time as the model check, so the person waits once
+  if (set.improve && set.improveAsk && extra.person && !back && !cold && !(now - state[id] < AGAIN) && !(now - state[mark] < AGAIN) && worth(prompt, !!st?.ctx)) {
+    const r = await clearer(true), b = r?.better;
     if (r) log({ ts: new Date(now).toISOString(), kind: 'improve', title: b ? 'A question before sending' : 'Your message was clear', tip: b ? 'Luna made your message clearer, and you chose what to send.' : 'Luna had nothing to ask, so it went to Codex as you wrote it.', ms: r.ms, luna: r.luna });
     if (b) { if (extra.map && st?.ctx) { state[later] = now; saveState(state, now); } return { decision: 'block', reason: question(b, prompt) }; } // the code map comes with their answer
   }

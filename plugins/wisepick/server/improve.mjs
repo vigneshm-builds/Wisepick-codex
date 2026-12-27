@@ -1,4 +1,5 @@
-// "Make my message clearer first": Luna writes a clearer version, and the person decides what is sent. Off until they switch it on.
+// "Make my message clearer": Luna writes a clearer version, which goes to Codex along with the person's own words. Off until they switch it on.
+// Nothing is stopped, unless they also switch on "Show it to me before it is sent".
 // Whatever goes wrong here, the person's own message goes through.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,11 +64,11 @@ export function faithful(own, text) {
 }
 const YESNO = /^(do|does|did|is|are|was|were|should|shall|can|could|would|will|have|has|may)\b/i; // "no" already means: send my own words
 const CODE = /\b(function|variable|class|method|endpoint|database|schema|framework|library|librar\w+|dependenc\w+|component|repo(sitory)?|branch|stack trace|console|log files?|environment|version|api|backend|frontend|code|file name|which file)\b/i;
-export function parseImprove(answer, own) {
+export function parseImprove(answer, own, stop = true) {
   const j = JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)), a = letters(own), seen = CODE.exec(own)?.[0];
   const ask = (Array.isArray(j.ask) ? j.ask : []).map(q => String(q || '').replace(/\s+/g, ' ').trim()).filter(q => q.length > 5 && q.length <= 140 && !secret(q) && !YESNO.test(q) && !/^where (is|are)\b/i.test(q) && letters(q).other === a.other && (seen || !CODE.test(q))).slice(0, 2);
-  const big = j.big === true && own.length < 600; if (!ask.length && !big) return null; // nicer words alone are not worth a stop
-  return { text: faithful(own, j.text), ask, big };
+  const big = j.big === true && own.length < 600, text = faithful(own, j.text);
+  return ask.length || big || (!stop && flat(text) !== flat(own)) ? { text, ask, big } : null; // nicer words alone are not worth a stop
 }
 // Not for questions, pastes, tiny text changes, or a message with a password in it.
 // In a running chat only a report of a problem is worth the wait: measured on 30 such messages, nothing else led to a useful question.
@@ -91,11 +92,19 @@ export function answered({ chat, cwd, fresh, prompt, now }) {
 }
 // Luna cannot see the chat, so she must not question what it already explains.
 export const LATER = 'Work on this message. It was sent in the middle of a chat that you cannot see. Never ask what "it", "this", "that" or "the other one" means, or which project, page or feature it is about: Codex knows. If it may be an answer to something Codex asked, leave "ask" empty. Ask only when it reports a problem without saying what they see.';
-export async function improve({ chat, cwd, prompt, later, now, ask = askLuna }) {
+export async function improve({ chat, cwd, prompt, later, now, stop = true, ask = askLuna }) {
   const t = Date.now(), r = await ask(later ? LATER : 'Work on this message.', prompt, AbortSignal.timeout(15_000), { system: IMPROVE, name: 'improve' });
-  let better = null; try { better = parseImprove(r.text, prompt); } catch { /* not usable: their own message goes */ }
-  if (better) write([...read(now).filter(x => x.chat !== chat), { chat, cwd, at: now, own: prompt, ...better }]);
+  let better = null; try { better = parseImprove(r.text, prompt, stop); } catch { /* not usable: their own message goes */ }
+  if (better && stop) write([...read(now).filter(x => x.chat !== chat), { chat, cwd, at: now, own: prompt, ...better }]);
   return { better, luna: r.luna, ms: Date.now() - t };
+}
+// Goes to Codex with a message that was not stopped. A question for the person becomes something Codex first tries to find out by itself.
+export function along(b, own) {
+  const q = b.ask, many = q.length > 1, changed = flat(b.text) !== flat(own);
+  return [`WisePick: a small model that saw only this one message ${changed ? `wrote a clearer version of it:\n${b.text}\nThe person did not see this version. Their own words count if the two differ.` : 'looked for what is missing in it.'}`,
+    ...(q.length ? [`It may lack something only the person knows:\n${q.map(x => `- ${x}`).join('\n')}\nFirst look for the answer in this chat and in the project. If you find it, or it would not change what you build or fix, just go on. If you do not find it and would have to guess what they want, ask ${many ? 'what is still open' : 'this'} in one short message in their language, change nothing yet, and wait. Then leave out any lesson. This question is the one exception to a rule not to ask.`] : []),
+    ...(b.big ? [`${q.length ? 'Once you build, the' : 'The'} person would also want this: ${BIG}`] : []),
+    'When you do the job, start your final answer with one short line on how you understood the request.'].join('\n\n');
 }
 const whole = b => b.big ? `${b.text}\n\n${BIG}` : b.text;
 export function question(b, own) {

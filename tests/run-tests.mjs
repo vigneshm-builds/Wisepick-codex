@@ -384,7 +384,7 @@ const tests = {
     was === null ? fs.rmSync(cf) : fs.writeFileSync(cf, was);
   },
   async 'nothing blocks a message while "Ask me before costly messages" is off'() {
-    assert.equal(c.settings().ask, false); const src = fs.readFileSync(path.join(SERVER, 'prompt-hook.mjs'), 'utf8'); assert.equal(src.split("decision: 'block'").length - 1, 5); // the summary the person asked for (2), the two that this switch turns on, and the one that "Make my message clearer first" turns on
+    assert.equal(c.settings().ask, false); const src = fs.readFileSync(path.join(SERVER, 'prompt-hook.mjs'), 'utf8'); assert.equal(src.split("decision: 'block'").length - 1, 5); // the summary the person asked for (2), the two that this switch turns on, and the one that "Show it to me before it is sent" turns on
     for (const p of ['install superpowers', 'fix this payment issue', 'Add a small label to the settings page of this app please', 'hello']) assert.notEqual((await h.onPrompt({ session_id: 'nb' + p.length, prompt: p, model: 'gpt-6.3-astra', transcript_path: newChat('nb' + p.length + '.jsonl', 'Codex Desktop') }, { ask }))?.decision, 'block', p);
   },
   async 'who does the job: the person decides first, small jobs stay, and a stuck bug is seen'() {
@@ -675,7 +675,7 @@ const tests = {
     const go = (id, prompt, ask, o = {}) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt, ...o }, { ask, now: o.now || at }), added = o => o?.hookSpecificOutput?.additionalContext || '';
     const p = 'the total in my cart is wrong fix', Q = 'What total do you see, and what should it be?', luna = out('The total in my cart is wrong. Please fix it.', [Q]), asks = () => seen.filter(x => x.name === 'improve').length;
     assert.equal(c.settings().improve, false); assert.notEqual((await go('im0', p, luna))?.decision, 'block'); assert.equal(asks(), 0);
-    c.saveSettings({ improve: true });
+    c.saveSettings({ improve: true, improveAsk: true });
     try {
       const stop = await go('im1', p, luna); assert.equal(stop.decision, 'block'); for (const x of [Q, 'The total in my cart is wrong. Please fix it.', 'TYPE yes', 'TYPE no', 'TYPE YOUR ANSWER', p]) assert.ok(stop.reason.includes(x), x);
       const a = await go('im1', 'it shows 490, should be 450', luna); assert.notEqual(a?.decision, 'block'); assert.match(added(a), /either the answer, or a changed request/); assert.ok(added(a).includes(p) && added(a).includes(Q)); assert.equal(fs.existsSync(wait), false); // the kept message is gone once they answered
@@ -697,8 +697,25 @@ const tests = {
       assert.equal((await later('it still doesnt work')).decision, 'block'); assert.match(seen.at(-1).q, /middle of a chat/);
       const rows = fs.readFileSync(path.join(c.DATA, 'routes.jsonl'), 'utf8'); assert.match(rows, /"kind":"improve"/); assert.ok(!rows.includes(p)); // the message itself is never logged
       c.saveSettings({ ask: true }); const one = await go('im10', p, luna, { model: 'gpt-6.3-astra' }); assert.match(one.reason, /not sent yet/); assert.notEqual((await go('im10', 'yes', luna, { model: 'gpt-6.3-astra' }))?.decision, 'block'); // never two stops for one message
-    } finally { c.saveSettings({ improve: false, ask: false }); fs.rmSync(wait, { force: true }); }
+    } finally { c.saveSettings({ improve: false, improveAsk: false, ask: false }); fs.rmSync(wait, { force: true }); }
     const f = path.join(c.DATA, 'settings.json'), keep = [f, f.replace('.json', '.last.json')].filter(x => fs.existsSync(x)).map(x => [x, fs.readFileSync(x)]); c.saveSettings({ improve: true }); for (const x of [f, f.replace('.json', '.last.json')]) fs.writeFileSync(x, '{"improve":'); assert.equal(c.settings().improve, false); for (const [x, b] of keep) fs.writeFileSync(x, b);
+  },
+  async 'clearer message: nothing is stopped, and the clearer version goes along with their own words'() {
+    const at = Date.now(), wait = path.join(c.DATA, 'improve.json'), p = 'the total in my cart is wrong fix', T1 = 'The total in my cart is wrong. Please fix it.', Q = 'What total do you see, and what should it be?', seen = [];
+    const out = (o, slow = 0) => async (q, body, sig, x) => { seen.push(x?.name || 'judge'); if (x?.name !== 'improve') throw new Error('off'); await new Promise(r => setTimeout(r, slow)); return { text: JSON.stringify({ text: T1, ask: [], big: false, ...o }), luna: { in: 10, cached: 0, out: 5 } }; };
+    const go = (id, prompt, ask, o = {}) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt, ...o }, { ask, now: at }), added = o => o?.hookSpecificOutput?.additionalContext || '';
+    assert.equal(c.settings().improveAsk, false); c.saveSettings({ improve: true });
+    try {
+      const a = await go('al1', p, out({ ask: [Q] })); assert.notEqual(a?.decision, 'block'); for (const x of [T1, Q, 'own words count', 'First look for the answer', 'change nothing yet']) assert.ok(added(a).includes(x), x); assert.doesNotMatch(added(a), /Ask better next time/); assert.equal(fs.existsSync(wait), false); // nothing waits, nothing is kept
+      const b = added(await go('al2', p, out({}))); assert.ok(b.includes(T1)); assert.doesNotMatch(b, /only the person knows/); // clearer words alone go along too
+      const d = added(await go('al3', 'make a website for my shop', out({ text: 'Make a website for my shop.', big: true }))); assert.match(d, /looked for what is missing/); assert.match(d, /what you did not check/);
+      assert.doesNotMatch(added(await go('al4', T1, out({}))), /a small model that saw/); // clear already: nothing is added
+      assert.doesNotMatch(added(await go('al5', p, out({ text: 'The total is 0. Use React.' }))), /React/); // a rewrite that adds something is dropped
+      for (const broken of [async () => { throw new Error('offline'); }, async () => ({ text: 'I cannot' })]) { const r = await go('al6' + seen.length + Math.random().toString(36).slice(2), p, broken); assert.notEqual(r?.decision, 'block'); assert.doesNotMatch(added(r), /a small model that saw/); }
+      const n = seen.length; for (const q of ['fix the login, my password is hunter2secret99', 'why is the total wrong?', 'thanks', 'fix what you see in the screenshot']) await go('al7' + q.length, q, out({ ask: [Q] })); assert.ok(!seen.slice(n).includes('improve'));
+      c.saveSettings({ every: true }); const both = []; await go('al8', 'the total in my cart looks a bit wrong so please have a look at it', async (q, body, sig, x) => { both.push(['start', x?.name]); await new Promise(r => setTimeout(r, 60)); both.push(['end', x?.name]); return { text: '{"text":"x","ask":[],"big":false}', luna: {} }; }); if (both.length === 4) assert.deepEqual(both.map(x => x[0]), ['start', 'start', 'end', 'end']); // both checks at once
+      const rows = fs.readFileSync(path.join(c.DATA, 'routes.jsonl'), 'utf8'); assert.match(rows, /Your message, made clearer/); assert.ok(!rows.includes(T1) && !rows.includes(Q));
+    } finally { c.saveSettings({ improve: false, every: false }); fs.rmSync(wait, { force: true }); }
   },
   async 'clearer message: a rewrite that loses, adds or translates something is refused'() {
     const { faithful, parseImprove, BIG } = await import('../plugins/wisepick/server/improve.mjs'), ok = (a, b) => assert.equal(faithful(a, b), b, b), no = (a, b) => assert.equal(faithful(a, b), a, b);

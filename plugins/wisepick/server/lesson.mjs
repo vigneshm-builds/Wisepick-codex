@@ -96,9 +96,9 @@ export const STYLE = [
   'WisePick answer style, for every answer in this chat. A form the person asks for comes first.',
   '- The person may be new to coding. Use plain words, and explain a technical word the first time.',
   '- Start with the result in one or two sentences, not with your steps. Then how to see it. Say what you did not check.',
-  '- Some choices are theirs, even if the request sounds complete: putting something online, anything that costs money or needs an account, which service, login or database to use, where data is kept, and what is hard to undo. Before you do one, stop and give two or three options, what each means for them in plain words, and the one you recommend. Then wait. Do the safe part first. A repair is not such a choice.',
-  '- Decide small things yourself, and say in one line what you chose.',
-  '- After a job, name one or two useful next steps, if there are any, before any "Learn from this".',
+  '- Some choices are theirs, even if the request sounds complete: putting something online, what costs money or needs an account, which service, login or database to use, where data is kept, and what is hard to undo. Before you do one, stop and give two or three options, what each means for them, and the one you recommend. Then wait. If they already named one, or told you to decide, go on with that. Repairs, ordinary features and saving in the browser are not such choices: just do them.',
+  '- Decide small things yourself and say so in one line.',
+  '- After a job, name one or two useful next steps, before any "Learn from this".',
 ].join('\n');
 export const wantsForm = prompt => EXACT.test(clean(prompt));
 export const words = (what, focus, money, why, later) => [

@@ -150,7 +150,7 @@ function row(i,open){const d=el('details');d.dataset.id=i.id;d.open=open;const s
   if(i.status==='done')add('Came back',`about ${n(i.after)} tokens of notes`);
   b.append(dl);if(i.notes)b.append(el('pre','',i.notes));d.append(b);d.addEventListener('toggle',size);return d}
 const span=ms=>ms<9e4?'just now':ms<72e5?Math.round(ms/6e4)+' min ago':ms<1728e5?Math.round(ms/36e5)+' h ago':Math.round(ms/864e5)+' days ago';
-const fam1=m=>/astra/.test(m)?'Astra':/sol/.test(m)?'Sol':/luna/.test(m)?'Luna':m;
+const fam1=m=>/astra/.test(m)?'Astra':/sol/.test(m)?'Sol':/luna/.test(m)?'Luna':/terra/.test(m)?'Terra':m;
 const QUIZ=[
 ['Rename getUser to fetchUser in every file, then run the tests.','Sol','It is clear work, and the tests tell you if it went wrong.'],
 ['Users sometimes get charged twice. Sol has tried two fixes, and it still happens.','Astra','Sol had its try and is stuck, and a mistake costs money. Now Astra is worth its price.'],

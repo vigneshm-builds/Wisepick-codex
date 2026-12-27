@@ -40,7 +40,7 @@ export function chatState(file) {
 }
 
 export const priceOf = model => PRICES[model] || Object.entries(PRICES).find(([k]) => (model || '').includes(k.split('-').pop()))?.[1] || null;
-export const nameOf = model => /astra/.test(model) ? 'Astra' : /sol/.test(model) ? 'Sol' : /luna/.test(model) ? 'Luna' : model;
+export const nameOf = model => /astra/.test(model) ? 'Astra' : /sol/.test(model) ? 'Sol' : /luna/.test(model) ? 'Luna' : /terra/.test(model) ? 'Terra' : model;
 export const ago = ms => ms < 2 * HOUR ? `${Math.max(1, Math.round(ms / 60_000))} minutes` : ms < 48 * HOUR ? `${Math.round(ms / HOUR)} hours` : `${Math.round(ms / (24 * HOUR))} days`;
 
 // What the person said and what came back. Tool output is left out: it is most of the size and little of the meaning.

@@ -128,6 +128,10 @@ WisePick shows the install commands of these tools. It has not checked their fil
 | [Ponytail](https://github.com/DietrichGebert/ponytail) | Dietrich Gebert (MIT licence, 220k stars on GitHub) |
 | [Caveman](https://github.com/JuliusBrussee/caveman) | Julius Brussee (Apache licence, 129k stars on GitHub) |
 
+## Ideas
+
+Some cards in Explore were inspired by [codex-cli-best-practice](https://github.com/shanraisshan/codex-cli-best-practice) by Shayan Raees (MIT licence). The words are our own, and the facts were checked against OpenAI's pages.
+
 ## Code
 
 The list of what a project already has (`plugins/wisepick/server/map.mjs`) uses the idea and some patterns of "Lean" in [TokenWise](https://github.com/HKUDS/TokenWise). Its licence:

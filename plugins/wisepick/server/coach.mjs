@@ -24,6 +24,7 @@ export const bestFor = (j, me) => ((j.work === 'hard' || (j.need === 'security' 
 const ANY = ['learn', 'video', 'slides', 'diagram', 'research', 'write', 'skills']; // jobs where a skill helps even when the work is easy
 export function verdict(j, model) {
   const me = nameOf(model), best = bestFor(j, me);
+  if (me === 'Terra') return j.work === 'hard' ? 'under' : 'right'; // OpenAI calls it fast and efficient; it costs half of Sol
   if (!['Astra', 'Sol', 'Luna'].includes(me)) return null;
   if (me === best || (me === 'Luna' && j.work === 'basic' && j.steps === 'one')) return 'right';
   return me === 'Astra' ? 'over' : 'under';

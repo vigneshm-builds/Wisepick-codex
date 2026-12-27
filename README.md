@@ -16,7 +16,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **It never holds your work back.** Write "fix this payment issue" and Codex fixes it. You do not have to know the right words first.
 - **The end of the answer teaches you.** Codex adds "Learn from this": what was wrong, how to find it yourself, and how to ask better next time, all from the job it just did. It comes once per chat and at most three times a day, and less often once you know it. It needs no extra model call, only a few more lines in the answer.
 - **The Today tab shows how you ask.** Four things help Codex guess less: what should happen, where it is, what must not change, and how to check it.
-- **34 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
+- **37 short cards** explain models, commands, plugins, MCP, hooks and more, each with an example.
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it warns you every time.
 
 **It saves your limit**

@@ -251,7 +251,7 @@ const tests = {
   async 'coach: silent when the model suits the job, and says once why another would'() {
     const k = await import('../plugins/wisepick/server/coach.mjs'), j = (work, steps = 'many', need = null) => ({ work, steps, effort: 'medium', need, why: 'it is clear work' });
     assert.equal(k.verdict(j('hard'), 'gpt-6.3-astra'), 'right'); assert.equal(k.verdict(j('normal'), 'gpt-6.3-astra'), 'over'); assert.equal(k.verdict(j('hard'), 'gpt-6.2-sol'), 'right');
-    assert.equal(k.verdict(j('basic', 'one'), 'gpt-6-luna'), 'right'); assert.equal(k.verdict(j('basic'), 'some-other-model'), null);
+    assert.equal(k.verdict(j('basic', 'one'), 'gpt-6-luna'), 'right'); assert.equal(k.verdict(j('basic'), 'some-other-model'), null); assert.equal(k.verdict(j('normal'), 'gpt-6.1-terra'), 'right'); assert.equal(k.verdict(j('hard'), 'gpt-6.1-terra'), 'under');
     k.save({ ...k.coach(), asked: {} });
     const go = (model, n, extra = {}) => k.teach(j('normal'), { model, first: true, ctx: 0, chat: 'c' + n, prompt: 'p', ...extra }).lines;
     assert.deepEqual(go('gpt-6.2-sol', 4), []); assert.match(go('gpt-6.3-astra', 5)[0], /Sol can handle this/); assert.match(go('gpt-6.3-astra', 5.01)[0], /^Sol can do this\. For the same amount of text, it costs a quarter of Astra's price\. \S/); // the reasons come once a week
@@ -706,9 +706,9 @@ const tests = {
     const go = (id, prompt, ask, o = {}) => h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt, ...o }, { ask, now: at }), added = o => o?.hookSpecificOutput?.additionalContext || '';
     assert.equal(c.settings().improveAsk, false); c.saveSettings({ improve: true });
     try {
-      const a = await go('al1', p, out({ ask: [Q] })); assert.notEqual(a?.decision, 'block'); for (const x of [T1, Q, 'own words count', 'First look for the answer', 'change nothing yet']) assert.ok(added(a).includes(x), x); assert.doesNotMatch(added(a), /Ask better next time/); assert.equal(fs.existsSync(wait), false); // nothing waits, nothing is kept
+      const a = await go('al1', p, out({ ask: [Q] })); assert.notEqual(a?.decision, 'block'); for (const x of [T1, Q, 'own words count', 'First look for the answer', 'The question itself must stand in that answer']) assert.ok(added(a).includes(x), x); assert.doesNotMatch(added(a), /Ask better next time/); assert.equal(fs.existsSync(wait), false); // nothing waits, nothing is kept
       const b = added(await go('al2', p, out({}))); assert.ok(b.includes(T1)); assert.doesNotMatch(b, /only the person knows/); // clearer words alone go along too
-      const d = added(await go('al3', 'make a website for my shop', out({ text: 'Make a website for my shop.', big: true }))); assert.match(d, /looked for what is missing/); assert.match(d, /what you did not check/);
+      const d = added(await go('al3', 'make a website for my shop', out({ text: 'Make a website for my shop.', big: true }))); assert.match(d, /looked for what is missing/); assert.match(d, /what you did not check/); const n2 = added(await go('al9', 'make a quiz app', out({ text: 'Make a quiz app.', ask: ['What is the quiz about?'], big: true }))); assert.match(n2, /Do not pick a subject or purpose for them/); assert.doesNotMatch(n2, /First look for the answer/);
       assert.doesNotMatch(added(await go('al4', T1, out({}))), /a small model that saw/); // clear already: nothing is added
       assert.doesNotMatch(added(await go('al5', p, out({ text: 'The total is 0. Use React.' }))), /React/); // a rewrite that adds something is dropped
       for (const broken of [async () => { throw new Error('offline'); }, async () => ({ text: 'I cannot' })]) { const r = await go('al6' + seen.length + Math.random().toString(36).slice(2), p, broken); assert.notEqual(r?.decision, 'block'); assert.doesNotMatch(added(r), /a small model that saw/); }

@@ -21,6 +21,10 @@ export const PRICES = {
   'gpt-6.2-astra': { in: 8, cached: 0.4, out: 40 },
   'gpt-6.2-sol': { in: 2, cached: 0.1, out: 10 },
   'gpt-6-luna': { in: 0.1, cached: 0.01, out: 0.5 },
+  'gpt-6.1-terra': { in: 1, cached: 0.05, out: 5 },
+  'gpt-6.1-sol': { in: 2, cached: 0.1, out: 10 },
+  'gpt-6-sol': { in: 2, cached: 0.2, out: 10 },
+  'gpt-6-astra': { in: 10, cached: 1, out: 50 },
 };
 const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, improve: false, improveAsk: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window

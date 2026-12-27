@@ -43,9 +43,11 @@ const ABOUT = /^(this|it|my|the|our)\b( (first|new|whole|little))*( (project|app
 const LIMIT = /\b(only|never|nothing|none|nobody|not|no|sometimes|half|barely|hardly|still|but|except|until|unless|when|if|mess|too|blank|empty|wrong|slow|bad|ugly|weird|broken|please)\b|n't\b/;
 const ADMIN = /\bwisepick\b|^\W*((hi|hello|hey|good (morning|afternoon|evening))\b.{0,12})?$/i;
 // 'bug', 'build', 'maybe', or null when this message does not ask for work.
+// "make the heading blue and add a counter": the second half is a real job, unless it is tiny too.
+const also = p => { const m = /(?:\b(?:and|then|also|plus)|,)\s+(?:also\s+|then\s+)?(?:add|build|create|implement)\s+(.{4,})/.exec(p); return !!m && !TINY.test(m[1]) && !/\b(comma|dot|full stop|space|spaces|letter|emoji|period)\b/.test(m[1]); };
 export function kind(prompt) {
   const p = clean(prompt); if (!p || asking(p) || EXACT.test(p)) return null;
-  if (TINY.test(p) && (START.test(p) || /\b(typos?|spelling|wording)\b/.test(p)) && !/\b(bug|error|crash\w*|broken|fail\w*)\b/.test(p)) return null; // nothing to learn from a typo
+  if (TINY.test(p) && (START.test(p) || /\b(typos?|spelling|wording)\b/.test(p)) && !/\b(bug|error|crash\w*|broken|fail\w*)\b/.test(p)) return also(p) ? 'build' : null; // nothing to learn from a typo
   return BUG.test(p) || (SEEN.test(p) && !NEW.test(p)) ? 'bug' : WORK.test(p) || /^(put|let|allow|give|set|turn)\b.{8,}/.test(p) ? 'build' : p.split(' ').length >= 4 && !OTHER.test(p) && (LIMIT.test(p) || (!ABOUT.test(p) && !FINE.test(p))) ? 'maybe' : null;
 }
 const DAY = 86_400_000, PER_DAY = 3;

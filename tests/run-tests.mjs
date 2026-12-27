@@ -625,6 +625,8 @@ const tests = {
     const L = await import('../plugins/wisepick/server/lesson.mjs'), at = Date.now(), c1 = { habits: [], lessons: [], told: {} }, say = (prompt, n, o = {}) => L.lesson(c1, { prompt, chat: 'e', first: n === 0, every: true, now: at + n, ...o });
     assert.match(say('fix this payment issue', 0), /^WisePick lesson/); const s2 = say('the payment button is broken', 1); assert.match(s2, /^WisePick short lesson/); assert.match(s2, /test mode only/); assert.match(s2, /cause you confirmed/); assert.match(say('add a search box', 2), /a choice you made for them and why/);
     for (const p of ['thanks', 'what does this project do?', 'fix the typo in the footer', 'It worked this time', 'review my code, do not change anything', 'fix the total, and reply with only the number']) assert.equal(say(p, 3), '', p);
+    for (const p of ['make the heading blue and add a note counter', 'fix the typo and add a login page', 'change the title, then build a contact form']) assert.equal(L.kind(p), 'build', p);
+    for (const p of ['make the heading blue', 'fix the typo and add a comma', 'make the heading blue and add a subtitle in the same colour', 'change the title to My shop']) assert.equal(L.kind(p), null, p);
     assert.equal(say('add a search box', 4, { every: false }), ''); assert.equal(c1.lessons.length, 1); // short ones do not use up the three full lessons
     for (const w of ['bug', 'build', 'maybe']) for (const m of [true, false]) for (const y of [true, false]) assert.ok(L.short(w, m, y).split(/\s+/).length < 110);
   },

@@ -209,7 +209,7 @@ const tests = {
     // Seen in real use: "language test" is not a way to check the work, Codex repeated the lesson in later answers, and it kept quiet about a second cause.
     for (const p of ['answers are getting lost in the language test fix it', 'take test b does not open', 'the check box does not tick']) assert.ok(!L.shown(p).includes('check'), p);
     for (const p of ['add a dark mode and test it in the browser', 'fix the login, run the tests after', 'fix the total. check that 2 items show 400', 'fix this and make sure mobile works']) assert.ok(L.shown(p).includes('check'), p);
-    { const w = L.words('bug', L.HABITS[0]); assert.match(w, /give it only once in this chat/); assert.match(w, /name in one line any other cause you saw and left alone/); assert.match(w, /never your own new test/); assert.doesNotMatch(L.words('build', L.HABITS[0]), /any other cause/); }
+    { const w = L.words('bug', L.HABITS[0]); assert.match(w, /give it only once in this chat/); assert.match(w, /name in one line any other cause you saw and left alone/); assert.match(w, /never your own new test/); assert.match(w, /"Before:".*"Now:"/); assert.doesNotMatch(L.words('build', L.HABITS[0]), /any other cause/); }
     wipe(); for (const n of [1, 2, 3]) assert.match(text(await go('add a dark mode')), /WisePick lesson/, n); assert.doesNotMatch(text(await go('add a dark mode')), /WisePick lesson/); // at most three a day
     wipe(); const asked = []; for (const n of [1, 2, 3]) asked.push(/now also saying ([^.]+)/.exec(text(await go('add a dark mode')))[1]); assert.equal(new Set(asked).size, 3); // another habit each time
     const good = ['goal', 'place', 'limits', 'check'], habits = Array.from({ length: 5 }, () => ({ at: 1, has: good }));

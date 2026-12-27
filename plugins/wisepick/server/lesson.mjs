@@ -60,7 +60,7 @@ export function lesson(c, { prompt, chat, first, improved, now = Date.now() }) {
   told.lesson = 1; c.lessons = [...c.lessons, { at: now, habit: improved ? null : focus?.id || null, bug: what !== 'build' }].slice(-40);
   return words(what, improved ? null : focus, !!careful(prompt), asksWhy(prompt), improved);
 }
-const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', '- **Find it yourself:** what to click, what went wrong before, what comes now. A command only if nothing shows on screen, never your own new test.'], NEWS = ['- **Good to know:** one technical idea behind what you built, using a name from this code.', '- **Check it yourself:** the clicks that show it works. Give a command only if nothing shows on screen.'];
+const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', '- **Find it yourself:** what to click, "Before:" what went wrong, "Now:" what happens. A command only if nothing shows on screen, never your own new test.'], NEWS = ['- **Good to know:** one technical idea behind what you built, using a name from this code.', '- **Check it yourself:** the clicks that show it works. Give a command only if nothing shows on screen.'];
 export const words = (what, focus, money, why, later) => [
   'WisePick lesson. First do the whole request as it is, without asking for a better message: find missing details in the project and say in one line what you assumed.',
   ...(why ? ['They want to know why. Explain the cause, and change code only if they also asked for that.'] : what !== 'build' ? ['A short report can fit several problems. Think of what the person sees, also after a refresh or lost connection. Fix what fits their words, and name in one line any other cause you saw and left alone.'] : []),

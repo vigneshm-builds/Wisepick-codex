@@ -163,7 +163,7 @@ export async function onPrompt(e, opts = {}) {
   }
 }
 // Measured: Codex opened a whole design guide for one line of CSS, and that job cost $0.15 instead of $0.09. The person's own wish for a better look, or a skill they name, still counts.
-const LOOKS = /\$[a-z]|\b(design|redesign|style|ugly|boring|pretty|prettier|nicer|beautiful|modern|professional)\b/i;
+const LOOKS = /\$[a-z]|\b((re)?design\w*|styl(e|es|ing)|ui|ux|layout|spacing|fonts?|colou?rs?|theme|ugly|boring|pretty|prettier|nicer|beautiful|modern|professional|looks? (so |very |too |really |more |a bit )?(bad|better|good|nice|old|plain|cheap|messy|awful|weird|cramped))\b/i;
 const STARTER = /^\W*(?:(?:yes|ok|please)\W+)*add (?:the )?wisepick starter skills?\b/i;
 async function decide(e, opts, extra) {
   let out = await look(e, opts, extra);

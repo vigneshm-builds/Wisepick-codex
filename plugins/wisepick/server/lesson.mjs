@@ -88,7 +88,7 @@ const EITHER = ['- **Cause:** what was wrong and where, only if confirmed. For s
 export const short = (what, money, why) => [
   'WisePick short lesson. Do the whole request first.',
   ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
-  `Then end this answer with "**Learn from this:**" and one or two short, plain sentences: ${why || what === 'bug' ? 'the cause you confirmed, and the sign that would have shown it to them' : what === 'build' ? 'a choice you made for them and why, or one idea behind it, with a name from this code' : 'for a repair the cause you confirmed, for something new a choice you made for them and why'}. Pick what helps them in their next job, and nothing this chat already taught.`,
+  `Then end this answer with "**Learn from this:**" and one or two short sentences for somebody who has never coded, in everyday words, about what they can see: ${why || what === 'bug' ? 'the cause you confirmed, and the sign that would have shown it to them' : what === 'build' ? 'a choice you made for them and why, or one idea behind it, with a name from this code' : 'for a repair the cause you confirmed, for something new a choice you made for them and why'}. Pick what helps in their next job and is new in this chat.`,
   `Do no extra steps for it. Leave it out if you ${why ? 'found no cause' : 'changed nothing'} or if there is nothing real to learn. Never include a password or key.`,
 ].join('\n');
 // Once per chat, because it stays in the chat. The form a person asks for always wins.
@@ -105,7 +105,7 @@ export const words = (what, focus, money, why, later) => [
   'WisePick lesson. First do the whole request as it is, without asking for a better message: find missing details in the project and say in one line what you assumed.',
   ...(why ? ['They want to know why. Explain the cause, and change code only if they also asked for that.'] : what !== 'build' ? ['A short report can fit several problems. Think of what the person sees, also after a refresh or lost connection. Fix what fits their words, and name in one line any other cause you saw and left alone.'] : []),
   ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
-  'End this answer with the heading "Learn from this" and these bullets, each one or two short, plain sentences about this job:',
+  'End this answer with the heading "Learn from this" and these bullets, each one or two short sentences in everyday words:',
   ...(why ? WHY_ONLY : what === 'bug' ? FIX : what === 'build' ? NEWS : EITHER),
   ...(focus ? [`- **A useful detail next time:** their message again in at most 35 words, now also saying ${focus.say}. Use only what they saw before you started, not the cause or the code.`] : []),
   ...(later ? ['If you ask the person something first, leave the lesson out of that question and add it to the answer that finishes the job.'] : []),

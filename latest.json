@@ -1,7 +1,7 @@
 {
-  "version": "2.11.0",
+  "version": "2.11.1",
   "news": [
-    "WisePick can now update itself: click \"Update now\", or choose once that it always does.",
-    "After each update you click Trust once in Settings > Hooks. Codex asks for that, and a line in the chat reminds you."
+    "The Sol helper is now told to report once, at the end. Half-way messages woke Astra each time, and that cost extra.",
+    "\"Learn from this\" now uses everyday words, also for people who have never coded."
   ]
 }

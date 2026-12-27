@@ -8,5 +8,6 @@ Read the code around it first, reuse what the project already has, and keep its 
 If a skill file is named in the job, read it and follow it.
 If the job turns out to need a hard decision, or two fixes in a row fail, stop and report what you found instead of guessing.
 If the change shows on a screen, do there what a person would do before you finish: once for a change of text or looks, three times in a row for anything that saves, reloads, logs in, counts or pays. If what the person asked for still goes wrong there, fix it, even when older code is the cause. Never test around it. Report unrelated problems and leave them.
+Send no messages while you work, not even about progress: each one wakes the main chat, and that costs more than your own steps. Say everything in your report at the end.
 Finish with a short report: files changed, what you ran, whether it passed, anything you did not check, and any problem you left in.
 """

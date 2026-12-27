@@ -179,7 +179,7 @@ async function decide(e, opts, extra) {
   if (b) { extra.agreed = along(b, c.own); if (extra.learn && b.ask.length) extra.learn.improved = true; }
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
-  const repair = extra.person && ['bug', 'maybe'].includes(jobKind(String(e.prompt || ''))) && !LOOKS.test(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
+  const repair = extra.person && jobKind(String(e.prompt || '')) === 'bug' && !LOOKS.test(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
   const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
   return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }

@@ -112,6 +112,7 @@ input::placeholder{color:var(--dim)}input:focus-visible{outline:2px solid var(--
     <p class="lead">A skill teaches Codex how to do one kind of job well. When you ask for something that fits one, Codex asks if you want it. You can also add one here.</p>
     <div class="find"><input type="search" id="skq" placeholder="Search, for example video or login" aria-label="Search skills"><button id="skmine" aria-pressed="false">Added</button></div>
     <div id="skmsg" role="status"></div><div class="goals" id="sklist"></div>
+    <div id="tlbox"><h2>More ways to save tokens</h2><p class="dim lead">Three well-known tools by other people. They work in every chat, so start with one. WisePick has not checked their files, as it does for skills, and never installs them. Copy the message into a new Codex chat, and Codex asks you before each step.</p><div class="goals" id="tools"></div></div>
     <h2>Adding other skills</h2><p class="dim lead">Codex has its own installer. Only add skills from people you trust, because Codex will do what they say. Some use a lot of your limit, such as the full Superpowers plugin, which can start new helpers for every task.</p><div id="skother"></div>
   </section>
   <section id="prefs" role="tabpanel" aria-labelledby="t-prefs" hidden>
@@ -173,7 +174,7 @@ function member(name,job,rows,extra){const d=el('div'),t=rows.reduce((a,r)=>a+r.
   const by={};if(extra)by.reading=extra;for(const r of rows){const k=ROLE[r.role]||r.role;by[k]=(by[k]||0)+r.in+r.out}
   const s=Object.entries(by).map(([k,v])=>k+' '+n(v)).join(', ');if(s)d.append(el('p','dim num',s));return d}
 function item(a,b,c){const r=el('div','item');r.append(typeof a==='string'?el('span','file',a):a);if(b)r.append(el('span','dim num',b));if(c)r.append(c);return r}
-function draw(d){data=d;const key=JSON.stringify([d.items,d.totals,d.usage,d.settings,d.hook,d.skills,d.coach,d.compact,d.rules,d.update,d.help,Math.floor(Date.now()/6e4)]);if(key===last)return;last=key;today(d);explore(d);skills(d);size()}
+function draw(d){data=d;const key=JSON.stringify([d.items,d.totals,d.usage,d.settings,d.hook,d.skills,d.tools,d.coach,d.compact,d.rules,d.update,d.help,Math.floor(Date.now()/6e4)]);if(key===last)return;last=key;today(d);explore(d);skills(d);size()}
 function opt(d,k,t,short,long){const on=k==='compact'?d.compact!=='off':k==='rules'?d.rules!=='off':d.settings[k],r=el('div','opt'),b=el('button','sw'),x=el('span','',t),say=k==='compact'&&d.compact==='own'?'You set your own limit in config.toml.':k==='rules'&&d.rules==='hidden'?'Codex skips them now, because your AGENTS.override.md replaces them.':short,h=el('small','',say);
   h.id='o-'+k;b.dataset.k=k;b.setAttribute('role','switch');b.setAttribute('aria-checked',on);b.setAttribute('aria-label',t);b.setAttribute('aria-describedby',h.id);b.disabled=k==='compact'&&d.compact==='own';x.append(h);b.append(x,el('i'));b.onclick=()=>set(k,!on);r.append(b);
   if(long){const m=el('button','more',more.has(k)?'Less':'More');m.setAttribute('aria-expanded',more.has(k));m.setAttribute('aria-label',(more.has(k)?'Less':'More')+' about '+t);m.onclick=()=>{const p=opt(d,k,t,short,long,more.has(k)?more.delete(k):more.add(k));r.replaceWith(p);p.querySelector('.more').focus();size()};r.append(m);if(more.has(k))r.append(el('p','dim',long))}return r}
@@ -243,23 +244,33 @@ function skill(s){const r=el('div','sk'),yours=s.state==='yours',on=s.state==='o
     i.append(el('p','','Useful when: '+s.when));if(s.usage==='medium')i.append(el('p','',s.uses));if(s.setup)i.append(el('p','','Setup: '+s.setup));if(s.start)i.append(el('p','',`To use it, start your message with ${s.start}.`));else if(s.auto&&!s.state)i.append(el('p','','WisePick tells you about this one when a request fits.'));
     by.append(`By ${s.by}. ${s.files} ${s.files===1?'file':'files'}. `,a);i.append(by);r.append(i)}
   return r}
+// Bigger tools by others: the panel only shows and copies their commands.
+function tool(t){const k='tool-'+t.id,open=info.has(k),r=el('div','sk');r.append(el('h3','',t.title),el('p','dim',t.what));
+  if(t.state)r.append(el('span','act have','You have it'));else{const b=el('button','act','Copy');b.setAttribute('aria-label','Copy the install message for '+t.name);b.onclick=()=>copy(t.message,b);r.append(b)}
+  const m=el('button','more',open?'Less':'Commands and more');m.setAttribute('aria-expanded',open);m.setAttribute('aria-label',(open?'Less':'Commands and more')+' about '+t.name);m.dataset.id=k;m.onclick=()=>{open?info.delete(k):info.add(k);skills(data);size();document.querySelector(`.more[data-id="${k}"]`).focus()};r.append(m);
+  if(open){const i=el('div','info'),by=el('p','dim'),a=el('a','','See its page');a.href=t.link;a.target='_blank';a.rel='noreferrer';a.onclick=e=>{if(inApp){e.preventDefault();visit(t.link,a)}};
+    i.append(el('p','','Useful when: '+t.when),el('p','','What it changes: '+t.changes+(t.needs?` It needs ${t.needs}.`:'')),el('p','',t.note));
+    if(!t.state)i.append(el('p','','To install it yourself, run these in PowerShell, one at a time. Then restart the ChatGPT app and trust the new hook under Settings > Hooks.'),...t.steps.map(tryBox));
+    i.append(el('p','','To undo it:'),...t.undo.map(tryBox));by.append(`By ${t.by}. `,a);i.append(by);r.append(i)}
+  return r}
 // Some skills call others. The person sees which ones before anything is downloaded.
 function sure(s){const w=el('div','why'),y=el('button','act main','Add all'),c=el('button','act','Cancel'),row2=el('div');row2.style.cssText='display:flex;gap:8px;margin-top:10px';row2.append(y,c);y.onclick=()=>change(s,false);c.onclick=()=>{$('skmsg').replaceChildren();size();document.querySelector(`.more[data-id="${s.id}"]`)?.focus()};w.append(el('p','',`Add "${s.title}"? It uses these skills, so they come along: ${s.brings}. They are downloaded from GitHub and checked.`),row2);$('skmsg').replaceChildren(w);$('skmsg').scrollIntoView({block:'nearest'});y.focus();size()}
 async function change(s,on){busy=s.id;$('skmsg').replaceChildren();skills(data);let x=data;
   try{x=await call('wisepick_skill',{id:s.id,action:on?'remove':'install'},200000);const m=[el('p','',on?`Removed "${s.title}".`:s.setup?`Added "${s.title}". It needs setup before it works. Send this in a new chat and Codex will help:`:s.start?`Added "${s.title}". To use it, start your message with ${s.start} in a new chat.`:`Added "${s.title}". Codex will use it when a request fits, starting with your next chat.`)];
     if(!on&&s.setup)m.push(tryBox(`Help me set up the ${s.id} skill, one step at a time. ${s.setup}`));$('skmsg').replaceChildren(...m)}catch(e){$('skmsg').replaceChildren(el('p','bad',e.message))}
   busy='';last='';draw(x);$('skmsg').scrollIntoView({block:'nearest'})}
-function skills(d){const q=$('skq').value.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=s=>(!mine||s.state)&&q.every(w=>[s.id,s.title,s.what,s.when,s.by,...GOALS[s.goal]].join(' ').toLowerCase().includes(w)),flat=q.length||mine,all=d.skills.filter(hit);
+function skills(d){const q=$('skq').value.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=s=>(!mine||s.state)&&q.every(w=>[s.id,s.title,s.what,s.when,s.by,...GOALS[s.goal]].join(' ').toLowerCase().includes(w)),flat=q.length||mine,all=d.skills.filter(hit),tl=(d.tools||[]).filter(t=>(!mine||t.state)&&q.every(w=>[t.title,t.what,t.when,t.by].join(' ').toLowerCase().includes(w)));
   $('skmine').textContent=`Added (${d.skills.filter(s=>s.state).length})`;$('skmine').setAttribute('aria-pressed',mine);
-  if(flat)$('sklist').replaceChildren(...(all.length?all.map(skill):[el('p','sk dim',mine&&!q.length?'You have not added any skills yet.':'No skill matches that. Try one word, such as test or slides.')]));
+  if(flat)$('sklist').replaceChildren(...(all.length||tl.length?all.map(skill):[el('p','sk dim',mine&&!q.length?'You have not added any skills yet.':'No skill matches that. Try one word, such as test or slides.')]));
   else $('sklist').replaceChildren(...Object.entries(GOALS).map(([g,[name,line]])=>{const list=all.filter(s=>s.goal===g),have=list.filter(s=>s.state).length,e=el('details','goal'),s=el('summary'),b=el('div');e.open=opened.has(g);
     s.append(el('h2','',name),el('p','dim',line),el('span',have?'st num on':'st num dim',have?`${have} of ${list.length} added`:`${list.length} skills`));b.append(...list.map(skill));e.append(s,b);e.addEventListener('toggle',()=>{e.open?opened.add(g):opened.delete(g);size()});return e}));
+  $('tools').replaceChildren(...tl.map(tool));$('tlbox').hidden=!tl.length;
   if(!$('skother').children.length)$('skother').append(tryBox('$skill-installer List the skills I can install.'))}
 $('skq').oninput=()=>{if(data){skills(data);size()}};$('skmine').onclick=()=>{mine=!mine;if(data){skills(data);size()}};
 async function set(k,on){last='';$('optmsg').hidden=true;try{draw(await call('wisepick_settings',{[k]:on}))}catch{draw(data);$('optmsg').textContent='That setting could not be saved. Try again. If it keeps happening, close the ChatGPT app and open it again.';$('optmsg').hidden=false}document.querySelector(`.sw[data-k="${k}"]`)?.focus({preventScroll:true});size()}
 quiz();
 $('full').onclick=async()=>{try{const r=await rpc('ui/request-display-mode',{mode:'fullscreen'});host({displayMode:r.mode})}catch{}};
-(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.7.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
+(async()=>{if(inApp){try{const r=await rpc('ui/initialize',{protocolVersion:'2026-01-26',appInfo:{name:'wisepick',version:'2.8.0'},appCapabilities:{availableDisplayModes:['inline','fullscreen']}});host(r.hostContext);note('ui/notifications/initialized')}catch{$('head').textContent='The app did not answer. Close and reopen this panel.'}}
   const tick=()=>load().catch(()=>{if(!data)$('head').textContent='Could not load the data'});
   setTimeout(tick,inApp?600:0);setInterval(()=>{if(!document.hidden)tick()},4000)})();
 </script>

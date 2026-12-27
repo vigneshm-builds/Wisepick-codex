@@ -12,6 +12,7 @@ import { compactState, setCompact } from './config.mjs';
 import { rulesState, setHelpers, setRules } from './rules.mjs';
 import { check, help, update } from './update.mjs';
 import { brings, catalog, count, find, hint, install, remove, setup, usage, where } from './skills.mjs';
+import { tools } from './tools.mjs';
 import { starter, writeHandoff } from './chat.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -20,7 +21,7 @@ const URI = 'ui://wisepick/panel-v3.html';
 const MIME = 'text/html;profile=mcp-app';
 const html = () => fs.readFileSync(PANEL, 'utf8');
 
-const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), rules: rulesState(), update: update(), help: help() }; };
+const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), tools: tools(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), rules: rulesState(), update: update(), help: help() }; };
 
 const TOOLS = [
   {

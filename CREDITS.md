@@ -118,6 +118,16 @@ Star counts are from December 2026. Each link opens the exact version that was r
 | [Make your own skill](https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator) | Anthropic (Apache licence, 211k stars on GitHub) |
 | [See how a finished app works](https://github.com/morluto/rea/tree/637ba22c943cc019a055e0c49417b416d8b206e2/.agents/skills/reverse-engineer-anything) | REA (MIT licence, 509k stars on GitHub) |
 
+## More ways to save tokens
+
+WisePick shows the install commands of these tools. It has not checked their files.
+
+| Tool | Made by |
+|---|---|
+| [RTK](https://github.com/rtk-ai/rtk) | RTK (Apache licence, 91k stars on GitHub) |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) | Dietrich Gebert (MIT licence, 220k stars on GitHub) |
+| [Caveman](https://github.com/JuliusBrussee/caveman) | Julius Brussee (Apache licence, 129k stars on GitHub) |
+
 ## Code
 
 The list of what a project already has (`plugins/wisepick/server/map.mjs`) uses the idea and some patterns of "Lean" in [TokenWise](https://github.com/HKUDS/TokenWise). Its licence:

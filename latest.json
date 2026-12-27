@@ -1,7 +1,6 @@
 {
-  "version": "2.7.0",
+  "version": "2.8.0",
   "news": [
-    "New switch: \"Make my message clearer first\". WisePick asks for a missing detail, and you choose what is sent. It starts switched off.",
-    "The panel is tidier: settings are in groups, with the long explanations behind \"More\"."
+    "The Skills tab now shows how to install three well-known tools that save tokens: RTK, Ponytail and Caveman. Codex asks you before each step."
   ]
 }

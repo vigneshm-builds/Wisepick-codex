@@ -710,6 +710,19 @@ const tests = {
     const q = (o, own = 'make a game') => parseImprove(JSON.stringify({ text: own, ask: [], big: false, ...o }), own);
     assert.equal(q({}), null); assert.equal(q({ ask: ['Which framework do you want?', 'Should it work on phones too?', 'Where is the test folder?'] }), null); assert.equal(q({ ask: ['Where should the button go?'] }).ask.length, 1); assert.equal(q({ ask: ['One two three?', 'Four five six?', 'Seven eight?'] }).ask.length, 2); assert.equal(q({ big: true }).big, true); assert.throws(() => parseImprove('no', 'x')); assert.doesNotMatch(BIG, /\u2014/);
   },
+  async 'more ways to save tokens: fixed versions, an undo for each, and WisePick never runs them'() {
+    const t = await import('../plugins/wisepick/server/tools.mjs'), all = t.tools(), hooks = path.join(process.env.CODEX_HOME, 'hooks.json'); assert.deepEqual(all.map(x => x.id), ['rtk', 'ponytail', 'caveman']);
+    for (const x of all) {
+      for (const k of ['title', 'what', 'when', 'changes', 'note', 'by']) { assert.ok(x[k], `${x.id} ${k}`); assert.doesNotMatch(x[k], /\u2014/); }
+      assert.ok(x.undo.length); assert.match(x.steps[0], /1\.4\.0|@v5\.4\.0|#v5\.1\.0/); assert.equal(x.state, null, x.id);
+      for (const s of x.steps) assert.ok(x.message.includes(s), s); assert.match(x.message, /ask me before each one/); assert.match(x.message, /trust the new hook/);
+    }
+    assert.match(all[0].steps[1], /^\$env:Path = .*; rtk init -g --codex$/); // one line: Codex runs each command in a fresh shell
+    assert.doesNotMatch(fs.readFileSync(path.join(SERVER, 'tools.mjs'), 'utf8'), /child_process|spawn|exec(File)?Sync/);
+    assert.equal(t.codexCommand('', () => 'C:\\A b\\codex.exe'), '& "C:\\A b\\codex.exe"'); assert.equal(t.codexCommand('', () => null), 'codex');
+    const was = fs.existsSync(hooks) ? fs.readFileSync(hooks) : null;
+    try { fs.writeFileSync(hooks, '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"rtk hook codex"}]}]}}'); assert.deepEqual(t.tools().map(x => x.state), ['yours', null, null]); } finally { if (was) fs.writeFileSync(hooks, was); else fs.rmSync(hooks); }
+  },
   'panel: every switch the panel shows can be saved, and is shown once'() {
     const html = fs.readFileSync(new URL('../plugins/wisepick/ui/panel.html', import.meta.url), 'utf8'), src = fs.readFileSync(path.join(SERVER, 'server.mjs'), 'utf8'), O = new Function(html.match(/const OPTS=\[.*?\]\]\]\]?,more=new Set\(\);/s)[0] + 'return OPTS')(), keys = O.flatMap(([, l]) => l.map(o => o[0]));
     assert.equal(new Set(keys).size, keys.length); const schema = src.slice(src.indexOf("name: 'wisepick_settings'")).split('annotations')[0]; for (const k of keys) assert.ok(schema.includes(' ' + k + ': {'), k); for (const k of schema.match(/(\w+): \{ type: 'boolean'/g)) assert.ok(keys.includes(k.split(':')[0]), k);

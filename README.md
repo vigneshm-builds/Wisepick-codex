@@ -51,7 +51,7 @@ Paste this into a new Codex chat:
 Install WisePick for me from https://github.com/vigneshm-builds/Wisepick-codex and follow its INSTALL.md
 ```
 
-Codex asks you to allow one command. Then it shows you three short steps that only you can do: restart the app, trust the hook, and open the panel. With your first message after that, Codex is asked to open the panel for you. This is for a first install. To update, use the zip.
+Codex asks you to allow one command. Then it shows you three short steps that only you can do: restart the app, trust the hook, and open the panel. With your first message after that, Codex is asked to open the panel for you. This is for a first install. To update, see below.
 
 ### With the zip
 
@@ -63,7 +63,9 @@ Codex asks you to allow one command. Then it shows you three short steps that on
 
 **To open the panel:** in a chat, click **Show tabs** (top right), then the **three dots** next to "Open", then **WisePick**. If another tab is already open there, click **+** first.
 
-**To update:** quit the ChatGPT app, then use the new zip. Your progress and settings stay. Codex asks you to trust the hook again after each update. That is its own safety rule.
+**To update:** open the WisePick panel and click **Update now** when it says that a new version is out. Or click **Always update by itself** once: WisePick then installs new versions on its own and says so in the chat first. Either way, one click stays yours: **Settings > Hooks > WisePick > Trust**. Codex keeps WisePick off until then. That is its own safety rule, and WisePick does not get around it. Your progress and settings stay.
+
+WisePick takes updates only from the releases of this GitHub page and checks that the file is complete. That cannot help if somebody breaks into this GitHub account, so updating by itself is off until you choose it. From version 2.10.0 or older, update once more with the zip: quit the ChatGPT app first.
 
 **To remove it:** open the folder `%USERPROFILE%\.codex\wisepick-app` and double-click **Uninstall WisePick**. Skills you added stay, unless you remove them in the panel first.
 
@@ -77,7 +79,8 @@ There is no WisePick server, no account and no tracking.
 | If you switch on "Make my message clearer": the first message of a chat, and later ones that report a problem | Also to Luna, which takes about 5 seconds. A message that seems to hold a password or key is not sent. With "Show it to me before it is sent", your message is also kept in a file on your computer while WisePick waits for your answer. It is deleted when you answer or switch this off, or after a week, the next time you send something |
 | Big files Codex asks about, and a chat when you ask for a summary | Also to Luna, in the same way. What looks like a password or key is replaced by [hidden] first |
 | Your progress, settings, notes and log | They stay on your computer, in `.codex\wisepick-data`. Notes can quote your files |
-| Once a day while you use the panel: "what is the newest version?" | To GitHub. Like opening any web page, it shows GitHub your internet address, and nothing about you or your work |
+| Once a day while Codex is open: "what is the newest version?" You can switch this off | To GitHub. Like opening any web page, it shows GitHub your internet address, and nothing about you or your work |
+| A new version of WisePick, after your click or if you chose "Install new versions by itself" | Downloaded from this GitHub page |
 | A skill you said yes to | Downloaded from GitHub, or from its public copy, jsDelivr |
 
 Files that look like passwords or keys (`.env`, `auth.json`, `*.pem` and similar) are never read. In other files and chats, WisePick hides what clearly looks like a password or key in what it reads, but Codex can still open a file itself, and it cannot notice every one.

@@ -13,7 +13,7 @@ const SETTINGS = path.join(DATA, 'settings.json'), SAFE = path.join(DATA, 'setti
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.10.0';
+export const VERSION = '2.11.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -26,7 +26,7 @@ export const PRICES = {
   'gpt-6-sol': { in: 2, cached: 0.2, out: 10 },
   'gpt-6-astra': { in: 10, cached: 1, out: 50 },
 };
-const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, lessonEvery: true, clear: true, improve: false, improveAsk: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, minTokens: 2000 };
+const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, lessonEvery: true, clear: true, improve: false, improveAsk: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, autoUpdate: false, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window
 const MAX_CHARS = CHUNK_CHARS * 3;
 const CALL_MS = 100_000;
@@ -34,7 +34,7 @@ const CALL_MS = 100_000;
 const ensure = d => fs.mkdirSync(d, { recursive: true });
 export const est = s => Math.round((typeof s === 'number' ? s : s.length) / 4);
 
-const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'lessonEvery', 'clear', 'improve', 'improveAsk', 'ask', 'every', 'auto', 'rules', 'map', 'updates'];
+const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'lessonEvery', 'clear', 'improve', 'improveAsk', 'ask', 'every', 'auto', 'rules', 'map', 'updates', 'autoUpdate'];
 // [] or "router": "no" is not something WisePick wrote, so such a file counts as damaged.
 const sound = s => !!s && typeof s === 'object' && !Array.isArray(s) && SWITCHES.some(k => k in s) && SWITCHES.every(k => !(k in s) || typeof s[k] === 'boolean') && (!('minTokens' in s) || Number.isInteger(s.minTokens));
 export function settings() {
@@ -353,9 +353,10 @@ function take(c, line, dayStart) {
 
 // ---- the prompt hook: has it run, and what did it decide ----
 export const noteRoute = row => { try { ensure(DATA); fs.appendFileSync(path.join(DATA, 'routes.jsonl'), JSON.stringify(row) + '\n'); } catch { /* the log is optional */ } };
+export const newer = (a, b) => { const [x, y] = [a, b].map(v => String(v).split('.').map(Number)); return (x[0] - y[0] || x[1] - y[1] || x[2] - y[2]) > 0; };
 function hookState() {
   const read = f => { try { return fs.readFileSync(path.join(DATA, f), 'utf8'); } catch { return ''; } };
-  let last = null, current = false; try { const h = JSON.parse(read('hook-last.json')); last = h.last; current = h.version === VERSION; } catch { /* never ran */ }
+  let last = null, current = false; try { const h = JSON.parse(read('hook-last.json')); last = h.last; current = h.version === VERSION || newer(h.version, VERSION); } catch { /* never ran */ }
   const rows = read('routes.jsonl').split('\n').flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
   const luna = rows.reduce((a, r) => ({ in: a.in + (r.luna?.in || 0), cached: a.cached + (r.luna?.cached || 0), out: a.out + (r.luna?.out || 0) }), { in: 0, cached: 0, out: 0 });
   const day = new Date().toDateString(), lunaToday = rows.filter(r => r.luna && new Date(r.ts).toDateString() === day).reduce((a, r) => a + (r.luna.in || 0) + (r.luna.out || 0), 0);

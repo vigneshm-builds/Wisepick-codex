@@ -74,9 +74,14 @@ that folder at any time. You can switch any of this off in the Settings tab.
 
 UPDATE IT
 
-The panel tells you when a new version is out. It asks GitHub once a day for the version number
-and sends nothing about you. To update, quit the ChatGPT app and do the steps above with the new
-zip. Your progress stays. Codex asks you to trust the hook again after each update.
+WisePick asks GitHub once a day for the newest version number and sends nothing about you.
+When a new version is out, open the WisePick panel and click "Update now". Or click "Always update
+by itself" once: it then installs new versions on its own and tells you in the chat first.
+
+After each update, open Settings > Hooks > WisePick and click Trust. WisePick is off until then.
+That is a safety rule of Codex. Your progress stays.
+
+If the button does not work, quit the ChatGPT app and do the steps above with the new zip.
 
 
 REMOVE IT

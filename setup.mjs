@@ -7,9 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { DATA, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
+import { DATA, VERSION, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
 import { MARK, ourAgent, compactState, dropLine, setCompact, setEffort } from './plugins/wisepick/server/config.mjs';
-import { helpersOn, rulesState, setHelpers, setRules, withoutHelpers, withoutRules } from './plugins/wisepick/server/rules.mjs';
+import { helpersOn, rulesState, setHelpers, setRules, setTrust, withoutHelpers, withoutRules, withoutTrust } from './plugins/wisepick/server/rules.mjs';
 import { titleOf, without } from './plugins/wisepick/server/prompt-hook.mjs';
 import { OLD, adopt, copyData, dropOld, isOld } from './plugins/wisepick/server/legacy.mjs';
 
@@ -123,7 +123,7 @@ if (cmd === 'preview' || cmd === 'install') {
   const hadOld = hasOld(); copyData(HOME, DATA); adoptMarks(); forgetMessages();
   for (const a of AGENTS) write(path.join(HOME, 'agents', a), read(path.join(HERE, 'agents', a)));
   write(rules, `${strip(read(rules) || '').trimEnd()}\n\n${BEGIN}\n${read(path.join(HERE, 'agents', 'AGENTS.block.md')).trim()}\n${END}\n`.trimStart());
-  setRules(settings().rules); setHelpers(settings().auto); // off stays off when the person switched them off in the panel
+  setRules(settings().rules); setHelpers(settings().auto); { let ran = ''; try { ran = JSON.parse(read(path.join(DATA, 'hook-last.json'))).version; } catch { /* a first install */ } setTrust(ran !== VERSION); } // off stays off when the person switched them off in the panel
   if (cleaned) write(hooksFile, cleaned);
   setHelper(true);
   if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(2); }
@@ -152,7 +152,7 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
   for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); const cur = read(f); if (cur !== null && (cur === read(path.join(HERE, 'agents', a)) || ourAgent(a, cur))) fs.rmSync(f); }
   adoptMarks(); if (hasOld()) removeOld();
   setHelper(false); setCompact(false); setEffort(false);
-  const t = read(rules); if (t && withoutHelpers(withoutRules(strip(t))) !== t) write(rules, withoutHelpers(withoutRules(strip(t))));
+  const t = read(rules); const bare = t && withoutTrust(withoutHelpers(withoutRules(strip(t)))); if (t && bare !== t) write(rules, bare);
   try { const f = path.join(HOME, 'wisepick-data', 'coach.json'), s = JSON.parse(fs.readFileSync(f, 'utf8')); delete s.hello; fs.writeFileSync(f, JSON.stringify(s)); } catch { /* nothing saved yet */ } // installing again welcomes again
   // Say it only when it is true: Codex itself is asked whether the plugin is gone.
   const list = run('plugin', 'list'), left = list.out.split('\n').find(l => l.trim().startsWith(ID) && /installed/i.test(l) && !/not installed/i.test(l));

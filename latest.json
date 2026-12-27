@@ -1,7 +1,7 @@
 {
-  "version": "2.10.0",
+  "version": "2.11.0",
   "news": [
-    "Codex now teaches you after every job, in one or two sentences, and gives you options with a recommendation when a choice is yours.",
-    "New in Settings: start new chats on Medium effort. Seven new cards, such as reading errors and putting a project online."
+    "WisePick can now update itself: click \"Update now\", or choose once that it always does.",
+    "After each update you click Trust once in Settings > Hooks. Codex asks for that, and a line in the chat reminds you."
   ]
 }

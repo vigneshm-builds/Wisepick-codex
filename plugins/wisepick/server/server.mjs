@@ -11,7 +11,7 @@ import { EXPLORE } from './tips.mjs';
 import { HABITS } from './lesson.mjs';
 import { compactState, effortState, setCompact, setEffort } from './config.mjs';
 import { rulesState, setHelpers, setRules } from './rules.mjs';
-import { check, help, update } from './update.mjs';
+import { can, check, help, install as installUpdate, tick, update } from './update.mjs';
 import { brings, catalog, count, find, hint, install, installStarters, remove, setup, starters, usage, where } from './skills.mjs';
 import { tools } from './tools.mjs';
 import { starter, writeHandoff } from './chat.mjs';
@@ -20,7 +20,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PANEL = path.join(HERE, '..', 'ui', 'panel.html');
 const URI = 'ui://wisepick/panel-v3.html';
 const MIME = 'text/html;profile=mcp-app';
-const html = () => fs.readFileSync(PANEL, 'utf8');
+const PAGE = fs.readFileSync(PANEL, 'utf8'), html = () => PAGE; // read at the start: an update takes these files away while this still runs
 
 const snapshot = () => { const c = coach(); return { ...base(), skills: catalog(), starter: starterCard(c), tools: tools(), coach: { habits: HABITS.map(h => ({ id: h.id, title: h.title, say: h.say, has: c.habits.slice(-6).map(x => x.has.includes(h.id)) })), lessons: c.lessons.length, done: c.done, practice: c.practice, suggest: c.suggest }, explore: EXPLORE, compact: compactState(), medium: effortState(), rules: rulesState(), update: update(), help: help() }; };
 
@@ -51,7 +51,7 @@ const TOOLS = [
   },
   {
     name: 'wisepick_settings', title: 'WisePick settings', description: 'Changes a WisePick setting from its panel.',
-    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, lesson: { type: 'boolean' }, lessonEvery: { type: 'boolean' }, clear: { type: 'boolean' }, improve: { type: 'boolean' }, improveAsk: { type: 'boolean' }, ask: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, compact: { type: 'boolean' }, medium: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { reader: { type: 'boolean' }, router: { type: 'boolean' }, coach: { type: 'boolean' }, tips: { type: 'boolean' }, lesson: { type: 'boolean' }, lessonEvery: { type: 'boolean' }, clear: { type: 'boolean' }, improve: { type: 'boolean' }, improveAsk: { type: 'boolean' }, ask: { type: 'boolean' }, every: { type: 'boolean' }, auto: { type: 'boolean' }, rules: { type: 'boolean' }, map: { type: 'boolean' }, updates: { type: 'boolean' }, autoUpdate: { type: 'boolean' }, compact: { type: 'boolean' }, medium: { type: 'boolean' }, minTokens: { type: 'integer', minimum: 1000, maximum: 50000 } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, _meta: { ui: { visibility: ['app'] } },
   },
   {
@@ -62,6 +62,11 @@ const TOOLS = [
   {
     name: 'wisepick_skill', title: 'Add or remove a skill', description: 'The Add and Remove buttons in the WisePick panel.',
     inputSchema: { type: 'object', properties: { id: { type: 'string' }, action: { enum: ['install', 'remove'] }, ids: { type: 'array', items: { type: 'string' } } }, required: ['id', 'action'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, _meta: { ui: { visibility: ['app'] } },
+  },
+  {
+    name: 'wisepick_update', title: 'Update WisePick', description: 'The Update button in the WisePick panel.',
+    inputSchema: { type: 'object', properties: { always: { type: 'boolean' } }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true }, _meta: { ui: { visibility: ['app'] } },
   },
   {
@@ -110,6 +115,7 @@ async function call(name, args, signal) {
   if (name === 'wisepick_settings') { saveSettings(args); if (args.improve === false || args.improveAsk === false) forgetWaiting(); if (typeof args.compact === 'boolean') setCompact(args.compact); if (typeof args.medium === 'boolean') setEffort(args.medium); if (typeof args.rules === 'boolean') setRules(args.rules); if (typeof args.auto === 'boolean') setHelpers(args.auto); return { ...text('saved'), structuredContent: snapshot() }; }
   if (name === 'wisepick_skill' && args.id === 'starter') { const r = args.action === 'install' ? await installStarters(args.ids || []) : { added: [], failed: [] }; if (!r.failed.length) starterAnswer(args.action === 'install' ? 'done' : 'no'); return { ...text('ok'), structuredContent: { ...snapshot(), starterResult: r } }; }
   if (name === 'wisepick_skill') { if (args.action === 'install') await install(args.id); else { remove(args.id); declined(args.id); } return { ...text('ok'), structuredContent: snapshot() }; }
+  if (name === 'wisepick_update') { if (args.always === true) saveSettings({ autoUpdate: true }); const u = update(); if (u?.can) await installUpdate(u.version); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_learn') { learned(args); return { ...text('ok'), structuredContent: snapshot() }; }
   if (name === 'wisepick_handoff') {
     const chat = usageToday().chats.find(c => c.id === args.id); if (!chat) throw new Error('That chat was not used today.');
@@ -168,5 +174,6 @@ if (process.argv.includes('--web')) {
     try { send({ id: m.id, result: await handle(m) }); }
     catch (e) { send({ id: m.id, error: { code: e.code || -32603, message: e.message } }); }
   });
+  setTimeout(tick, 15_000).unref(); setInterval(tick, 60_000).unref(); // looks for a new version, and installs it only when the person chose that
   rl.on('close', () => { for (const a of running.values()) a.abort(); setTimeout(() => process.exit(0), 50); });
 }

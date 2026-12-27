@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
+import { setTrust } from './rules.mjs';
+import { updateLine } from './update.mjs';
 import { hintOnly, sentence, designSkill, starterLine, styleFor, switched, teach, teachAfter, welcome } from './coach.mjs';
 import { kind as jobKind, careful, tiny } from './lesson.mjs';
 import { agreed, along, answered, improve, question, worth } from './improve.mjs';
@@ -181,6 +183,7 @@ async function decide(e, opts, extra) {
   if (c?.luna) log({ ts: new Date(c.now).toISOString(), kind: 'improve', title: b ? 'Your message, made clearer' : 'Your message was clear', tip: b ? 'Luna wrote a clearer version. It went to Codex together with your own words.' : 'Luna had nothing to add, so it went to Codex as you wrote it.', ms: c.ms, luna: c.luna });
   if (b) { extra.agreed = along(b, c.own); if (extra.learn && b.ask.length) extra.learn.improved = true; }
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
+  const fresh = extra.person ? updateLine({ able: opts.able }) : ''; if (fresh) out = { ...out, systemMessage: out?.systemMessage ? `${out.systemMessage}\n${fresh}` : `WisePick: ${fresh}` };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
   const repair = extra.person && jobKind(String(e.prompt || '')) === 'bug' && !wantsLook(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
   const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, extra.style && styleFor(extra.style), learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
@@ -282,9 +285,10 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const e = JSON.parse(fs.readFileSync(0, 'utf8'));
+    const e = JSON.parse(fs.readFileSync(0, 'utf8')), last = path.join(DATA, 'hook-last.json'); let ran = ''; try { ran = JSON.parse(fs.readFileSync(last, 'utf8')).version; } catch { /* the first message */ }
     fs.mkdirSync(DATA, { recursive: true });
-    fs.writeFileSync(path.join(DATA, 'hook-last.json'), JSON.stringify({ last: new Date().toISOString(), version: VERSION }));
+    fs.writeFileSync(last, JSON.stringify({ last: new Date().toISOString(), version: VERSION }));
+    if (ran !== VERSION) try { setTrust(false); } catch { /* the note has a last day */ }
     const out = await onPrompt(e);
     if (out) process.stdout.write(JSON.stringify(out));
   } catch { /* let the prompt through */ }

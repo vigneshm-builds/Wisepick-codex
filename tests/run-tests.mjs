@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'wisepick-test-'));
@@ -73,7 +74,7 @@ const tests = {
     msgs.forEach(([method, params], i) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: i, method, params }) + '\n'));
     for (let i = 0; i < 100 && out.trim().split('\n').length < msgs.length; i++) await new Promise(r => setTimeout(r, 50));
     p.stdin.end(); const r = Object.fromEntries(out.trim().split('\n').map(l => { const m = JSON.parse(l); return [m.id, m]; }));
-    assert.equal(r[1].result.tools.length, 8); assert.deepEqual(r[1].result.tools.find(t => t.name === 'open_wisepick')._meta['openai/ui'].entrypoints.map(e => e.type), ['thread', 'global']);
+    assert.equal(r[1].result.tools.length, 9); assert.deepEqual(r[1].result.tools.find(t => t.name === 'wisepick_update')._meta.ui.visibility, ['app']); // the model cannot start an update assert.deepEqual(r[1].result.tools.find(t => t.name === 'open_wisepick')._meta['openai/ui'].entrypoints.map(e => e.type), ['thread', 'global']);
     assert.match(r[2].result.contents[0].text, /<title>WisePick/); assert.equal(r[3].result.structuredContent, undefined); assert.ok(JSON.stringify(r[3]).length < 600); assert.ok(r[6].result.structuredContent.totals.reads); assert.equal(r[4].result.isError, true); assert.equal(r[5].error.code, -32601);
   },
   async 'old chats: a big cold one goes through and only the cost is told; with "ask me first" it stops once, without asking Luna'() {
@@ -634,6 +635,7 @@ const tests = {
     const luna = async () => { throw new Error('off'); }, go = async (id, prompt, f) => (await h.onPrompt({ session_id: id, transcript_path: f || newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt }, { ask: luna }))?.hookSpecificOutput?.additionalContext || '';
     const f = path.join(c.DATA, 'settings.json'), was = fs.readFileSync(f), k = await import('../plugins/wisepick/server/coach.mjs'), L = await import('../plugins/wisepick/server/lesson.mjs');
     try {
+      { const cf = path.join(c.DATA, 'coach.json'), co = JSON.parse(fs.readFileSync(cf, 'utf8')); fs.writeFileSync(cf, JSON.stringify({ ...co, lessons: [], habits: [] })); } // earlier tests may have used up the three full lessons of today
       c.saveSettings({ clear: true, lessonEvery: true }); assert.doesNotMatch(await go('st1', 'fix the total, and reply with only the number'), /answer style/); const a = await go('st1', 'fix this payment issue'); assert.match(a, /two or three options/); assert.ok(a.indexOf('answer style') < a.indexOf('WisePick lesson')); const b = await go('st1', 'add a search box'); assert.doesNotMatch(b, /answer style/); assert.match(b, /short lesson/);
       assert.match(k.styleFor({ prompt: 'add a footer', chat: 'st1', compacted: true }), /answer style/); assert.equal(await go('st1', '/compact'), ''); assert.ok(L.STYLE.split(/\s+/).length < 180); for (const x of [/putting something online/, /two or three options/, /the one you recommend\. Then wait/, /already named one, or told you to decide/, /Repairs, ordinary features and saving in the browser are not such choices/]) assert.match(L.STYLE, x); // without this, Codex tried to publish a page by itself
       { // a message that is stopped first must not use the style up
@@ -651,6 +653,49 @@ const tests = {
       for (const v of ['low', 'medium']) { put(`model_reasoning_effort = "${v}"\n`); assert.equal(cfg.effortState(), 'own'); cfg.setEffort(true); cfg.setEffort(false); assert.equal(now(), `model_reasoning_effort = "${v}"\n`); }
       put('model_reasoning_effort = "medium" # added by wisepick, was "high"\n'); put(now().replace(/"medium".*/, '"xhigh"')); cfg.setEffort(false); assert.equal(now(), 'model_reasoning_effort = "xhigh"\n'); // moved by the person since: theirs stays
     } finally { if (was) fs.writeFileSync(f, was); else fs.rmSync(f, { force: true }); }
+  },
+  async 'updates: only the complete file of our own release gets in, one at a time, and a failed one keeps the old version'() {
+    const u = await import('../plugins/wisepick/server/update.mjs'), F = path.join(c.DATA, 'update.json'), V = '99.0.0', dir = path.join(T, 'upd'), top = path.join(dir, 'WisePick for Codex'), tar = path.join(process.env.SystemRoot, 'System32', 'tar.exe'), sha = b => createHash('sha256').update(b).digest('hex');
+    fs.mkdirSync(path.join(top, 'plugins/wisepick/.codex-plugin'), { recursive: true }); fs.writeFileSync(path.join(top, 'setup.mjs'), '// new'); fs.writeFileSync(path.join(dir, 'evil.txt'), 'x');
+    const zip = (name, version, ...more) => { fs.writeFileSync(path.join(top, 'plugins/wisepick/.codex-plugin/plugin.json'), JSON.stringify({ version })); const r = spawnSync(tar, ['-a', '-cf', name, 'WisePick for Codex', ...more], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return fs.readFileSync(path.join(dir, name)); };
+    const good = zip('good.zip', V), other = zip('other.zip', '98.0.0'), extra = zip('extra.zip', V, 'evil.txt'), up = zip('up.zip', V, 'WisePick for Codex/../evil.txt'); assert.ok(up.includes('/../evil.txt'));
+    const url = v => `${u.REPO}/releases/download/v${v}/wisepick-for-codex.zip`, reply = (ok, body, status = 200) => ({ ok, status, text: async () => body, arrayBuffer: async () => body });
+    const rel = (b, o = {}, x = {}) => JSON.stringify({ tag_name: `v${V}`, draft: false, prerelease: false, assets: [{ name: 'wisepick-for-codex.zip', size: b.length, digest: `sha256:${sha(b)}`, browser_download_url: url(V), ...x }], ...o });
+    const web = (b, info = rel(b)) => async a => a.startsWith('https://raw.') ? reply(true, JSON.stringify({ version: V, news: ['n'] })) : a.startsWith('https://api.') ? (info ? reply(true, info) : reply(false, '', 404)) : reply(true, b);
+    const start = () => { fs.rmSync(path.join(c.DATA, 'update'), { recursive: true, force: true }); fs.rmSync(path.join(c.DATA, 'update.lock'), { recursive: true, force: true }); fs.writeFileSync(F, JSON.stringify({ at: 1, latest: { version: V, news: [] } })); };
+    try {
+      for (const [why, get] of Object.entries({ 'changed file': web(Buffer.concat([good.subarray(0, -1), Buffer.from('x')]), rel(good)), 'cut off': web(good.subarray(0, 900), rel(good)), 'a web page': web(Buffer.from('<html>hello</html>')), 'no release yet': web(good, null), 'another number': web(good, rel(good, { tag_name: 'v98.0.0' })), draft: web(good, rel(good, { draft: true })), 'another address': web(good, rel(good, {}, { browser_download_url: 'https://example.com/w.zip' })), 'no fingerprint': web(good, rel(good, {}, { digest: null })), 'too big': web(good, rel(good, {}, { size: 9e6 })), 'other version inside': web(other), 'file outside the folder': web(extra), 'path that climbs out': web(up), offline: async () => { throw new Error('offline'); } })) {
+        start(); let ran = 0; await u.install(V, { get, go: async () => { ran++; return { code: 0, err: '' }; } }); assert.equal(ran, 0, why); assert.equal(u.update(true).state, 'failed', why); assert.ok(!fs.existsSync(path.join(T, 'evil.txt')) && !fs.existsSync(path.join(c.DATA, 'evil.txt'))); assert.ok(!fs.existsSync(path.join(c.DATA, 'update.lock')));
+      }
+      start(); let n = 0; const slow = async app => { n++; assert.ok(fs.existsSync(path.join(app, 'setup.mjs'))); await new Promise(r => setTimeout(r, 60)); return { code: 0, err: '' }; }, get = web(good);
+      await Promise.all([u.install(V, { get, go: slow }), u.install(V, { get, go: slow })]); assert.equal(n, 1); assert.equal(u.update(true).state, 'installed'); assert.equal(u.update(true).trusted, false); assert.ok(!fs.existsSync(path.join(c.DATA, 'update'))); await u.install(V, { get, go: slow }); assert.equal(n, 1);
+      const last = path.join(c.DATA, 'hook-last.json'), was = fs.existsSync(last) && fs.readFileSync(last); fs.writeFileSync(last, JSON.stringify({ last: 'x', version: V })); assert.equal(u.update(true).trusted, true); assert.equal(c.snapshot().hook.current, true); if (was) fs.writeFileSync(last, was); else fs.rmSync(last);
+      start(); await u.install(V, { get, go: async () => ({ code: 1, err: 'a helper you wrote is in the way' }) }); assert.match(u.update(true).why, /helper you wrote/); start(); await u.install(V, { get, go: async () => ({ code: 2, err: 'x' }) }); assert.equal(u.update(true).state, 'installed');
+      start(); fs.mkdirSync(path.join(c.DATA, 'update.lock')); await u.install(V, { get, go: slow }); assert.equal(n, 1); fs.utimesSync(path.join(c.DATA, 'update.lock'), 1, 1); await u.install(V, { get, go: slow }); assert.equal(n, 2); // an update that was cut off does not block the next one for ever
+      start(); await u.install('0.0.1', { get, go: slow }); assert.equal(n, 2);
+    } finally { start(); fs.rmSync(F, { force: true }); }
+  },
+  async 'updates by themselves: off at first; once chosen they download, say so in the chat, and only then install'() {
+    const u = await import('../plugins/wisepick/server/update.mjs'), F = path.join(c.DATA, 'update.json'), V = '99.0.0', t = Date.now(); let n = 0, asked = 0;
+    const go = async () => { n++; return { code: 0, err: '' }; }, app = path.join(c.DATA, 'update', V, 'WisePick for Codex'), ready = (o = {}) => { fs.mkdirSync(app, { recursive: true }); fs.writeFileSync(path.join(app, 'setup.mjs'), ''); fs.writeFileSync(F, JSON.stringify({ at: t, latest: { version: V, news: [] }, staged: V, ...o })); }, get = async () => { asked++; throw new Error('offline'); }, tick = (now, able = true) => u.tick({ get, go, now, able });
+    const say = async (id, prompt, o) => (await h.onPrompt({ session_id: id, transcript_path: newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', prompt }, { ask: async () => { throw new Error('off'); }, able: true, ...o }))?.systemMessage || '';
+    try {
+      assert.equal(u.can(), false); assert.equal(c.settings().autoUpdate, false); ready(); await tick(t + 1); await tick(t + 90_000); assert.equal(n, 0); // not chosen: nothing happens by itself
+      assert.match(await say('up1', 'add a search box to the notes page'), /Version 99\.0\.0 is out.*Update now/); assert.doesNotMatch(await say('up2', 'add a footer to the notes page'), /99\.0\.0/); assert.equal(n, 0);
+      c.saveSettings({ autoUpdate: true }); await tick(t + 2); assert.equal(n, 0); assert.match(await say('up3', 'add a menu to the notes page'), /installs itself in a minute.*Settings > Hooks > WisePick/s); await tick(Date.now() + 1000); assert.equal(n, 0); await tick(Date.now() + 40_000, false); assert.equal(n, 0); await tick(Date.now() + 40_000); assert.equal(n, 1); await tick(Date.now() + 90_000); assert.equal(n, 1); assert.doesNotMatch(await say('up4', 'add a header to the notes page'), /99\.0\.0/);
+      fs.rmSync(path.join(c.DATA, 'update'), { recursive: true, force: true }); fs.writeFileSync(F, JSON.stringify({ at: t, latest: { version: V, news: [] } })); asked = 0; await tick(t + 3); await tick(t + 63_000); assert.equal(asked, 1); assert.equal(u.update(true).state, 'new'); assert.equal(await say('up5', 'add a logo to the notes page'), ''); // not downloaded yet: nothing is promised, and GitHub is asked once an hour
+      ready({ failed: { version: V, at: t, why: 'x' }, told: { version: V, at: 1, auto: true } }); n = 0; await tick(t + 60_000); assert.equal(n, 0); await tick(t + 86_400_001); assert.equal(n, 1);
+      ready(); c.saveSettings({ updates: false }); await tick(t + 5); assert.equal(await say('up6', 'add a map to the notes page'), ''); assert.equal(u.update(true), null);
+    } finally { c.saveSettings({ autoUpdate: false, updates: true }); fs.rmSync(F, { force: true }); fs.rmSync(path.join(c.DATA, 'update'), { recursive: true, force: true }); }
+  },
+  async 'trust: after an update Codex reminds the person, never does it for them, and the first message that WisePick sees ends it'() {
+    const r = await import('../plugins/wisepick/server/rules.mjs'), f = path.join(process.env.CODEX_HOME, 'AGENTS.md'), was = fs.existsSync(f) ? fs.readFileSync(f) : null;
+    try {
+      fs.writeFileSync(f, '# mine\n'); r.setTrust(true, Date.parse('2027-01-01')); const t = fs.readFileSync(f, 'utf8'); assert.match(t, /^# mine/); assert.match(t, /before 2027-01-08/); assert.match(t, /never do it for them/); r.setTrust(true, Date.parse('2027-01-01')); assert.equal(fs.readFileSync(f, 'utf8'), t);
+      const last = path.join(c.DATA, 'hook-last.json'), old = fs.existsSync(last) && fs.readFileSync(last); fs.writeFileSync(last, '{"last":"x","version":"1.0.0"}');
+      spawnSync(process.execPath, [path.join(SERVER, 'prompt-hook.mjs')], { input: JSON.stringify({ session_id: 'tr', prompt: 'thanks', transcript_path: null }), env: process.env, encoding: 'utf8' }); assert.equal(fs.readFileSync(f, 'utf8'), '# mine\n'); if (old) fs.writeFileSync(last, old); else fs.rmSync(last, { force: true });
+    } finally { if (was) fs.writeFileSync(f, was); else fs.rmSync(f, { force: true }); fs.rmSync(`${f}.bak-wisepick-rules`, { force: true }); }
+    const all = ['update.mjs', 'rules.mjs', 'prompt-hook.mjs', 'server.mjs', 'config.mjs'].map(x => fs.readFileSync(path.join(SERVER, x), 'utf8')).join('') + fs.readFileSync(path.join(SERVER, '..', '..', '..', 'setup.mjs'), 'utf8'); assert.doesNotMatch(all, /trusted_hash|trusted_content_hash|hooks\.state|bypass-hook-trust/); // trusting stays the person's own click
   },
   async 'starter skills: offered once after the first message, one yes adds the missing ones, a no is kept, and one that fails does not stop the others'() {
     const home = path.join(T, 'starter-home'), at = id => fs.existsSync(path.join(home, '.codex', 'skills', id, 'SKILL.md')), coachFile = path.join(home, 'data', 'coach.json'), ids = ['frontend-design', 'web-design-guidelines', 'wait-what'];

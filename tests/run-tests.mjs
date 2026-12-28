@@ -204,10 +204,10 @@ const tests = {
     let i = 0; const go = (prompt, o = {}) => h.onPrompt({ session_id: 'les' + ++i, transcript_path: newChat(`les${i}.jsonl`, 'Codex Desktop'), prompt, model: 'gpt-6.2-sol', ...o }, { ask: never }), text = o => o?.hookSpecificOutput?.additionalContext || '';
     for (const model of ['gpt-6.2-sol', 'gpt-6.3-astra']) { // the message of somebody who does not know what is wrong
       wipe(); const o = await go('fix this payment issue', { model }); assert.notEqual(o.decision, 'block');
-      assert.match(text(o), /^WisePick lesson\. First do the whole request as it is, without asking for a better message.*test mode only.*"Learn from this".*\*\*Cause:\*\*.*Try it yourself.*A useful detail next time.*what should happen/s); assert.ok(text(o).split(/\s+/).length < 220);
+      assert.match(text(o), /^WisePick lesson\. First do the whole request as it is, without asking for a better message.*test mode only.*"Learn from this".*\*\*Cause:\*\*.*Try it yourself.*A useful detail next time.*what should happen/s); assert.ok(text(o).split(/\s+/).length < 340);
     }
     const again = { session_id: 'les-same', transcript_path: newChat('les-same.jsonl', 'Codex Desktop') }; wipe();
-    assert.match(text(await go('add a dark mode', again)), /How it works/); assert.doesNotMatch(text(await go('the menu is broken now', again)), /WisePick lesson/); // once per chat
+    assert.match(text(await go('add a dark mode', again)), /Big idea/); assert.doesNotMatch(text(await go('the menu is broken now', again)), /WisePick lesson/); // once per chat
     // Seen in real use: "language test" is not a way to check the work, Codex repeated the lesson in later answers, and it kept quiet about a second cause.
     for (const p of ['answers are getting lost in the language test fix it', 'take test b does not open', 'the check box does not tick']) assert.ok(!L.shown(p).includes('check'), p);
     for (const p of ['add a dark mode and test it in the browser', 'fix the login, run the tests after', 'fix the total. check that 2 items show 400', 'fix this and make sure mobile works']) assert.ok(L.shown(p).includes('check'), p);
@@ -557,7 +557,7 @@ const tests = {
     body = JSON.stringify({ version: '99.0.0', news: ['  a\n b ', 5, 'x'.repeat(500), 'c', 'd'], page: 'https://bad.example' });
     await u.check(get, t + 1000); assert.equal(n, 1); await u.check(get, t + day); assert.equal(n, 2);
     const s = u.update(); assert.equal(s.version, '99.0.0'); assert.match(u.help(), /issues/); assert.deepEqual(s.news.map(x => x.length), [3, 140, 1]); assert.match(s.page, /^https:\/\/github\.com\/vigneshm-builds\/Wisepick-codex\//);
-    body = null; await u.check(get, t + 2 * day); assert.equal(u.update().version, '99.0.0'); // offline keeps what was known
+    body = null; await u.check(get, t + 2 * day); assert.equal(u.update().version, '99.0.0'); { const m = n; await u.check(get, t + 2 * day + 1000); assert.equal(n, m); await u.check(get, t + 2 * day + 3_601_000); assert.equal(n, m + 1); } // offline keeps what was known, and asks again after an hour
     body = JSON.stringify({ version: c.VERSION }); await u.check(get, t + 3 * day); assert.equal(u.update(), null);
     for (const bad of ['nope', '{"version":"<b>1"}', '[]']) { body = bad; await u.check(get, t + 10 * day * (n + 1)); assert.equal(u.update(), null); }
     c.saveSettings({ updates: false }); const was = n; await u.check(get, t + 900 * day); assert.equal(n, was); c.saveSettings({ updates: true });
@@ -640,7 +640,7 @@ const tests = {
   },
   async 'lessons: the first real request counts, a statement does not use one up, and "Now" needs a check'() {
     const L = await import('../plugins/wisepick/server/lesson.mjs'), mem = () => ({ habits: [], lessons: [], told: {} }), at = Date.now(), say = (c, prompt, first, n) => L.lesson(c, { prompt, chat: 'x', first, now: at + n });
-    for (const p of ['Open the WisePick panel', 'hi', 'This is my first project']) { const c = mem(); assert.equal(say(c, p, true, 0), ''); assert.match(say(c, 'build me a todo list', false, 1), /How it works/, p); assert.equal(c.habits.length, 1); assert.equal(say(c, 'fix this payment issue', false, 2), ''); }
+    for (const p of ['Open the WisePick panel', 'hi', 'This is my first project']) { const c = mem(); assert.equal(say(c, p, true, 0), ''); assert.match(say(c, 'build me a todo list', false, 1), /Big idea/, p); assert.equal(c.habits.length, 1); assert.equal(say(c, 'fix this payment issue', false, 2), ''); }
     { const c = mem(); assert.ok(say(c, 'The quiz has ten questions', true, 0)); assert.match(say(c, 'timer keeps running', false, 1), /\*\*Cause:/); assert.equal(c.lessons.length, 1); assert.equal(say(c, 'login just spins', false, 2), ''); }
     { const c = mem(); say(c, 'undo that', true, 0); assert.equal(say(c, 'build me a todo list', false, 1), ''); } // only messages that are about WisePick or the project itself wait for the first request
     for (const w of ['bug', 'maybe']) assert.match(L.words(w, null, false, false), /"Now:" only if you saw it run, otherwise "What should happen:"/); for (const t of [L.words('build', null, false, false), L.words('bug', null, false, true)]) assert.doesNotMatch(t, /Now:/);
@@ -653,7 +653,21 @@ const tests = {
     for (const p of ['make the heading blue and add a note counter', 'fix the typo and add a login page', 'change the title, then build a contact form']) assert.equal(L.kind(p), 'build', p);
     for (const p of ['make the heading blue', 'fix the typo and add a comma', 'make the heading blue and add a subtitle in the same colour', 'change the title to My shop']) assert.equal(L.kind(p), null, p);
     assert.equal(say('add a search box', 4, { every: false }), ''); assert.equal(c1.lessons.length, 1); // short ones do not use up the three full lessons
-    for (const w of ['bug', 'build', 'maybe']) for (const m of [true, false]) for (const y of [true, false]) assert.ok(L.short(w, m, y).split(/\s+/).length < 110);
+    for (const w of ['bug', 'build', 'maybe']) for (const m of [true, false]) for (const y of [true, false]) assert.ok(L.short(w, m, y).split(/\s+/).length < 165);
+  },
+  async 'big ideas: every real job asks for the idea it used, yes and tiny edits get none, and none comes twice'() {
+    const L = await import('../plugins/wisepick/server/lesson.mjs'), C = await import('../plugins/wisepick/server/concepts.mjs'), at = Date.now();
+    const go = (prompt, first, concepts = []) => L.lesson({ habits: [], lessons: [], told: {}, concepts }, { prompt, chat: 'i', first, every: true, now: at });
+    for (const p of ['build me a todo app with login', 'need a navbar', 'navbar pls', 'dark mode', 'push this to github', 'install tailwind', 'deploy this to vercel', 'my login button is not working fix it', 'the page is blank']) for (const f of [true, false]) { const t = go(p, f); assert.match(t, /Big idea: NAME/, p); assert.match(t, /really used/, p); assert.match(t, /the answer that finishes the job/, p); }
+    for (const p of ['yes', 'yes do it', 'ok', 'continue', 'go ahead', 'option 2', 'next', 'do all of them', 'the second one please', 'thanks', 'fix the typo in the heading', 'change the button color to blue', 'rename app.js to main.js', 'what is an api', 'explain this code', 'I need help', 'i need some advice', 'Update wisepick', 'install the wisepick skill grill-me', 'great menu', 'commit', 'my login works', 'what about the cart']) assert.equal(go(p, false), '', p);
+    assert.equal(L.kind('need a navbar'), null); assert.equal(L.kind('install tailwind'), null); // only the lesson counts these, so skills and routing stay as they were
+    assert.match(go('my cart forgets everything when i refresh', false), /State \(what the app remembers/); const t = go('my cart forgets everything when i refresh', false, ['State']); assert.doesNotMatch(t, /State \(/); assert.match(t, /Already explained.*State/);
+    for (const x of C.CONCEPTS) { assert.ok(x.say.split(' ').length <= 26, x.name); assert.match(x.name, /^[A-Za-z][A-Za-z ,]{1,38}[A-Za-z]$/); }
+    const all = C.CONCEPTS.map(x => x.name), long = p => go(p, true, all).split(/\s+/).length; assert.ok(long('fix the payment error in my login form') < 340); assert.ok(go('add a login form with a database', false, all.slice(5)).split(/\s+/).length < 230);
+    const f = path.join(T, 'ideas.jsonl'), row = (role, text) => JSON.stringify({ type: 'response_item', payload: { type: 'message', role, content: [{ type: 'output_text', text }] } });
+    fs.writeFileSync(f, [row('assistant', 'Done.\n**Learn from this. Big idea: Browser storage.** It is a note.'), row('developer', '"**Learn from this. Big idea: NAME.**"'), row('user', 'Big idea: a shop'), row('assistant', '- **Big idea: HTML, CSS and JavaScript.** Walls.'), row('assistant', '**Big idea:** Components')].join('\n') + '\n');
+    assert.deepEqual(C.explained(f), ['Browser storage', 'HTML, CSS and JavaScript', 'Components']); assert.deepEqual(C.remember(['Component'], C.explained(f)), ['Component', 'Browser storage', 'HTML, CSS and JavaScript']); assert.equal(C.remember([], Array.from({ length: 80 }, (_, i) => 'Idea ' + 'x'.repeat(i))).length, 60);
+    const k = await import('../plugins/wisepick/server/coach.mjs'); assert.match(k.teachAfter({ prompt: 'my cart forgets everything when i refresh', chat: 'i9', file: f, first: false, every: true, now: at }), /Already explained.*Browser storage/); assert.ok(k.coach().concepts.includes('Components')); k.save({ ...k.coach(), concepts: [] });
   },
   async 'clear answers: the style comes once per chat, again after the chat was shortened, and never over a form they ask for'() {
     const luna = async () => { throw new Error('off'); }, go = async (id, prompt, f) => (await h.onPrompt({ session_id: id, transcript_path: f || newChat(id + '.jsonl', 'Codex Desktop'), model: 'gpt-6.2-sol', cwd: T, prompt }, { ask: luna }))?.hookSpecificOutput?.additionalContext || '';

@@ -23,9 +23,10 @@ export async function check(get = fetch, now = Date.now()) {
   if (!settings().updates || Math.abs(now - (read().at || 0)) < DAY) return; // abs: a clock that was set back must not silence this
   note({ at: now }); // noted first, so several open chats do not all ask
   try {
-    const r = await get(LATEST, { signal: AbortSignal.timeout(10_000) }); if (!r.ok) return;
-    const latest = clean(JSON.parse((await r.text()).slice(0, 5000))); if (latest) note({ latest });
-  } catch { /* offline: try again tomorrow */ }
+    const r = await get(LATEST, { signal: AbortSignal.timeout(10_000) }), latest = r.ok && clean(JSON.parse((await r.text()).slice(0, 5000)));
+    if (latest) return note({ latest });
+  } catch { /* offline, or GitHub did not answer */ }
+  note({ at: now - DAY + 60 * MINUTE }); // no answer: again in an hour, not tomorrow
 }
 export const help = () => (read().latest ? `${REPO}/issues/new/choose` : null); // only once the public page has answered
 

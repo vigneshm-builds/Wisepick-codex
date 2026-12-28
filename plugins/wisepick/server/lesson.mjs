@@ -1,5 +1,6 @@
 // The lesson at the end of an answer. Nothing is held back: Codex does the job as it was asked, and only then adds a few lines about what it really found.
 // Everything here is decided on this computer, from the message alone, so it needs no extra model call.
+import { hints } from './concepts.mjs';
 const WORK = /\b(fix|solve|debug|repair|add|make|build|create|change|update|remove|delete|implement|improve|write|refactor|move|connect|set ?up|finish|clean up|convert|replace|speed up|redesign|deploy|enable|disable|show (the|a|an|all|my|only))\b|\b(i|we)( also| really)?( want| need|'d like| would like)\b(?! (to (know|understand|learn|ask|see (if|how|why|what)|talk|discuss)|help|advice|(an? |some |your )?(\w+ )?(explanation|ideas?|opinions?|advice|summary|list|plan)\b))/; // "I want a history page" asks for work too
 const BUG = /\b(fix|solve|debug|repair)\b|\b(crash(es|ed|ing)?|broken|fails?|failing|failed)\b|\b(there('s| is| are)|i('m| am)? (get|got|getting|see|have)|it|gives?|shows?|throws?|has|with|an?|this) (me )?(an? |the |some )?(\w+ )?(bugs?|errors?|issues?|problems?)\b|(\b(not|stopped|stops|won'?t|can'?t|cannot)|n'?t) (work|wrk|wrok|load|open|show|respond|sav|pay|send|updat)\w*/;
 // What people see when something is wrong, without the word "bug".
@@ -50,6 +51,18 @@ export function kind(prompt) {
   if (TINY.test(p) && (START.test(p) || /\b(typos?|spelling|wording)\b/.test(p)) && !/\b(bug|error|crash\w*|broken|fail\w*)\b/.test(p)) return also(p) ? 'build' : null; // nothing to learn from a typo
   return BUG.test(p) || (SEEN.test(p) && !NEW.test(p)) ? 'bug' : WORK.test(p) || /^(put|let|allow|give|set|turn)\b.{8,}/.test(p) ? 'build' : p.split(' ').length >= 4 && !OTHER.test(p) && (LIMIT.test(p) || (!ABOUT.test(p) && !FINE.test(p))) ? 'maybe' : null;
 }
+// "need a navbar" and "push this to github" are jobs with an idea to learn too. Only the lesson counts them, so nothing else changes.
+const WISH_SHORT = /^((i |we )?need|want) (a|an|some|the|my|to)?\b.{3,}/, SHIP = /^(push|publish|install|host|commit)\b.{4,}/;
+const PART = /\b(nav ?bar|menu|footer|header|side ?bar|forms?|search( ?(bar|box))?|dark ?mode|log ?in|sign ?up|page|pop ?up|modal|slider|carousel|gallery|map|chat|cart|database|chart|filters?|upload|notifications?|animations?|dashboard|profile)$/;
+const OURS = /^(update|install|open|remove|uninstall|add|check|publish|push)\b.{0,20}\b(wisepick|skills?|plugins?)\b/;
+const PICK = /^(yes,? )?(the )?(first|second|third|last|other) (one|option)( please| pls)?\W*$/; // an answer, not a new job
+export function job(prompt) {
+  const p = clean(prompt); if (OURS.test(p) || PICK.test(p)) return null;
+  const k = kind(prompt); if (k || !p || asking(p) || EXACT.test(p) || TINY.test(p) || LOOK.test(p) || FINE.test(p)) return k;
+  if (WISH_SHORT.test(p) && !/\b(help|advice|ideas?|know|understand|learn|explanation|time|break)\b/.test(p)) return 'build';
+  const bare = p.replace(/\W*\b(pls|plz|please)\W*$/, '');
+  return SHIP.test(p) || (bare.split(' ').length <= 3 && PART.test(bare) && !OTHER.test(p)) ? 'build' : null;
+}
 const DAY = 86_400_000, PER_DAY = 3;
 export const known = (c, id) => { const last = c.habits.slice(-5); return last.length >= 3 && last.filter(h => h.has.includes(id)).length >= 3; };
 
@@ -57,11 +70,11 @@ export const known = (c, id) => { const last = c.habits.slice(-5); return last.l
 // every: a full lesson when there is more to learn, and one or two sentences after every other job.
 export function lesson(c, o) {
   const full = fullLesson(c, o); if (full || !o.every) return full;
-  const what = kind(o.prompt); if (!what || looking(o.prompt)) return '';
-  return short(what, !!careful(o.prompt), asksWhy(o.prompt));
+  const what = job(o.prompt); if (!what || looking(o.prompt)) return '';
+  return short(what, !!careful(o.prompt), asksWhy(o.prompt), ideas(o.prompt, c.concepts));
 }
 function fullLesson(c, { prompt, chat, first, improved, now = Date.now() }) { // improved: they already saw a clearer version of their message
-  const what = kind(prompt);
+  const what = job(prompt);
   // Opening the panel, "hi" or "this is my first project" is not a request yet, so the next message still counts as the first one.
   if (!what && first && (ADMIN.test(prompt) || ABOUT.test(clean(prompt)))) (c.told[chat] ??= { at: now }).start = 1;
   if (!what || (what === 'build' && looking(prompt))) return '';
@@ -78,17 +91,26 @@ function fullLesson(c, { prompt, chat, first, improved, now = Date.now() }) { //
   if (!focus && (what === 'build' || today.some(l => l.bug))) return '';
   told.lesson = 1; if (what === 'maybe') told.maybe = now; else delete told.maybe;
   c.lessons = [...past, { at: now, habit: improved ? null : focus?.id || null, bug: what !== 'build' }].slice(-40);
-  return words(what, improved ? null : focus, !!careful(prompt), asksWhy(prompt), improved);
+  return words(what, improved ? null : focus, !!careful(prompt), asksWhy(prompt), ideas(prompt, c.concepts));
 }
 // "Now" is a promise. Codex often cannot open the app, and then it only knows what should happen.
 const SEEN_NOW = '"Before:" what went wrong, "Now:" only if you saw it run, otherwise "What should happen:".';
-const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', `- **Try it yourself:** what to click, ${SEEN_NOW}`], NEWS = ['- **How it works:** one technical idea behind what you built, using a name from this code.', '- **Try it yourself:** the clicks that show it works.'];
+const FIX = ['- **Cause:** what was wrong and where, only if confirmed.', `- **Try it yourself:** what to click, ${SEEN_NOW}`], NEWS = ['- **Try it yourself:** the clicks that show it works.'];
 const WHY_ONLY = ['- **Cause:** what is wrong and where, only if confirmed.', '- **See it yourself:** what to click to see the problem. Say it is fixed only if you fixed it.'];
-const EITHER = ['- **Cause:** what was wrong and where, only if confirmed. For something new instead **How it works:** one technical idea behind it.', `- **Try it yourself:** what to click. For a repair also ${SEEN_NOW}`];
-export const short = (what, money, why) => [
+const EITHER = ['- **Cause:** what was wrong and where, only if confirmed. Leave this one out for something new.', `- **Try it yourself:** what to click. For a repair also ${SEEN_NOW}`];
+// One big idea per job, chosen after the work, from what the job really used. The hints only keep the wording simple and right.
+export const ideas = (prompt, taught = []) => {
+  const h = hints(prompt, taught);
+  return ['The big idea is one basic programming concept that this job really used and that they will meet again. Choose it after the work.',
+    ...(h.length ? ['Likely ones, explained this simply: ' + h.map(x => `${x.name} (${x.say})`).join('; ') + '. Take another if it fits better.'] : []),
+    ...(taught.length ? [`Already explained, so better a new one: ${taught.slice(-12).join(', ')}.`] : [])].join(' ');
+};
+const LATER = 'If you must ask them something first, the lesson comes with the answer that finishes the job.';
+export const short = (what, money, why, idea = ideas('')) => [
   'WisePick short lesson. Do the whole request first.',
   ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
-  `Then end this answer with "**Learn from this:**" and one or two short sentences for somebody who has never coded, in everyday words, about what they can see: ${why || what === 'bug' ? 'the cause you confirmed, and the sign that would have shown it to them' : what === 'build' ? 'a choice you made for them and why, or one idea behind it, with a name from this code' : 'for a repair the cause you confirmed, for something new a choice you made for them and why'}. Pick what helps in their next job and is new in this chat.`,
+  `Then end this answer with "**Learn from this. Big idea: NAME.**" and two or three short sentences for somebody who has never coded. First the idea, compared with something from daily life. Then where this job used it, in what they can see: ${why || what === 'bug' ? 'the cause you confirmed, and the sign that would have shown it to them' : what === 'build' ? 'a choice you made for them and why' : 'for a repair the cause you confirmed, for something new a choice you made for them and why'}. No code and no unexplained technical words.`,
+  idea, LATER,
   `Do no extra steps for it. Leave it out if you ${why ? 'found no cause' : 'changed nothing'} or if there is nothing real to learn. Never include a password or key.`,
 ].join('\n');
 // Once per chat, because it stays in the chat. The form a person asks for always wins.
@@ -101,13 +123,14 @@ export const STYLE = [
   '- After a job, name one or two useful next steps, before any "Learn from this".',
 ].join('\n');
 export const wantsForm = prompt => EXACT.test(clean(prompt));
-export const words = (what, focus, money, why, later) => [
+export const words = (what, focus, money, why, idea = ideas('')) => [
   'WisePick lesson. First do the whole request as it is, without asking for a better message: find missing details in the project and say in one line what you assumed.',
   ...(why ? ['They want to know why. Explain the cause, and change code only if they also asked for that.'] : what !== 'build' ? ['A short report can fit several problems. Think of what the person sees, also after a refresh or lost connection. Fix what fits their words, and name in one line any other cause you saw and left alone.'] : []),
   ...(money ? ['Test payment changes in test mode only, never with a real charge.'] : []),
   'End this answer with the heading "Learn from this" and these bullets, each one or two short sentences in everyday words:',
+  '- **Big idea: NAME.** The idea, compared with something from daily life, and where this job used it. No unexplained technical words.',
   ...(why ? WHY_ONLY : what === 'bug' ? FIX : what === 'build' ? NEWS : EITHER),
   ...(focus ? [`- **A useful detail next time:** their message again in at most 35 words, now also saying ${focus.say}. Use only what they saw before you started, not the cause or the code.`] : []),
-  ...(later ? ['If you ask the person something first, leave the lesson out of that question and add it to the answer that finishes the job.'] : []),
+  idea, LATER,
   `Do no extra steps for the lesson. Leave it out if you ${why ? 'found no cause' : 'changed nothing'}, or if this chat already has one. A command only if nothing shows on screen, never your own new test. Never include a password or key.`,
 ].join('\n');

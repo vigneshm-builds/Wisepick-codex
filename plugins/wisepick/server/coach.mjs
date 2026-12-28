@@ -9,10 +9,11 @@ const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
 import { hasDesign, isSetUp } from './scenes.mjs';
 import { STYLE, lesson, wantsForm } from './lesson.mjs';
+import { explained, remember } from './concepts.mjs';
 
 const FILE = path.join(DATA, 'coach.json'), DAY = 86_400_000;
 export const EFFORT = { minimal: 'Minimal', low: 'Light', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max', ultra: 'Ultra' };
-const blank = () => ({ habits: [], lessons: [], done: [], practice: null, asked: {}, told: {}, tips: {}, known: {}, suggest: null });
+const blank = () => ({ habits: [], lessons: [], done: [], practice: null, asked: {}, told: {}, tips: {}, known: {}, concepts: [], suggest: null });
 // Up to 2.4.0 a list of model choices was kept, with the start of each message. Nobody needs it any more, so it goes away with the next save.
 export function coach() { try { const { picks, streak, ...c } = JSON.parse(fs.readFileSync(FILE, 'utf8')); return { ...blank(), ...c }; } catch { return blank(); } }
 export function save(c) {
@@ -88,7 +89,10 @@ export function hintOnly({ chat, prompt, compacted = false, ctx = 0, cwd = '', n
   save(c); return line;
 }
 // What Codex adds to the end of its answer, or ''.
-export function teachAfter(o) { const c = coach(), text = lesson(c, o); save(c); return text; }
+export function teachAfter(o) {
+  const c = coach(); try { if (o.file) c.concepts = remember(c.concepts, explained(o.file)); } catch { /* then an idea may come twice */ }
+  const text = lesson(c, o); save(c); return text;
+}
 // Added once per chat, and again after the chat was shortened, because the text may be gone then.
 export function styleFor({ prompt, chat, compacted, now = Date.now() }) {
   if (wantsForm(prompt)) return '';

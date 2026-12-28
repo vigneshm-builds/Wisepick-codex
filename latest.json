@@ -1,7 +1,7 @@
 {
-  "version": "2.13.1",
+  "version": "2.14.0",
   "news": [
-    "Very long chats are now summed up after a finished answer, so each step uses less. You can switch it off in Settings.",
-    "Before that, Codex notes what is done, what was decided and what is next."
+    "After every real job, Codex explains one big idea it used, such as a database or an API, in everyday words.",
+    "It remembers which ideas you met, so you keep getting new ones. \"Yes\", \"continue\" and tiny changes get no lesson."
   ]
 }

@@ -248,7 +248,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   }
   if (set.coach && asksForSkills(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
-  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', every: set.lessonEvery, now };
+  if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, file, first: !st?.ctx, improved: !!back && back.how !== 'no', every: set.lessonEvery, now };
   if (set.compact && extra.person && st?.window && (st.compacted || st.ctx >= st.window * (FULL - 10) / 100) && compactState() === 'on') extra.wrap = { chat: id, compacted: st.compacted, now };
   if (set.useSkills && extra.person) extra.skill = { prompt: back?.own || prompt, chat: id, j: fast, full: false, cwd, compacted: !!st?.compacted, now };
   if (set.clear && extra.person) extra.style = { prompt: back?.own || prompt, chat: id, compacted: !!st?.compacted, now };

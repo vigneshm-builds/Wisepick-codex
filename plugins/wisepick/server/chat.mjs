@@ -29,7 +29,8 @@ export function chatState(file) {
       if (ctx === null && head.includes('"compacted"')) compacted = true;
       if (!/"token_count"|"turn_context"/.test(head)) continue;
       const r = parse(lines[i]), p = r?.payload; if (!p) continue;
-      if (p.type === 'token_count' && ctx === null && p.info?.last_token_usage) { ctx = p.info.last_token_usage.input_tokens + (p.info.last_token_usage.output_tokens || 0); window = p.info.model_context_window || 0; at = Date.parse(r.timestamp); }
+      if (p.type === 'token_count' && ctx === null && p.info?.last_token_usage?.input_tokens) { // Codex writes a 0 right after it shortened a chat
+        ctx = p.info.last_token_usage.input_tokens + (p.info.last_token_usage.output_tokens || 0); window = p.info.model_context_window || 0; at = Date.parse(r.timestamp); }
       if (r.type === 'turn_context' && ctx !== null && !was) was = p.model;
       if (r.type === 'turn_context' && !model) { model = p.model; effort = p.effort || null; }
     }

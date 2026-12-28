@@ -759,7 +759,8 @@ const tests = {
       fs.writeFileSync(f, ''); cfg.setCompact(true);
       const big = chat('wrap-big.jsonl', { ctx: 210_000, at, model: 'gpt-6.2-sol' }); assert.doesNotMatch(await go('w0', big), /Where we are/); // no window known: say nothing
       fs.appendFileSync(big, use(210_000, 475_000)); assert.match(await go('w1', big), /Where we are/); assert.doesNotMatch(await go('w1', big), /Where we are/);
-      fs.appendFileSync(big, JSON.stringify({ type: 'compacted', payload: {} }) + '\n'); assert.doesNotMatch(await go('w1', big), /Where we are/); fs.appendFileSync(big, use(215_000, 475_000)); assert.match(await go('w1', big), /Where we are/);
+      fs.appendFileSync(big, JSON.stringify({ type: 'compacted', payload: {} }) + '\n' + JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-6.2-sol' } }) + '\n' + use(0, 475_000).replace('"output_tokens":10', '"output_tokens":0')); { const { chatState } = await import('../plugins/wisepick/server/chat.mjs'), s = chatState(big); assert.equal(s.compacted, true); assert.equal(s.ctx, 25_000); } // the order seen in a real chat: the 0 comes after it
+      assert.doesNotMatch(await go('w1', big), /Where we are/); fs.appendFileSync(big, use(215_000, 475_000)); assert.match(await go('w1', big), /Where we are/);
       const small = chat('wrap-small.jsonl', { ctx: 120_000, at, model: 'gpt-6.2-sol' }); fs.appendFileSync(small, use(120_000, 475_000)); assert.doesNotMatch(await go('w2', small), /Where we are/); fs.appendFileSync(small, use(120_000, 258_400)); assert.match(await go('w2', small), /Where we are/);
       cfg.setCompact(false); assert.doesNotMatch(await go('w3', small), /Where we are/); cfg.setCompact(true); c.saveSettings({ compact: false }); assert.doesNotMatch(await go('w4', small), /Where we are/);
     } finally { c.saveSettings({ compact: true }); if (was) fs.writeFileSync(f, was); else fs.rmSync(f, { force: true }); }

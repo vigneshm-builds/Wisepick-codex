@@ -1,7 +1,7 @@
 WISEPICK FOR CODEX
 
 Ask Codex for what you need, in your own words. It does the job, and then teaches you something
-about it. WisePick also helps you pick the right model and use less of your limit.
+about it. WisePick also helps you pick the right model. That saves the most if you often use Astra.
 It is a student project and is not made by OpenAI. Windows only.
 
 

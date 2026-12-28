@@ -1,6 +1,6 @@
 # WisePick for Codex
 
-**Use less of your Codex limit, pick the right model and skills, and learn Codex as you go.**
+**A friendly guide for people new to Codex: it helps you pick the right model and skills, and teaches you as you go.**
 
 A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a student project and is **not made by OpenAI**.
 
@@ -9,6 +9,16 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 <img src="docs/explore.png" width="32%" alt="The Explore tab: short cards that explain Codex">
 <img src="docs/skills.png" width="32%" alt="The Skills tab: 64 skills sorted by goal">
 </p>
+
+## Is it for you?
+
+- **You are new to Codex:** yes, that is who it is made for. It explains things in simple words while Codex does your work. We read the lessons in our tests and fixed what was wrong, but nobody has measured yet how much people learn from them.
+- **You often work on Astra:** it can save you a good part of your limit, because it gives ordinary big jobs to Sol. In our tests that was a third to a half cheaper, but slower.
+- **You already start on Sol:** do not expect it to save anything. The lessons and extra checks can even cost a little more.
+- **You want better code:** sometimes. Its rule to try things out before saying "done" found a problem that Sol had missed in one test project. On most ordinary small jobs we saw no difference. Always look at the result yourself.
+- **You know Codex well:** you probably do not need it.
+
+The biggest saving works without WisePick: start your chats on Sol, and use Astra only when Sol is stuck. We made and tested all of this ourselves, with one to four runs per job. [What we measured](#does-it-save-anything-what-we-measured)
 
 ## What it does
 
@@ -20,7 +30,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **44 short cards** explain models, commands, plugins, MCP, hooks, reading errors, choosing between options, putting a project online and more, each with an example.
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it warns you every time.
 
-**It saves your limit**
+**It helps you waste less of your limit**
 - **Lets another model help.** The model under your message stays the same, but Codex can give a job to another one. On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the job or the project is small. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
 - **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat probably had to be re-read at full price, a line says so with an estimate. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
 - **Makes your message clearer, if you want that.** Switch on "Make my message clearer". You press Enter once, and your message goes out at once. Codex gets a clearer version along with your own words, which always count. When something important is missing, such as what you see when it goes wrong, Codex first looks in your project and asks you in the chat only when it cannot find it. For a big new thing, it is also asked to try its own work and to say what it did not check. Do you want to see the clearer version first? Switch on "Show it to me before it is sent" too.
@@ -29,7 +39,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 - **Prints less.** Codex is asked to combine commands, print only what it needs, and read only the part of a file it needs.
 - **Lets a small model read.** Luna reads big files and gives your main model short notes with line numbers.
 
-**It makes the work better**
+**It guides the work**
 - **Offers three starter skills, once.** After your first message you can add a small set with one yes: Frontend Design (Anthropic), Web Design Guidelines (Vercel) and Wait What (Matt Pocock), which explains the last answer again in simple words. If you already have a design skill, it leaves Frontend Design out. "Not now" ends it.
 - **Offers a skill when one fits.** 64 reviewed skills, such as Taste for page design or HyperFrames for video. It never adds one by itself: its message gives you a short sentence to send if you want the skill, and Codex then asks for a final yes. If you already have the skill, it tells you when to try it and how to start it, at most once a day for each skill.
 - **Shows you three more ways to save tokens.** RTK, Ponytail and Caveman are well-known tools by other people. The Skills tab says what each one changes, gives you a message that lets Codex install it step by step, and shows how to undo it. WisePick has not checked their files and never installs them itself.
@@ -112,6 +122,8 @@ Stay in one chat for steps 2 to 4, then start a new chat for each ticket. Small 
 Reviewed does not mean risk-free. A skill gives Codex instructions, so look at its page if you are unsure. The skills belong to their makers: see [CREDITS.md](CREDITS.md).
 
 ## Does it save anything? What we measured
+
+**Short answer:** yes if you would otherwise work on Astra, no if you already start on Sol.
 
 Three small practice jobs on 24 December 2026, in real Codex, at list prices. Every run gave a correct result. Only 1 to 4 runs each, so read them as a rough guide.
 

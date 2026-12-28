@@ -16,6 +16,7 @@ INSTALL (about 2 minutes)
 4. Quit the ChatGPT app completely (also the icon near the clock) and open it again.
 5. In the app, go to Settings > Hooks. Read the WisePick hook and trust it.
    The advice does not work until you do this.
+   Is WisePick not in the list? Then the app was not fully closed: do step 4 again.
 6. Start a new Codex chat in your project.
 7. Type: Open the WisePick panel. If the top of the Today tab asks you to trust the hook, repeat
    step 5. If it does not, WisePick is working. It stays quiet when it has nothing useful to say.

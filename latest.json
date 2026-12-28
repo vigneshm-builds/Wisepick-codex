@@ -1,5 +1,5 @@
 {
-  "version": "2.13.0",
+  "version": "2.13.1",
   "news": [
     "Very long chats are now summed up after a finished answer, so each step uses less. You can switch it off in Settings.",
     "Before that, Codex notes what is done, what was decided and what is next."

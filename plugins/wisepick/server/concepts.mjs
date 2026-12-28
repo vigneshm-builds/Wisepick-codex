@@ -29,9 +29,11 @@ export const CONCEPTS = [
   { name: 'Cache', say: 'a copy kept for speed that can be out of date, like yesterday\'s newspaper', sign: /\b(cach\w*|old version|not updat\w*|still shows?|speed up|faster)\b/ },
   { name: 'Refactoring', say: 'making code tidier without changing what it does, like tidying a kitchen', sign: /\b(refactor\w*|clean ?up|tidy|unused|duplicate\w*|messy)\b/ },
 ];
+// Codex uses its own names too: "Event handlers", "Input validation". Those count as the same idea.
+const ALSO = { 'Event': /^event/, 'Input checking': /validation|^input/, 'State': /\bstate\b/, 'Browser storage': /local ?storage|browser (storage|memory)/, 'Database': /database/, 'Component': /component/, 'API': /\bapis?\b/, 'Waiting for data': /async|loading/, 'Login and permissions': /log ?in|authentication|authorization|permission/, 'Secret keys': /secret|api key|environment variable/, 'Function': /^functions?$/, 'Condition': /condition/, 'List and loop': /\bloops?\b|^lists?$/, 'Responsive design': /responsive|media quer/, 'Route': /\brout(e|es|ing)\b/, 'Error message': /error (message|handling)/, 'Edge case': /edge case/, 'Package': /package|librar|dependenc/, 'Automatic test': /\btest/, 'Git commit': /\bgit\b|commit|version control/, 'Putting an app online': /deploy|hosting/, 'Cache': /cach/, 'Refactoring': /refactor/, 'Frontend and backend': /front ?end|back ?end|client and server/, 'HTML, CSS and JavaScript': /\bcss\b|\bhtml\b/ };
 const same = (a, b) => a.toLowerCase().replace(/s\b/g, '') === b.toLowerCase().replace(/s\b/g, '');
 // Up to two likely ideas that were not explained yet, read from the message.
-export const hints = (prompt, taught = []) => { const p = String(prompt).toLowerCase(); return CONCEPTS.filter(c => c.sign.test(p) && !taught.some(t => same(t, c.name))).slice(0, 2); };
+export const hints = (prompt, taught = []) => { const p = String(prompt).toLowerCase(); return CONCEPTS.filter(c => c.sign.test(p) && !taught.some(t => same(t, c.name) || ALSO[c.name].test(t.toLowerCase()))).slice(0, 2); };
 
 // Which ideas were already explained in this chat: Codex writes them as "Big idea: Name".
 const IDEA = /Big idea:[\s*]*([A-Za-z][A-Za-z ,'\/-]{1,38}[A-Za-z])/g;

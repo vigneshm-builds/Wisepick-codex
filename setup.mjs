@@ -1,13 +1,13 @@
 // Installs, checks or removes WisePick. Backs up every file it changes.
 //   node setup.mjs preview | install | check | uninstall
-//   node setup.mjs compact on | off     (shortens every chat at 150k tokens)
+//   node setup.mjs compact on | off     (shortens a big chat after a finished answer)
 // Add --copy to install from a permanent copy, so the downloaded folder can be deleted afterwards.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { DATA, VERSION, findCodex, askLuna, settings, READER } from './plugins/wisepick/server/core.mjs';
+import { DATA, VERSION, findCodex, askLuna, settings, saveSettings, READER } from './plugins/wisepick/server/core.mjs';
 import { MARK, ourAgent, compactState, dropLine, setCompact, setEffort } from './plugins/wisepick/server/config.mjs';
 import { helpersOn, rulesState, setHelpers, setRules, setTrust, withoutHelpers, withoutRules, withoutTrust } from './plugins/wisepick/server/rules.mjs';
 import { titleOf, without } from './plugins/wisepick/server/prompt-hook.mjs';
@@ -107,7 +107,7 @@ if (cmd === 'preview' || cmd === 'install') {
   console.log(`${cmd === 'preview' ? 'This would' : 'Now'}:
 - add the WisePick plugin to Codex, from ${HERE}
 - add four helpers in ${path.join(HOME, 'agents')}: basic_worker and sol_worker (Sol), scout (Luna) and deep_thinker (Astra)
-- make Sol the model for helpers that do not name one
+- make Sol the model for helpers that do not name one${settings().compact && compactState() !== 'own' ? '\n- let Codex shorten a very long chat after a finished answer (a line in config.toml, with its own switch in Settings)' : ''}
 - add a short "WisePick" section${settings().rules ? ', six working rules' : ''}${settings().auto ? ' and the rules for using helpers' : ''} to ${rules}${hasOld() ? '\n- move your settings and progress over from Token Saver (the old name of this mod), then remove that old copy' : ''}${cleaned ? `\n- remove the old token-saving-mods hook from ${hooksFile}` : ''}`);
   if (cmd === 'preview') process.exit(0);
   let add = run('plugin', 'marketplace', 'add', HERE);
@@ -125,7 +125,7 @@ if (cmd === 'preview' || cmd === 'install') {
   write(rules, `${strip(read(rules) || '').trimEnd()}\n\n${BEGIN}\n${read(path.join(HERE, 'agents', 'AGENTS.block.md')).trim()}\n${END}\n`.trimStart());
   setRules(settings().rules); setHelpers(settings().auto); { let ran = ''; try { ran = JSON.parse(read(path.join(DATA, 'hook-last.json'))).version; } catch { /* a first install */ } setTrust(ran !== VERSION); } // off stays off when the person switched them off in the panel
   if (cleaned) write(hooksFile, cleaned);
-  setHelper(true);
+  setHelper(true); if (settings().compact) setCompact(true); // off stays off
   if (hadOld && !removeOld()) { console.error('\nWisePick is in, but the old Token Saver could not be removed, so both would run. Quit the ChatGPT app fully (also from the system tray) and run this again.'); process.exit(2); }
   if (HERE.toLowerCase() === APP.toLowerCase() && fs.existsSync(path.join(BEFORE, 'plugins', 'wisepick'))) try { fs.rmSync(BEFORE, { recursive: true, force: true }); } catch { /* in use: harmless leftovers */ }
   console.log(`
@@ -146,7 +146,7 @@ If you do not see the panel: Show tabs (top right), the three dots next to "Open
   console.log(`${helpersOn() ? 'ON  ' : 'OFF '} Automatic helpers`);
   try { const r = await askLuna('What is the code word?', '1\tThe code word is maple.'); line(/maple/i.test(r.text), `${READER} answered`); } catch (e) { line(false, `Luna: ${e.message}`); }
 } else if (cmd === 'compact') {
-  console.log(setCompact(process.argv[3] !== 'off'));
+  const on = process.argv[3] !== 'off'; saveSettings({ compact: on }); console.log(setCompact(on));
 } else if (cmd === 'uninstall') {
   run('plugin', 'remove', ID); run('plugin', 'marketplace', 'remove', 'wisepick-local');
   for (const a of AGENTS) { const f = path.join(HOME, 'agents', a); const cur = read(f); if (cur !== null && (cur === read(path.join(HERE, 'agents', a)) || ourAgent(a, cur))) fs.rmSync(f); }

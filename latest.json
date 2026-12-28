@@ -1,7 +1,7 @@
 {
-  "version": "2.12.0",
+  "version": "2.13.0",
   "news": [
-    "Codex now uses a fitting skill by itself, if you already have it. One per job, none for small fixes. \"No skills\" leaves it out.",
-    "New rule for Codex: change, read and run only what the job needs."
+    "Very long chats are now summed up after a finished answer, so each step uses less. You can switch it off in Settings.",
+    "Before that, Codex notes what is done, what was decided and what is next."
   ]
 }

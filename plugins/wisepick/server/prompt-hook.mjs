@@ -11,8 +11,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { setTrust } from './rules.mjs';
+import { FULL, compactState } from './config.mjs';
 import { updateLine } from './update.mjs';
-import { hintOnly, sentence, skillFor, designSkill, starterLine, styleFor, switched, teach, teachAfter, welcome } from './coach.mjs';
+import { hintOnly, sentence, skillFor, wrapUp, designSkill, starterLine, styleFor, switched, teach, teachAfter, welcome } from './coach.mjs';
 import { kind as jobKind, careful, tiny } from './lesson.mjs';
 import { agreed, along, answered, improve, question, worth } from './improve.mjs';
 import { secret } from './secrets.mjs';
@@ -187,8 +188,9 @@ async function decide(e, opts, extra) {
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
   let skill = null; try { skill = extra.skill ? skillFor(extra.skill) : null; } catch {} // a skill is a bonus: without it the message goes out as usual
   if (skill) out = { ...out, systemMessage: [out?.systemMessage || 'WisePick:', skill.line].join(out?.systemMessage ? '\n' : ' ') };
+  let wrap = ''; try { wrap = extra.wrap ? wrapUp(extra.wrap) : ''; } catch {}
   const repair = !skill && extra.person && jobKind(String(e.prompt || '')) === 'bug' && !wantsLook(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
-  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, skill?.order, extra.style && styleFor(extra.style), learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
+  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, skill?.order, extra.style && styleFor(extra.style), learn, learn.includes(extra.careful) ? '' : extra.careful, repair, wrap].filter(Boolean).join('\n\n');
   return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
@@ -247,6 +249,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   if (set.coach && asksForSkills(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
   if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', every: set.lessonEvery, now };
+  if (set.compact && extra.person && st?.window && (st.compacted || st.ctx >= st.window * (FULL - 10) / 100) && compactState() === 'on') extra.wrap = { chat: id, compacted: st.compacted, now };
   if (set.useSkills && extra.person) extra.skill = { prompt: back?.own || prompt, chat: id, j: fast, full: false, cwd, compacted: !!st?.compacted, now };
   if (set.clear && extra.person) extra.style = { prompt: back?.own || prompt, chat: id, compacted: !!st?.compacted, now };
   const mark = `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`;

@@ -13,7 +13,7 @@ const SETTINGS = path.join(DATA, 'settings.json'), SAFE = path.join(DATA, 'setti
 const NOTES = path.join(DATA, 'notes');
 const EMPTY = path.join(DATA, 'empty');
 
-export const VERSION = '2.12.0';
+export const VERSION = '2.13.0';
 export const READER = 'gpt-6-luna';
 // USD per million tokens, OpenAI's list prices as published in December 2026.
 export const PRICES = {
@@ -26,7 +26,7 @@ export const PRICES = {
   'gpt-6-sol': { in: 2, cached: 0.2, out: 10 },
   'gpt-6-astra': { in: 10, cached: 1, out: 50 },
 };
-const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, lessonEvery: true, clear: true, improve: false, improveAsk: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, autoUpdate: false, useSkills: true, minTokens: 2000 };
+const DEFAULTS = { reader: true, router: true, coach: true, tips: true, lesson: true, lessonEvery: true, clear: true, improve: false, improveAsk: false, ask: false, every: false, auto: true, rules: true, map: true, updates: true, autoUpdate: false, useSkills: true, compact: true, minTokens: 2000 };
 const CHUNK_CHARS = 360_000; // about 90k to 180k tokens, inside Luna's window
 const MAX_CHARS = CHUNK_CHARS * 3;
 const CALL_MS = 100_000;
@@ -34,7 +34,7 @@ const CALL_MS = 100_000;
 const ensure = d => fs.mkdirSync(d, { recursive: true });
 export const est = s => Math.round((typeof s === 'number' ? s : s.length) / 4);
 
-const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'lessonEvery', 'clear', 'improve', 'improveAsk', 'ask', 'every', 'auto', 'rules', 'map', 'updates', 'autoUpdate', 'useSkills'];
+const SWITCHES = ['reader', 'router', 'coach', 'tips', 'lesson', 'lessonEvery', 'clear', 'improve', 'improveAsk', 'ask', 'every', 'auto', 'rules', 'map', 'updates', 'autoUpdate', 'useSkills', 'compact'];
 // [] or "router": "no" is not something WisePick wrote, so such a file counts as damaged.
 const sound = s => !!s && typeof s === 'object' && !Array.isArray(s) && SWITCHES.some(k => k in s) && SWITCHES.every(k => !(k in s) || typeof s[k] === 'boolean') && (!('minTokens' in s) || Number.isInteger(s.minTokens));
 export function settings() {

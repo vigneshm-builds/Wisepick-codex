@@ -745,10 +745,24 @@ const tests = {
   },
   'shorter chats: our line is added and removed, a limit the person set is left alone'() {
     const f = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(f) ? fs.readFileSync(f) : null;
-    fs.writeFileSync(f, 'model = "x"\n[a]\nb = 1\n'); cfg.setCompact(true); assert.match(fs.readFileSync(f, 'utf8'), /^model_auto_compact_token_limit = 150000 # added by wisepick\nmodel/); assert.equal(cfg.compactState(), 'on');
+    fs.writeFileSync(f, 'model = "x"\n[a]\nb = 1\n'); cfg.setCompact(true); assert.match(fs.readFileSync(f, 'utf8'), /^model_post_turn_compact_threshold_percent = 53 # added by wisepick\nmodel/); assert.equal(cfg.compactState(), 'on');
     cfg.setCompact(false); assert.equal(fs.readFileSync(f, 'utf8'), 'model = "x"\n[a]\nb = 1\n');
-    fs.writeFileSync(f, 'model_auto_compact_token_limit = 9\n'); assert.match(cfg.setCompact(true), /left alone/); assert.equal(cfg.compactState(), 'own');
+    for (const own of ['model_auto_compact_token_limit = 9\n', 'model_post_turn_compact_threshold_percent = 0\n']) { fs.writeFileSync(f, own); assert.match(cfg.setCompact(true), /left alone/); assert.equal(cfg.compactState(), 'own'); assert.equal(fs.readFileSync(f, 'utf8'), own); }
+    fs.writeFileSync(f, 'model_auto_compact_token_limit = 150000 # added by wisepick\nmodel = "x"\n'); assert.equal(cfg.compactState(), 'off'); cfg.setCompact(true); assert.equal(fs.readFileSync(f, 'utf8'), 'model_post_turn_compact_threshold_percent = 53 # added by wisepick\nmodel = "x"\n'); // the line from before 2.13.0 goes
     if (was) fs.writeFileSync(f, was); else fs.rmSync(f);
+  },
+  async 'shorter chats: a big chat ends with where we are, once, and again after it was shortened'() {
+    const f = path.join(process.env.CODEX_HOME, 'config.toml'), was = fs.existsSync(f) ? fs.readFileSync(f) : null, at = Date.now(), c = await import('../plugins/wisepick/server/core.mjs');
+    const use = (n, window) => JSON.stringify({ timestamp: new Date(at - 1000).toISOString(), type: 'event_msg', payload: { type: 'token_count', info: { last_token_usage: { input_tokens: n, cached_input_tokens: 0, output_tokens: 10 }, model_context_window: window } } }) + '\n';
+    const go = async (id, file) => (await h.onPrompt({ session_id: id, transcript_path: file, model: 'gpt-6.2-sol', prompt: 'add a print button to the results page' }, { ask: async () => { throw new Error('off'); }, now: at }))?.hookSpecificOutput?.additionalContext || '';
+    try {
+      fs.writeFileSync(f, ''); cfg.setCompact(true);
+      const big = chat('wrap-big.jsonl', { ctx: 210_000, at, model: 'gpt-6.2-sol' }); assert.doesNotMatch(await go('w0', big), /Where we are/); // no window known: say nothing
+      fs.appendFileSync(big, use(210_000, 475_000)); assert.match(await go('w1', big), /Where we are/); assert.doesNotMatch(await go('w1', big), /Where we are/);
+      fs.appendFileSync(big, JSON.stringify({ type: 'compacted', payload: {} }) + '\n'); assert.doesNotMatch(await go('w1', big), /Where we are/); fs.appendFileSync(big, use(215_000, 475_000)); assert.match(await go('w1', big), /Where we are/);
+      const small = chat('wrap-small.jsonl', { ctx: 120_000, at, model: 'gpt-6.2-sol' }); fs.appendFileSync(small, use(120_000, 475_000)); assert.doesNotMatch(await go('w2', small), /Where we are/); fs.appendFileSync(small, use(120_000, 258_400)); assert.match(await go('w2', small), /Where we are/);
+      cfg.setCompact(false); assert.doesNotMatch(await go('w3', small), /Where we are/); cfg.setCompact(true); c.saveSettings({ compact: false }); assert.doesNotMatch(await go('w4', small), /Where we are/);
+    } finally { c.saveSettings({ compact: true }); if (was) fs.writeFileSync(f, was); else fs.rmSync(f, { force: true }); }
   },
   'update: our own older helper files are replaced, a helper the person wrote is kept and stops the install before anything changes'() {
     const now = fs.readFileSync(path.join(SERVER, '..', '..', '..', 'agents', 'deep_thinker.toml'), 'utf8');

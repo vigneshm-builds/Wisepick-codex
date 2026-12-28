@@ -102,6 +102,11 @@ export function skillFor({ prompt, chat, j, full, cwd, compacted, helper, now = 
   if (t.used?.[s.id]) return null;
   t.used = { ...t.used, [s.id]: 1 }; save(c); return { id: s.id, order: order(s, helper), line: toldSkill(s) };
 }
+// A big chat will be summed up soon after an answer. What the last answer says plainly is easier to keep. Once, and again after the chat was shortened.
+export function wrapUp({ chat, compacted, now = Date.now() }) {
+  const c = coach(), t = c.told[chat] ??= { at: now }; if (compacted) { if (t.wrap) { delete t.wrap; save(c); } return ''; }
+  if (t.wrap) return ''; t.wrap = 1; save(c); return 'WisePick: this chat is long, and Codex may shorten it to a summary after an answer. Do the job as usual. Then end with "Where we are", at most four short lines: what is done, what was decided, what is next, and any rule the person gave that still counts.';
+}
 export function declined(id, now = Date.now()) { const c = coach(); c.asked[id] = now + 14 * DAY; save(c); }
 export function learned({ lesson, practice }) {
   const c = coach();

@@ -22,10 +22,15 @@ const blob = b => crypto.createHash('sha1').update(`blob ${b.length}\0`).update(
 export function hasPlugin(name) { // a whole plugin that is installed and on
   try { return new RegExp(`^\\[plugins\\."${name}@[^\\]]*\\]\\s*\\n\\s*enabled\\s*=\\s*true`, 'm').test(fs.readFileSync(path.join(CODEX_HOME, 'config.toml'), 'utf8')); } catch { return false; } // no config yet
 }
+const ROOTS = () => [ROOT, path.join(os.homedir(), '.agents', 'skills')], ALSO = { 'react-best-practices': ['vercel-react-best-practices'], 'frontend-design': ['anthropic-frontend-design'], 'supabase-best-practices': ['supabase-postgres-best-practices'] }; // the same skill, added under its maker's name
+export function pathOf(id) { // the skill's own file on this computer. A skill inside a plugin has none here: Codex finds that one by itself
+  for (const r of ROOTS()) for (const n of [id, ...(ALSO[id] || [])]) { const f = path.join(r, n, 'SKILL.md'); if (fs.existsSync(f)) return f.replace(/\\/g, '/'); }
+  return null;
+}
 export function where(id) { // 'ours' (added here), 'yours' (already on this computer) or null
   const s = entry(id); if (!s) return null;
   if ([OURS, OLD.skillMark].some(m => fs.existsSync(path.join(ROOT, id, m)))) return 'ours';
-  for (const r of [ROOT, path.join(os.homedir(), '.agents', 'skills')]) if (fs.existsSync(path.join(r, id, 'SKILL.md'))) return 'yours';
+  if (pathOf(id)) return 'yours';
   return s.plugin && hasPlugin(s.plugin) ? 'yours' : null;
 }
 const from = s => ({ repo: s.repo || LIST.repo, commit: s.commit || LIST.commit });

@@ -9,7 +9,7 @@ import { EXPLORE } from './tips.mjs';
 const FILE = path.join(CODEX_HOME, 'AGENTS.md'), OVERRIDE = path.join(CODEX_HOME, 'AGENTS.override.md');
 const BEGIN = '<!-- wisepick-rules:begin -->', END = '<!-- wisepick-rules:end -->', H_BEGIN = '<!-- wisepick-helpers:begin -->', H_END = '<!-- wisepick-helpers:end -->';
 const read = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-export const RULES = `## Working rules\nWhat the person asks for, and a project's own AGENTS.md, come before these.\n${EXPLORE.cards.filter(c => c.rule).map(c => `- ${c.rule}`).join('\n')}`;
+export const RULES = `## Working rules\nThe person's request, and a project's own AGENTS.md, come before these.\n${EXPLORE.cards.filter(c => c.rule).map(c => `- ${c.rule}`).join('\n')}`;
 export const HELPERS = fs.readFileSync(new URL('./helpers.md', import.meta.url), 'utf8').trim();
 function without(t, begin, end) {
   const i = t.indexOf(begin), j = t.indexOf(end, i);

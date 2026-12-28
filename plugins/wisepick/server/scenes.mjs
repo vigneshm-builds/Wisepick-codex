@@ -21,6 +21,21 @@ const SCENES = [
   ['to-questionnaire', /\bi (need|want|have|should|must)\b.{0,20}\bask (my|the|our) (teacher|professor|client|customer|boss|manager|team|friend|teammates?)\b|\bquestions? (for|to ask) (my|the|our) (teacher|professor|client|customer|boss|manager|team|friend|teammates?)\b/],
   ['prototype', /\b(quick|rough|throwaway) (prototype|mock ?up)\b|\bnot sure (if|whether) (this|the|my) (idea|design|layout)\b/],
   ['research', /\b(read|check|look (up|at|through)|research)\b.{0,20}\b(official |the )(docs|documentation)\b/],
+  // One kind of job, named in clear words.
+  ['stripe-best-practices', /\b(add|use|with|set ?up|integrate|connect|accept|take)\b.{0,30}\bstripe\b(?! (of|pattern|background|colou?r|on)\b)/],
+  ['create-readme', /\b(write|create|make|generate|improve|rewrite)\b.{0,20}\bread ?me\b(?! (page|button|link|section|badge))/],
+  ['seo-audit', /\bseo\b(?! (page|title|field|column|tag|button)\b)|\b(find|show|appear|rank)\w*\b.{0,25}\b(on|in) (google|search engines)\b/],
+  ['ci-cd-and-automation', /\bgithub actions?\b(?! (menu|button))|\b(set ?up|add|create) (a )?ci(\/cd)?\b|\brun (the |my |all )?tests (automatically|on every (push|commit|change))\b/],
+  ['deploy-to-vercel', /\bdeploy\b.{0,40}\bvercel\b|\bvercel\b.{0,20}\bdeploy\b/],
+  ['playwright-cli', /\bplaywright\b.{0,30}\btests?\b|\b(browser|e2e|end[- ]to[- ]end) tests?\b/],
+  ['gsap-core', /\bgsap\b/],
+  ['phaser-core', /\bphaser\b|\b(make|build|create)\b (a|an|my) (\w+ ){0,2}(2d|platformer|arcade) game\b/],
+  ['flutter-apply-architecture-best-practices', /\b(build|create|make|start|organi[sz]e|structure)\b.{0,30}\bflutter\b/],
+  ['expo-native-ui', /\b(build|create|make|start|design)\b.{0,30}\b(expo|react native)\b/],
+  ['accessibility-engineering', /\b(accessibility|a11y|wcag|screen readers?)\b(?! (page|menu|button|link|statement|tab)\b)/],
+  ['web-design-guidelines', /\b(review|check|audit) (my|the|this|our) (ui|page|design|site|website|layout)\b(?! (load|works?|number|count|title|link|for (errors|bugs)))/],
+  ['animate', /\banimations? (is|are|feels?|looks?) (too |very |so |a bit )?(slow|stiff|laggy|jumpy|choppy|janky|cheap)\b|\b(add|make) (some |small |smooth |nice )*(micro-?interactions|animations)\b/],
+  ['performance-optimization', /\b(app|site|website|page|dashboard|list|game|code|query|script)( (is|are|feels?|gets?|loads?|runs?|became))+ (so |too |very |really |a bit )?(slow(ly)?|laggy)\b|\bmake\b.{0,30}\b(load |run )?faster\b|\bspeed up (the|my|this|our)\b|\b(improve|optimi[sz]e)\b.{0,20}\b(performance|loading time|load time|speed)\b/],
 ];
 export function scene(prompt) {
   if (prompt.length > 600) return null; // long messages often hold pasted text

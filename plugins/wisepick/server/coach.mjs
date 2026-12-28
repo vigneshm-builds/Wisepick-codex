@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DATA } from './core.mjs';
 import { nameOf } from './chat.mjs';
 import { find, forNeed, hint, starters, where } from './skills.mjs';
+import { byItself, order, pick, told as toldSkill } from './use.mjs';
 const heavy = s => s.usage === 'high' ? ' It uses a lot of your limit.' : '';
 import { EXPLORE, projectRoot, tip } from './tips.mjs';
 import { hasDesign, isSetUp } from './scenes.mjs';
@@ -35,7 +36,7 @@ export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/
 export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs 4 times as much for the same amount of text' : ''}.`} ${sentence(why)}`.trim();
 
 // Returns { lines, context } for one prompt. At most two lines. A model that suits the job needs no words.
-export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '', chosen = false }) {
+export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '', chosen = false, useSkills = false }) {
   const c = coach(), lines = [], me = nameOf(model), why = sentence(j.why), told = c.told[chat] ??= { at: now };
   let context = '';
   if (first && !sw && !chosen) { // "use Astra" is a decision, so it gets no advice. Later prompts sit in a chat whose model is already chosen, so only the first one is about the choice
@@ -55,7 +56,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
   let offer = 0;
   const own = j.need === 'ui' && !j.scene && hasDesign(projectRoot(cwd)); // a project with its own design rules does not need a design skill for one more page
   const s = own || starterDue(c) ? null : j.scene ? find(j.scene) : j.steps === 'many' && (j.work !== 'basic' || ANY.includes(j.need)) && j.need ? (j.need === 'ui' && !j.big && UI.map(find).find(x => where(x.id))) || forNeed(j.need) : null; // somebody who has a design skill needs no second one, except for a big page
-  if (s && where(s.id) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
+  if (s && where(s.id) && !(useSkills && byItself(s.id)) && !prompt.includes(`$${s.id}`) && !(now < (c.asked[`use:${s.id}`] || 0))) { // installed skills are easy to forget, so name the one that fits
     c.asked[`use:${s.id}`] = now + DAY;
     lines.push(`You have a skill for jobs like this: "${s.title}". To use it, type $ in the message box and pick ${s.id}.${heavy(s)}${s.eachRepo && !isSetUp(projectRoot(cwd)) ? ' First time in this project? Run $setup-matt-pocock-skills once before it.' : ''}`);
   }
@@ -63,7 +64,7 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
     // Codex must not offer it unasked: with "Approve for me", its reviewer stops that and the person never sees the question. So the person asks. This line can show up after the job, hence "jobs like this".
     c.asked[s.id] = now + 7 * DAY; offer = 1; // a "no" makes it longer
     lines.push(`There is a skill for jobs like this: "${s.title}".${heavy(s)} To add it, send: Add the WisePick skill ${s.id}`);
-  } else if (s?.node && where(s.id)) { const h = hint(s); if (h) context = `WisePick: if you use the ${s.id} skill: ${h}`; }
+  } else if (s?.node && where(s.id) && !(useSkills && byItself(s.id))) { const h = hint(s); if (h) context = `WisePick: if you use the ${s.id} skill: ${h}`; }
   if (tips) { const t = tip(c, told, { prompt, hard: j.work === 'hard', first, compacted, quiet: lines.length > 0 || !!context, ctx, cwd, now }); if (t) lines.unshift(t); }
   for (const k of Object.keys(c.told)) if (now - c.told[k].at > 14 * DAY) delete c.told[k];
   save(c);
@@ -93,6 +94,13 @@ export function styleFor({ prompt, chat, compacted, now = Date.now() }) {
   if (wantsForm(prompt)) return '';
   const c = coach(), told = c.told[chat] ??= { at: now }; if (told.style && !compacted) return '';
   told.style = 1; save(c); return STYLE;
+}
+// The one skill for this job, once per chat, and again after the chat was shortened. Both texts go out together or not at all.
+export function skillFor({ prompt, chat, j, full, cwd, compacted, helper, now = Date.now() }) {
+  const s = pick({ prompt, j, full, cwd }); if (!s) return null;
+  const c = coach(), t = c.told[chat] ??= { at: now }; if (compacted) t.used = {};
+  if (t.used?.[s.id]) return null;
+  t.used = { ...t.used, [s.id]: 1 }; save(c); return { id: s.id, order: order(s, helper), line: toldSkill(s) };
 }
 export function declined(id, now = Date.now()) { const c = coach(); c.asked[id] = now + 14 * DAY; save(c); }
 export function learned({ lesson, practice }) {

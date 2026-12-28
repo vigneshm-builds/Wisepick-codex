@@ -1,7 +1,7 @@
 {
-  "version": "2.11.1",
+  "version": "2.12.0",
   "news": [
-    "The Sol helper is now told to report once, at the end. Half-way messages woke Astra each time, and that cost extra.",
-    "\"Learn from this\" now uses everyday words, also for people who have never coded."
+    "Codex now uses a fitting skill by itself, if you already have it. One per job, none for small fixes. \"No skills\" leaves it out.",
+    "New rule for Codex: change, read and run only what the job needs."
   ]
 }

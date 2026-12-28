@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { DATA, askLuna, settings, VERSION } from './core.mjs';
 import { setTrust } from './rules.mjs';
 import { updateLine } from './update.mjs';
-import { hintOnly, sentence, designSkill, starterLine, styleFor, switched, teach, teachAfter, welcome } from './coach.mjs';
+import { hintOnly, sentence, skillFor, designSkill, starterLine, styleFor, switched, teach, teachAfter, welcome } from './coach.mjs';
 import { kind as jobKind, careful, tiny } from './lesson.mjs';
 import { agreed, along, answered, improve, question, worth } from './improve.mjs';
 import { secret } from './secrets.mjs';
@@ -185,8 +185,10 @@ async function decide(e, opts, extra) {
   if (extra.note) out = { ...out, systemMessage: [`WisePick: ${extra.note}`, out?.systemMessage?.replace(/^WisePick: /, '')].filter(Boolean).join('\n') };
   const fresh = extra.person ? updateLine({ able: opts.able }) : ''; if (fresh) out = { ...out, systemMessage: out?.systemMessage ? `${out.systemMessage}\n${fresh}` : `WisePick: ${fresh}` };
   // Last, so that it reads the coach's memory after everybody else wrote it, and so that a short message or a failed check gets its lesson too.
-  const repair = extra.person && jobKind(String(e.prompt || '')) === 'bug' && !wantsLook(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
-  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, extra.style && styleFor(extra.style), learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
+  let skill = null; try { skill = extra.skill ? skillFor(extra.skill) : null; } catch {} // a skill is a bonus: without it the message goes out as usual
+  if (skill) out = { ...out, systemMessage: [out?.systemMessage || 'WisePick:', skill.line].join(out?.systemMessage ? '\n' : ' ') };
+  const repair = !skill && extra.person && jobKind(String(e.prompt || '')) === 'bug' && !wantsLook(String(e.prompt || '')) && designSkill() ? 'Open no design skill for this repair.' : '';
+  const learn = extra.learn ? teachAfter(extra.learn) : '', add = [extra.agreed, out?.hookSpecificOutput?.additionalContext, extra.map, skill?.order, extra.style && styleFor(extra.style), learn, learn.includes(extra.careful) ? '' : extra.careful, repair].filter(Boolean).join('\n\n');
   return add ? { ...out, hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: add } } : out;
 }
 async function look(e, { ask = askLuna, now = Date.now() }, extra) {
@@ -245,6 +247,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   if (set.coach && asksForSkills(prompt)) return { ...warn(), hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: advice(prompt) } };
   const short = prompt.trim().length < 40, fast = quick(prompt), hidden = secret(prompt); // too little for Luna to judge, but a clear sign still counts
   if (set.lesson && extra.person && !(fast.need && TALK.includes(fast.need))) extra.learn = { prompt: back?.own || prompt, chat: id, first: !st?.ctx, improved: !!back && back.how !== 'no', every: set.lessonEvery, now };
+  if (set.useSkills && extra.person) extra.skill = { prompt: back?.own || prompt, chat: id, j: fast, full: false, cwd, compacted: !!st?.compacted, now };
   if (set.clear && extra.person) extra.style = { prompt: back?.own || prompt, chat: id, compacted: !!st?.compacted, now };
   const mark = `text:${crypto.createHash('sha256').update(prompt.trim()).digest('hex').slice(0, 16)}`;
   const clearer = stop => improve({ chat: id, prompt, later: !!st?.ctx, now, stop, ask }).catch(() => null);
@@ -267,6 +270,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
   const own = decided(prompt), useful = !own && (set.coach || set.auto || set.tips); // no waiting for an answer that cannot change anything
   const seen = useful && !short && !hidden && !clear && (first || set.every) ? await judge(prompt, ask).catch(() => null) : null, full = !!seen;
   const { luna, ...j } = full ? { ...seen, ...(fast.stuck ? { work: 'hard', effort: 'high' } : {}), scene: fast.scene, stuck: fast.stuck } : fast, a = (full || fast.hard) && !own && set.auto ? advise(j, model, st?.effort, nameOf(model) === 'Astra' && j.work === 'normal' && !j.big ? files().length : 0) : { to: nameOf(model), context: '', tip: full ? advise(j, model, st?.effort).tip : '', sw: null };
+  if (extra.skill) Object.assign(extra.skill, { j: { ...j, stuck: fast.stuck }, full, helper: !!a.sw && !a.sw.part && !a.sw.self });
   const kept = ({ why, ...x }) => x; // Luna's reason can repeat something private, so it is shown once and not written down
   if (mayPause && full && j.work !== 'hard' && j.need !== 'security' && !a.sw) {
     for (const k of keys) state[k] = now;
@@ -274,7 +278,7 @@ async function look(e, { ask = askLuna, now = Date.now() }, extra) {
     log({ ts: new Date(now).toISOString(), kind: 'pause', title: titleOf(j), ...kept(j), from: 'Astra', to: 'Sol', ms: Date.now() - t, luna });
     return { decision: 'block', reason: `WisePick paused this before Astra started.\n\nSol can do this. For the same amount of text, it costs a quarter of Astra's price. ${sentence(j.why)}\n\nCHEAPER: pick GPT-6.2 Sol, ${RANK[j.effort] >= 3 ? 'High' : 'Medium'} effort, under the message box, then send it again.\n\nTO STAY ON ASTRA: send it again.\n\nYour message was:\n${prompt}` };
   }
-  const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: own, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd }) : { lines: [set.tips && line(), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
+  const t2 = set.coach ? teach(j, { model, effort: st?.effort, chosen: own, sw: a.sw, first: first && full, ctx: extra.note ? Math.min(st?.ctx || 0, BIG - 1) : st?.ctx || 0, chat: id, prompt, now, tips: set.tips, compacted: !!st?.compacted, cwd, useSkills: set.useSkills }) : { lines: [set.tips && line(), a.sw ? switched(a.sw, nameOf(model), j.why) : a.tip].filter(Boolean).slice(a.sw ? -1 : 0, a.sw ? undefined : 1), context: '' };
   if (full || a.sw) log({ ts: new Date(now).toISOString(), kind: 'route', title: titleOf(j), ...kept(j), from: nameOf(model), to: a.to, tip: without(t2.lines.join(' '), j.why), ms: Date.now() - t, luna });
   const out = {};
   const context = [t2.context, a.context].filter(Boolean).join('\n');

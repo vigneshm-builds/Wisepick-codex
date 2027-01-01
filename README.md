@@ -13,7 +13,7 @@ A free add-on for Codex in the ChatGPT desktop app on **Windows**. It is a stude
 ## Is it for you?
 
 - **You are new to Codex:** yes, that is who it is made for. It explains things in simple words while Codex does your work. We read the lessons in our tests and fixed what was wrong, but nobody has measured yet how much people learn from them.
-- **You often work on Astra:** it can save you a good part of your limit, because it gives ordinary big jobs to Sol. In our tests that was a third to a half cheaper, but slower.
+- **You often work on Astra:** Astra leads your big jobs, and Sol helps with routine parts such as tests. In our two comparisons that was clearly faster than giving the whole job to Sol (5 minutes instead of 12 and 8), and it cost more ($1.13 instead of $0.94, and $1.33 instead of $0.72). To save your limit, start on Sol.
 - **You already start on Sol:** do not expect it to save anything. The lessons and extra checks can even cost a little more.
 - **You want better code:** sometimes. Its rule to try things out before saying "done" found a problem that Sol had missed in one test project. On most ordinary small jobs we saw no difference. Always look at the result yourself.
 - **You know Codex well:** you probably do not need it.
@@ -31,7 +31,7 @@ The biggest saving works without WisePick: start your chats on Sol, and use Astr
 - **Tips at the right moment.** Up to three per chat, about what is happening right then. One exception: if your message seems to hold a password or key, it warns you every time.
 
 **It helps you waste less of your limit**
-- **Lets another model help.** The model under your message stays the same, but Codex can give a job to another one. On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, an ordinary job with many steps goes to Sol, unless the job or the project is small. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
+- **Lets another model help.** The model under your message stays the same, but Codex can give a job to another one. On Sol, a hard job stays with Sol, which calls Astra only if it gets stuck, or at once if you say that earlier fixes failed. On Astra, Astra leads a big job itself and Sol only takes routine parts, such as tests. A lot of plain, simple work still goes to Sol. If you write "use Astra", "do it yourself" or "do not delegate", that counts. Each runs with the right effort, in the same chat, and a line always tells you. So you can start every chat on Sol.
 - **Tells you what was costly.** When Sol could have done an easy job on Astra, or when a big old chat probably had to be re-read at full price, a line says so with an estimate. Send `WisePick summary` in an old chat, and Luna sums it up so that you can go on in a new one.
 - **Makes your message clearer, if you want that.** Switch on "Make my message clearer". You press Enter once, and your message goes out at once. Codex gets a clearer version along with your own words, which always count. When something important is missing, such as what you see when it goes wrong, Codex first looks in your project and asks you in the chat only when it cannot find it. For a big new thing, it is also asked to try its own work and to say what it did not check. Do you want to see the clearer version first? Switch on "Show it to me before it is sent" too.
 - **Asks first, if you want that.** Switch on "Ask me before costly messages", and WisePick stops those two once before they run.
@@ -125,7 +125,7 @@ Reviewed does not mean risk-free. A skill gives Codex instructions, so look at i
 
 ## Does it save anything? What we measured
 
-**Short answer:** yes if you would otherwise work on Astra, no if you already start on Sol.
+**Short answer:** mostly by getting you to start on Sol. If you stay on Astra, version 2.15 is made for speed and not for the lowest cost. If you already start on Sol, no.
 
 Three small practice jobs on 24 December 2026, in real Codex, at list prices. Every run gave a correct result. Only 1 to 4 runs each, so read them as a rough guide.
 
@@ -156,6 +156,12 @@ Three small practice jobs on 24 December 2026, in real Codex, at list prices. Ev
 
 - **The new "Proof" rule**, one of WisePick's six short rules, says: before Codex says it is done, it does on the screen what a person would do, three times in a row. Here it cost 9 to 14 cents more and found a problem that Sol had missed. We wrote it after seeing this miss, and it is no guarantee: in one of four runs Codex saw the problem, tested around it and left it in. Since then the rule also says to fix what goes wrong there. We tried that wording twice: both times Codex found the same problem and fixed it. Our usage limit cut off the first run just before its final answer, so we checked that result ourselves and do not know its full cost. Two runs are not proof that it always works. Version 2.6 asks for three times only where it matters, such as saving, reloading, logging in and paying, and for one look after a change of text. We ran 2.6.0 and 2.6.1 once each on the same request. Both times Sol found the same problem in the browser and fixed it. In 2.6.1 the final answer also named both causes and what was not checked, which 2.6.0 had left out. The look after a change of text was not measured.
 - **Giving the job to Sol** made a job started on Astra a third to a half cheaper, but it took 13 to 20 minutes instead of 9. Starting on Sol is still much cheaper. In the $1.26 and $1.15 runs, a check file from an earlier run was still in the folder. It did not mention the problem, but it saved some work, so those two costs may be a little too low.
+- **Since 2.15.0 Astra leads big jobs, because the wait was too long.** On 1 January 2027 we ran two jobs in that project, both started on Astra High. One run each, so read them as a rough guide. We checked all four results in a browser, and all were fine:
+
+| Job | Whole job to Sol (before) | Astra leads, Sol helps (now) |
+|---|---|---|
+| The same refresh bug | 12 min, $0.94 | 5 min, $1.13 |
+| A lesson history page | 8 min, $0.72 | 5 min, $1.33 |
 
 To check your own use: the Today tab shows today's tokens for each model and your most costly chats.
 

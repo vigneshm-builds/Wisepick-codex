@@ -34,7 +34,7 @@ export function verdict(j, model) {
 export const sentence = t => { const s = String(t || '').trim().replace(/[.!]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) + '.' : ''; };
 
 // Said every time a job goes to another model, so it is never a surprise.
-export const switched = (sw, me, why) => `${sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs 4 times as much for the same amount of text' : ''}.`} ${sentence(why)}`.trim();
+export const switched = (sw, me, why) => `${sw.lead ? 'This is a big job. Astra leads it, and Sol can help with routine parts.' : sw.self ? 'This one looks hard. Sol tries first, and calls Astra only if it gets stuck.' : sw.part ? `Switching: this one is hard, so Astra at High effort does the thinking and ${me} the rest.` : `Switching: Sol at ${sw.effort} effort does this job${me === 'Astra' ? ', because Astra costs 4 times as much for the same amount of text' : ''}.`} ${sentence(why)}`.trim();
 
 // Returns { lines, context } for one prompt. At most two lines. A model that suits the job needs no words.
 export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, now = Date.now(), tips = false, compacted = false, cwd = '', chosen = false, useSkills = false }) {
@@ -48,9 +48,9 @@ export function teach(j, { model, effort, sw = null, first, ctx, chat, prompt, n
     }
     if (v === 'under') lines.push(`${best} suits this better. ${why} Pick ${best} when you start your next task like this.`);
   }
-  if (sw) lines.push(switched(sw, me, j.why) + (first && !sw.part && !sw.self ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
+  if (sw) lines.push(switched(sw, me, j.why) + (first && sw.lead ? ' To use less of your limit, start jobs like this on Sol.' : first && !sw.part && !sw.self ? ` For a new chat like this, pick ${sw.to} under the message box.` : ''));
   const rank = { minimal: 0, low: 1, medium: 2, high: 3, xhigh: 4, max: 5, ultra: 6 }, has = rank[effort], want = rank[j.effort];
-  if (has !== undefined && !told.effort && (!sw || sw.self)) { // a helper brings its own effort
+  if (has !== undefined && !told.effort && (!sw || sw.self || sw.lead)) { // a helper brings its own effort
     if (j.work === 'hard' && has < 3) { lines.push(`${sw ? '' : 'This one is hard, so '}High effort may help. Yours is ${EFFORT[effort]}. Click the model name under the message box and move the slider.`); told.effort = 1; }
   }
   if (ctx >= 80_000 && !told.big) { lines.push(`This chat holds about ${Math.round(ctx / 1000)}k tokens and re-sends them at every step. Start a new chat for your next task.`); told.big = 1; }

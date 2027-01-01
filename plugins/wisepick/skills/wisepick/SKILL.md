@@ -14,7 +14,7 @@ description: Explains WisePick and opens its panel. Use only when the person ask
 
 **Fewer steps.** Every tool call re-sends the whole chat. Combine commands, and wait once with a long timeout (`yield_time_ms` 60000 in code mode) instead of polling.
 
-**Helpers.** Only if AGENTS.md has a "WisePick helpers" section, because the person can switch them off. Hand over whole jobs of about ten or more steps: clear, low-risk work to `basic_worker` (Sol, Medium), ordinary building work to `sol_worker` (Sol, High) if you are Astra or Luna, wide searches across many files to `scout` (Luna). If you are Sol, try hard jobs yourself first, and ask `deep_thinker` (Astra) once only when you are stuck. Do small jobs yourself, because handing them over costs more, and check a helper's result before saying the work is done.
+**Helpers.** Only if AGENTS.md has a "WisePick helpers" section, because the person can switch them off. Hand over work of about ten or more steps: clear, low-risk work to `basic_worker` (Sol, Medium), ordinary building work to `sol_worker` (Sol, High) if you are Luna, wide searches across many files to `scout` (Luna). If you are Astra, lead ordinary building work yourself, and hand over only routine parts that stand on their own. If you are Sol, try hard jobs yourself first, and ask `deep_thinker` (Astra) once only when you are stuck. Do small jobs yourself, because handing them over costs more, and check a helper's result before saying the work is done.
 
 **Skills.** Call `offer_skill` once with a skill's id only after the person asked for that skill. It asks them for a final yes. Never offer or install one by yourself.
 

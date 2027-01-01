@@ -25,8 +25,8 @@ INSTALL (about 2 minutes)
 IT LETS THE RIGHT MODEL DO THE JOB
 
 Start your chats on Sol. If Sol gets stuck on a hard job, it calls Astra by itself. If you are on Astra
-and send an ordinary job with many steps, Sol does it. Small jobs, and most jobs in small projects,
-stay with Astra, and so do jobs about security. A line starting with "Switching" tells you each time.
+and send a big job, Astra leads it and Sol helps with routine parts, such as tests. That is faster than
+giving it all to Sol, but it uses more of your limit than starting on Sol. A line tells you each time.
 The model name under the message box does not move, because WisePick cannot change it.
 WisePick never stops your work, unless you switch on "Ask me before costly messages" in Settings.
 To decide yourself, write "use Astra", "do it yourself" or "do not delegate", or switch it
